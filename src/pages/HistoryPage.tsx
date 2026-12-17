@@ -19,26 +19,30 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
   const filtered = exams.filter((e) => subjectFilter === 'all' || e.subject === subjectFilter)
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-24 pt-3 safe-pt space-y-5">
+    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-3 safe-pt space-y-5">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => onNavigate({ page: 'home' })}
             aria-label="返回首頁"
-            className="tap-target flex h-11 w-11 items-center justify-center rounded-2xl bg-white border border-slate-200 text-slate-700"
+            className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
-            <h1 className="text-xl font-extrabold text-slate-900">歷史模考</h1>
-            <p className="text-xs text-slate-500">共 {exams.length} 份本機考試紀錄</p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+              歷史模考
+            </h1>
+            <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+              共 {exams.length} 份本機考試紀錄
+            </p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => onNavigate({ page: 'create' })}
-          className="tap-target inline-flex items-center gap-1.5 rounded-2xl bg-[#007AFF] px-3.5 py-2 text-xs font-bold text-white"
+          className="tap-target inline-flex items-center gap-1.5 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2 text-xs font-bold text-white"
         >
           <FilePlus2 className="h-4 w-4" />
           新模考
@@ -50,10 +54,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
         <button
           type="button"
           onClick={() => setSubjectFilter('all')}
-          className={`tap-target shrink-0 rounded-2xl px-4 py-2 text-sm font-bold border ${
+          className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
             subjectFilter === 'all'
-              ? 'border-slate-900 bg-slate-900 text-white'
-              : 'border-slate-200 bg-white text-slate-700'
+              ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
           }`}
         >
           全部 ({exams.length})
@@ -65,10 +69,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
               key={s.id}
               type="button"
               onClick={() => setSubjectFilter(s.id)}
-              className={`tap-target shrink-0 rounded-2xl px-4 py-2 text-sm font-bold border ${
+              className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
                 subjectFilter === s.id
-                  ? 'border-[#007AFF] bg-[#007AFF] text-white'
-                  : 'border-slate-200 bg-white text-slate-700'
+                  ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                  : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
               }`}
             >
               {s.shortName} ({cnt})
@@ -80,12 +84,14 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
       {/* Exam List */}
       {filtered.length === 0 ? (
         <div className="card-apple p-8 text-center space-y-3">
-          <p className="text-base font-bold text-slate-700">目前沒有符合條件的模考紀錄</p>
-          <p className="text-sm text-slate-500">建立一份新模考開始記錄您的紙本答案吧！</p>
+          <p className="text-base font-bold text-black dark:text-white">目前沒有符合條件的模考紀錄</p>
+          <p className="text-sm text-neutral-500 dark:text-[#8E8E93]">
+            建立一份新模考開始記錄您的紙本答案吧！
+          </p>
           <button
             type="button"
             onClick={() => onNavigate({ page: 'create' })}
-            className="tap-target rounded-2xl bg-[#007AFF] px-6 py-3 text-sm font-bold text-white"
+            className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 text-sm font-bold text-white"
           >
             建立新模考
           </button>
@@ -102,42 +108,41 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className="rounded-lg px-2.5 py-0.5 text-xs font-bold"
-                        style={{ backgroundColor: meta.softBg, color: meta.badgeText }}
-                      >
+                      <span className={`rounded-lg px-2.5 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                         {meta.name}
                       </span>
-                      <span className="text-xs text-slate-500 flex items-center gap-1">
+                      <span className="text-xs text-neutral-500 dark:text-[#8E8E93] flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         {exam.examDate}
                       </span>
                     </div>
-                    <h2 className="mt-1.5 text-base font-extrabold text-slate-900">{exam.title}</h2>
+                    <h2 className="mt-1.5 text-base font-extrabold text-black dark:text-white">
+                      {exam.title}
+                    </h2>
                   </div>
 
                   <button
                     type="button"
                     aria-label={`刪除 ${exam.title}`}
                     onClick={() => setDeleteTarget(exam)}
-                    className="tap-target flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                    className="tap-target flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93] hover:text-[#FF3B30] dark:hover:text-[#FF453A]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
                 {exam.status === 'graded' && exam.summary ? (
-                  <div className="flex items-center justify-between rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-sm">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
+                  <div className="flex items-center justify-between rounded-2xl bg-[#34C759]/12 dark:bg-[#30D158]/16 px-3.5 py-2.5 text-sm">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[#248A3D] dark:text-[#30D158]">
                       <CheckCircle2 className="h-4 w-4" />
                       得分 {exam.summary.earnedPoints} / {exam.summary.maxPoints}
                     </span>
-                    <span className="font-extrabold text-emerald-700 tabular-nums">
+                    <span className="font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">
                       正確率 {exam.summary.accuracy}%
                     </span>
                   </div>
                 ) : (
-                  <div className="text-xs font-semibold text-slate-500">
+                  <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
                     作答進度：{answered} / {gradable.length} 題（尚未批改）
                   </div>
                 )}
@@ -148,14 +153,14 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                       <button
                         type="button"
                         onClick={() => onNavigate({ page: 'result', examId: exam.id })}
-                        className="tap-target rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white"
+                        className="tap-target rounded-2xl bg-black dark:bg-white py-2.5 text-sm font-bold text-white dark:text-black"
                       >
                         查看報告
                       </button>
                       <button
                         type="button"
                         onClick={() => onNavigate({ page: 'answerKey', examId: exam.id })}
-                        className="tap-target flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-sm font-bold text-slate-700"
+                        className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] py-2.5 text-sm font-bold text-black dark:text-white"
                       >
                         <Edit3 className="h-4 w-4" />
                         修改解答
@@ -166,7 +171,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                       <button
                         type="button"
                         onClick={() => onNavigate({ page: 'take', examId: exam.id })}
-                        className="tap-target flex items-center justify-center gap-1.5 rounded-xl bg-[#007AFF] py-2.5 text-sm font-bold text-white"
+                        className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] py-2.5 text-sm font-bold text-white"
                       >
                         <Play className="h-4 w-4 fill-current" />
                         繼續作答
@@ -174,7 +179,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                       <button
                         type="button"
                         onClick={() => onNavigate({ page: 'answerKey', examId: exam.id })}
-                        className="tap-target rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white"
+                        className="tap-target rounded-2xl bg-[#34C759] dark:bg-[#30D158] py-2.5 text-sm font-bold text-white dark:text-black"
                       >
                         輸入解答
                       </button>

@@ -208,19 +208,25 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
           type="button"
           onClick={onBack}
           aria-label="返回首頁"
-          className="tap-target flex h-12 w-12 items-center justify-center rounded-2xl bg-white border border-slate-200 text-slate-700"
+          className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">建立新模考</h1>
-          <p className="text-xs text-slate-500">選好科目與範本即可一鍵開考，免繁複打字</p>
+          <h1 className="text-xl font-extrabold tracking-tight text-black dark:text-white">
+            建立新模考
+          </h1>
+          <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+            選好科目與範本即可一鍵開考，免繁複打字
+          </p>
         </div>
       </header>
 
       {/* Step 1: Subject Selection */}
       <section className="space-y-2.5">
-        <h2 className="text-sm font-bold text-slate-600 px-1">1. 選擇科目</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
+          1. 選擇科目
+        </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {SUBJECT_LIST.map((s) => {
             const active = s.id === subject
@@ -229,33 +235,39 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 key={s.id}
                 type="button"
                 onClick={() => handleSelectSubject(s.id)}
-                className={`tap-target rounded-2xl p-3.5 text-left border-2 transition-all ${
+                className={`tap-target rounded-[20px] p-3.5 text-left border-2 transition-all ${
                   active
-                    ? 'border-[#007AFF] bg-blue-50/70 shadow-xs'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/16'
+                    : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E] hover:opacity-95'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-base font-extrabold text-slate-900">{s.name}</span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-base font-extrabold text-black dark:text-white">
+                    {s.name}
+                  </span>
                   {active && (
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#007AFF] text-white">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#007AFF] dark:bg-[#0A84FF] text-white">
                       <Check className="h-3.5 w-3.5 stroke-[3]" />
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-slate-500 line-clamp-2">{s.subtitle}</p>
+                <p className="mt-1 text-xs text-neutral-500 dark:text-[#8E8E93] line-clamp-2">
+                  {s.subtitle}
+                </p>
               </button>
             )
           })}
         </div>
-        <div className="rounded-2xl bg-slate-100 px-4 py-2.5 text-xs text-slate-600 leading-relaxed">
+        <div className="rounded-2xl bg-neutral-200/60 dark:bg-[#1C1C1E] border border-black/5 dark:border-white/8 px-4 py-2.5 text-xs text-neutral-600 dark:text-[#AEAEB2] leading-relaxed">
           📝 {subjectMeta.paperNote}
         </div>
       </section>
 
       {/* Step 2: Fast Template Selection */}
       <section className="space-y-2.5">
-        <h2 className="text-sm font-bold text-slate-600 px-1">2. 選擇題型範本（快速建立）</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
+          2. 選擇題型範本（快速建立）
+        </h2>
         <div className="space-y-2.5">
           {templates.map((tmpl) => {
             const active = selectedTemplateId === tmpl.id
@@ -264,33 +276,38 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 key={tmpl.id}
                 type="button"
                 onClick={() => handleSelectTemplate(tmpl.id)}
-                className={`tap-target w-full rounded-2xl p-4 text-left border-2 transition-all ${
+                className={`tap-target w-full rounded-[20px] p-4 text-left border-2 transition-all ${
                   active
-                    ? 'border-[#007AFF] bg-white shadow-xs'
-                    : 'border-slate-200 bg-white/75 hover:bg-white'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-white dark:bg-[#1C1C1E]'
+                    : 'border-black/6 dark:border-white/8 bg-white/80 dark:bg-[#1C1C1E]/70'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="text-base font-bold text-slate-900">{tmpl.name}</div>
+                  <div className="text-base font-bold text-black dark:text-white">{tmpl.name}</div>
                   {active && (
-                    <span className="shrink-0 rounded-full bg-[#007AFF] px-2.5 py-0.5 text-xs font-bold text-white">
+                    <span className="shrink-0 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-2.5 py-0.5 text-xs font-bold text-white">
                       已選用
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{tmpl.description}</p>
+                <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-[#8E8E93]">
+                  {tmpl.description}
+                </p>
               </button>
             )
           })}
         </div>
       </section>
 
-      {/* Step 3: Exam Info (Minimal typing with quick chips) */}
+      {/* Step 3: Exam Info */}
       <section className="card-apple p-4 space-y-4">
-        <h2 className="text-sm font-bold text-slate-700">3. 考試資訊與計時</h2>
+        <h2 className="text-sm font-bold text-black dark:text-white">3. 考試資訊與計時</h2>
 
         <div className="space-y-2">
-          <label htmlFor="exam-title-input" className="text-xs font-semibold text-slate-500">
+          <label
+            htmlFor="exam-title-input"
+            className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]"
+          >
             考試名稱（可點擊下方標籤快速帶入）
           </label>
           <div className="flex flex-wrap gap-1.5">
@@ -302,7 +319,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   triggerHaptic(settings.hapticFeedback)
                   setTitle(`${preset}（${subjectMeta.shortName}）`)
                 }}
-                className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 min-h-[36px]"
+                className="rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:opacity-85 min-h-[36px]"
               >
                 {preset}
               </button>
@@ -314,13 +331,16 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="例如：115 全國模考 數學 A"
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none"
+            className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label htmlFor="exam-date-input" className="text-xs font-semibold text-slate-500">
+            <label
+              htmlFor="exam-date-input"
+              className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]"
+            >
               考試日期
             </label>
             <input
@@ -328,12 +348,14 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
               type="date"
               value={examDate}
               onChange={(e) => setExamDate(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900"
+              className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white"
             />
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-slate-500 block">啟用計時器</span>
+            <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] block">
+              啟用計時器
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -342,8 +364,8 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
               }}
               className={`tap-target w-full rounded-2xl border-2 px-4 py-2.5 text-sm font-bold flex items-center justify-between ${
                 timerEnabled
-                  ? 'border-[#007AFF] bg-blue-50 text-[#007AFF]'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
+                  ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                  : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#8E8E93]'
               }`}
             >
               <span className="flex items-center gap-2">
@@ -367,8 +389,8 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 }}
                 className={`tap-target rounded-xl px-3.5 py-2 text-sm font-bold border ${
                   durationMin === min
-                    ? 'border-[#007AFF] bg-[#007AFF] text-white'
-                    : 'border-slate-200 bg-white text-slate-700'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                    : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
                 {min} 分
@@ -378,11 +400,13 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
         )}
 
         {/* Scoring options */}
-        <div className="pt-2 border-t border-slate-100 space-y-2.5">
+        <div className="pt-3 border-t border-black/6 dark:border-white/10 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-sm font-bold text-slate-800">多選題計分方式</div>
-              <div className="text-xs text-slate-500">預設全對才給分，可切換大考中心扣分制</div>
+              <div className="text-sm font-bold text-black dark:text-white">多選題計分方式</div>
+              <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+                預設全對才給分，可切換大考中心扣分制
+              </div>
             </div>
             <button
               type="button"
@@ -391,7 +415,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   m === 'all_or_nothing' ? 'ceec_partial' : 'all_or_nothing',
                 )
               }
-              className="tap-target rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800"
+              className="tap-target rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2 text-xs font-bold text-black dark:text-white"
             >
               {multiChoiceScoringMode === 'all_or_nothing' ? '全對給分' : '學測比例計分'}
             </button>
@@ -400,16 +424,18 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
           {isMathSubject && (
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-sm font-bold text-slate-800">數學等值答案比對</div>
-                <div className="text-xs text-slate-500">例如 2/4 與 1/2、0.5 視為相同</div>
+                <div className="text-sm font-bold text-black dark:text-white">數學等值答案比對</div>
+                <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+                  例如 2/4 與 1/2、0.5 視為相同
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setMathEquivalentMode((v) => !v)}
                 className={`tap-target rounded-xl px-3.5 py-2 text-xs font-bold ${
                   mathEquivalentMode
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158] border border-[#30D158]/30'
+                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#8E8E93]'
                 }`}
               >
                 {mathEquivalentMode ? '已開啟' : '嚴格比對'}
@@ -427,30 +453,30 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
           className="tap-target w-full p-4 flex items-center justify-between text-left"
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-white">
               <SlidersHorizontal className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-base font-bold text-slate-900">
+              <div className="text-base font-bold text-black dark:text-white">
                 自訂題目、選項數與配分（選填）
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
                 目前共 {questions.length} 題（計分 {scoredCount} 題，總分 {totalPoints} 分）
               </div>
             </div>
           </div>
           {showEditor ? (
-            <ChevronUp className="h-5 w-5 text-slate-500" />
+            <ChevronUp className="h-5 w-5 text-neutral-500 dark:text-[#8E8E93]" />
           ) : (
-            <ChevronDown className="h-5 w-5 text-slate-500" />
+            <ChevronDown className="h-5 w-5 text-neutral-500 dark:text-[#8E8E93]" />
           )}
         </button>
 
         {showEditor && (
-          <div className="border-t border-slate-100 p-4 space-y-4 bg-slate-50/60">
+          <div className="border-t border-black/6 dark:border-white/10 p-4 space-y-4 bg-[#F2F2F7]/70 dark:bg-black/40">
             {/* Batch Add Controls */}
-            <div className="rounded-2xl bg-white p-3.5 border border-slate-200 space-y-3">
-              <div className="text-sm font-bold text-slate-800">批次新增題目</div>
+            <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-3.5 border border-black/6 dark:border-white/10 space-y-3">
+              <div className="text-sm font-bold text-black dark:text-white">批次新增題目</div>
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
@@ -466,8 +492,8 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     onClick={() => setBatchType(t.id)}
                     className={`tap-target rounded-xl px-3 py-2 text-xs font-bold border ${
                       batchType === t.id
-                        ? 'border-[#007AFF] bg-blue-50 text-[#007AFF]'
-                        : 'border-slate-200 bg-slate-50 text-slate-700'
+                        ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
+                        : 'border-black/6 dark:border-white/8 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                     }`}
                   >
                     {t.label}
@@ -477,19 +503,21 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-slate-600">題數</span>
+                  <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">題數</span>
                   <button
                     type="button"
                     onClick={() => setBatchCount((c) => Math.max(1, c - 1))}
-                    className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center"
+                    className="h-9 w-9 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="w-7 text-center text-sm font-bold tabular-nums">{batchCount}</span>
+                  <span className="w-7 text-center text-sm font-bold tabular-nums text-black dark:text-white">
+                    {batchCount}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setBatchCount((c) => Math.min(50, c + 1))}
-                    className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center"
+                    className="h-9 w-9 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -497,7 +525,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
 
                 {(batchType === 'single' || batchType === 'multi') && (
                   <div className="flex items-center gap-1">
-                    <span className="font-semibold text-slate-600">選項</span>
+                    <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">選項</span>
                     {OPTION_COUNT_CHOICES.map((n) => (
                       <button
                         key={n}
@@ -505,8 +533,8 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                         onClick={() => setBatchOptionCount(n)}
                         className={`h-9 px-2.5 rounded-lg font-bold ${
                           batchOptionCount === n
-                            ? 'bg-[#007AFF] text-white'
-                            : 'bg-slate-100 text-slate-700'
+                            ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                            : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                         }`}
                       >
                         {n}
@@ -517,19 +545,21 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
 
                 {batchType !== 'handwritten_skip' && (
                   <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-slate-600">每題配分</span>
+                    <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">配分</span>
                     <button
                       type="button"
                       onClick={() => setBatchPoints((p) => Math.max(1, p - 1))}
-                      className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center"
+                      className="h-9 w-9 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="w-6 text-center text-sm font-bold tabular-nums">{batchPoints}</span>
+                    <span className="w-6 text-center text-sm font-bold tabular-nums text-black dark:text-white">
+                      {batchPoints}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setBatchPoints((p) => Math.min(20, p + 1))}
-                      className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center"
+                      className="h-9 w-9 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -541,14 +571,14 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 <button
                   type="button"
                   onClick={handleBatchAdd}
-                  className="tap-target flex-1 rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white"
+                  className="tap-target flex-1 rounded-xl bg-black dark:bg-white py-2.5 text-sm font-bold text-white dark:text-black"
                 >
                   ＋ 加入 {batchCount} 題
                 </button>
                 <button
                   type="button"
                   onClick={() => setQuestions([])}
-                  className="tap-target rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700 border border-rose-200"
+                  className="tap-target rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 px-3.5 py-2.5 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
                 >
                   清空重配
                 </button>
@@ -560,11 +590,11 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
               {questions.map((q) => (
                 <div
                   key={q.id}
-                  className="rounded-2xl bg-white p-3 border border-slate-200 space-y-2.5"
+                  className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-3 border border-black/6 dark:border-white/10 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-sm font-extrabold text-slate-900 tabular-nums">
+                      <span className="rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1 text-sm font-extrabold text-black dark:text-white tabular-nums">
                         第 {q.number} 題
                       </span>
                       <select
@@ -573,7 +603,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                         onChange={(e) =>
                           updateQuestionAt(q.id, { type: e.target.value as QuestionType })
                         }
-                        className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                        className="rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1.5 text-xs font-bold text-black dark:text-white"
                       >
                         <option value="single">單選題</option>
                         <option value="multi">多選題</option>
@@ -585,7 +615,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                       type="button"
                       aria-label={`刪除第 ${q.number} 題`}
                       onClick={() => removeQuestion(q.id)}
-                      className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"
+                      className="h-9 w-9 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A] flex items-center justify-center"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -595,7 +625,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       {(q.type === 'single' || q.type === 'multi') && (
                         <div className="flex items-center gap-1">
-                          <span className="text-slate-500">選項數:</span>
+                          <span className="text-neutral-500 dark:text-[#8E8E93]">選項數:</span>
                           {OPTION_COUNT_CHOICES.map((cnt) => (
                             <button
                               key={cnt}
@@ -603,8 +633,8 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                               onClick={() => updateQuestionAt(q.id, { optionCount: cnt })}
                               className={`h-8 px-2 rounded-lg font-bold ${
                                 q.optionCount === cnt
-                                  ? 'bg-[#007AFF] text-white'
-                                  : 'bg-slate-100 text-slate-600'
+                                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                                  : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-neutral-300'
                               }`}
                             >
                               {cnt}
@@ -615,21 +645,21 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
 
                       {q.type === 'math_fill' && (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-slate-500">子欄位數:</span>
+                          <span className="text-neutral-500 dark:text-[#8E8E93]">子欄位數:</span>
                           <button
                             type="button"
                             onClick={() => adjustSubFieldCount(q, -1)}
-                            className="h-8 w-8 rounded-lg bg-slate-100 font-bold"
+                            className="h-8 w-8 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] font-bold text-black dark:text-white"
                           >
                             −
                           </button>
-                          <span className="font-bold text-slate-800 tabular-nums">
+                          <span className="font-bold text-black dark:text-white tabular-nums">
                             {q.subFields?.length ?? 1} 欄
                           </span>
                           <button
                             type="button"
                             onClick={() => adjustSubFieldCount(q, 1)}
-                            className="h-8 w-8 rounded-lg bg-slate-100 font-bold"
+                            className="h-8 w-8 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] font-bold text-black dark:text-white"
                           >
                             ＋
                           </button>
@@ -637,21 +667,23 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                       )}
 
                       <div className="flex items-center gap-1.5">
-                        <span className="text-slate-500">配分:</span>
+                        <span className="text-neutral-500 dark:text-[#8E8E93]">配分:</span>
                         <button
                           type="button"
                           onClick={() =>
                             updateQuestionAt(q.id, { points: Math.max(0, q.points - 1) })
                           }
-                          className="h-8 w-8 rounded-lg bg-slate-100 font-bold"
+                          className="h-8 w-8 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] font-bold text-black dark:text-white"
                         >
                           −
                         </button>
-                        <span className="w-6 text-center font-bold tabular-nums">{q.points}</span>
+                        <span className="w-6 text-center font-bold tabular-nums text-black dark:text-white">
+                          {q.points}
+                        </span>
                         <button
                           type="button"
                           onClick={() => updateQuestionAt(q.id, { points: q.points + 1 })}
-                          className="h-8 w-8 rounded-lg bg-slate-100 font-bold"
+                          className="h-8 w-8 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] font-bold text-black dark:text-white"
                         >
                           ＋
                         </button>
@@ -666,10 +698,10 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
       </section>
 
       {/* Sticky Bottom Launch Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 backdrop-blur-md px-4 pt-3 safe-bottom-nav">
+      <div className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-4 pt-3 safe-bottom-nav">
         <div className="mx-auto max-w-xl flex items-center gap-3">
-          <div className="hidden sm:block text-xs text-slate-500">
-            <div className="font-bold text-slate-800">計分 {scoredCount} 題</div>
+          <div className="hidden sm:block text-xs text-neutral-500 dark:text-[#8E8E93]">
+            <div className="font-bold text-black dark:text-white">計分 {scoredCount} 題</div>
             <div>總配分 {totalPoints} 分</div>
           </div>
           <button
@@ -677,7 +709,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
             id="create-exam-submit"
             disabled={scoredCount === 0 || submitting}
             onClick={handleCreate}
-            className="tap-target flex-1 rounded-2xl bg-[#007AFF] px-6 py-4 text-lg font-bold text-white shadow-sm hover:bg-[#005FCC] disabled:opacity-40 transition-colors"
+            className="tap-target ios-hero-blue flex-1 rounded-2xl px-6 py-4 text-lg font-bold text-white disabled:opacity-40 transition-all"
           >
             {submitting ? '建立中…' : `建立並開始作答（${scoredCount} 題）`}
           </button>

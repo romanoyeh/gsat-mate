@@ -8,6 +8,7 @@ import {
   gradeAndPersistExam,
   requestPersistentStorage,
   seedSampleVerificationData,
+  updateSettings,
 } from './db/database'
 import { AnswerKeyPage } from './pages/AnswerKeyPage'
 import { CreateExamPage } from './pages/CreateExamPage'
@@ -64,13 +65,42 @@ export function App() {
     parseHashToRoute(typeof window !== 'undefined' ? window.location.hash : ''),
   )
   const [pwaBanner, setPwaBanner] = useState<string | null>(null)
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : true,
+  )
 
   const exams =
     useLiveQuery(() => db.exams.orderBy('updatedAt').reverse().toArray(), []) ?? []
   const wrongQuestions =
     useLiveQuery(() => db.wrongQuestions.orderBy('updatedAt').reverse().toArray(), []) ?? []
   const settingsRecord = useLiveQuery(() => db.settings.get('default'), [])
-  const settings = settingsRecord ?? DEFAULT_SETTINGS
+  const settings = settingsRecord ? { ...DEFAULT_SETTINGS, ...settingsRecord } : DEFAULT_SETTINGS
+
+  const resolvedTheme: 'light' | 'dark' =
+    settings.themeMode === 'system'
+      ? systemPrefersDark
+        ? 'dark'
+        : 'light'
+      : settings.themeMode
+
+  // Listen to OS color scheme changes
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  // Apply theme & dynamic iPhone status bar theme-color
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#000000' : '#F2F2F7')
+    }
+  }, [resolvedTheme])
 
   // Apply dynamic font scale globally
   useEffect(() => {
@@ -81,8 +111,8 @@ export function App() {
   useEffect(() => {
     void requestPersistentStorage()
     const onOfflineReady = () => {
-      setPwaBanner('已完成離線快取，無網路時也可完整使用！')
-      window.setTimeout(() => setPwaBanner(null), 4000)
+      setPwaBanner('已完成離線快取，無網路時也可完整使用')
+      window.setTimeout(() => setPwaBanner(null), 3500)
     }
     window.addEventListener('gsat-pwa-offline-ready', onOfflineReady)
     return () => window.removeEventListener('gsat-pwa-offline-ready', onOfflineReady)
@@ -106,6 +136,11 @@ export function App() {
     setRoute(next)
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
   }, [])
+
+  const handleToggleQuickTheme = async () => {
+    const nextMode = resolvedTheme === 'dark' ? 'light' : 'dark'
+    await updateSettings({ themeMode: nextMode })
+  }
 
   const handleCreatedExam = async (exam: ExamRecord) => {
     await createExam(exam)
@@ -133,13 +168,13 @@ export function App() {
   const activeWrongBadge = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#F2F4F8] text-slate-900">
+    <div className="min-h-dvh flex flex-col bg-[#F2F2F7] text-black dark:bg-black dark:text-white transition-colors">
       {pwaBanner && (
         <div
           role="status"
-          className="fixed top-3 inset-x-4 z-50 mx-auto max-w-md rounded-2xl bg-slate-900 px-4 py-3 text-center text-xs font-bold text-white shadow-lg"
+          className="fixed top-4 inset-x-4 z-50 mx-auto max-w-sm rounded-full bg-neutral-900/95 dark:bg-[#2C2C2E]/95 border border-white/10 px-5 py-2.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-xl"
         >
-          {pwaBanner}
+          ✓ {pwaBanner}
         </div>
       )}
 
@@ -148,6 +183,8 @@ export function App() {
           <HomePage
             exams={exams}
             wrongQuestions={wrongQuestions}
+            resolvedTheme={resolvedTheme}
+            onToggleTheme={handleToggleQuickTheme}
             onNavigate={navigate}
             onLoadDemoData={handleLoadDemo}
           />
@@ -167,11 +204,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-slate-600">找不到此份模考紀錄。</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">找不到此份模考紀錄。</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -194,11 +231,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-slate-600">找不到此份模考紀錄。</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">找不到此份模考紀錄。</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -221,11 +258,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-slate-600">找不到此份模考紀錄。</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">找不到此份模考紀錄。</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -256,6 +293,7 @@ export function App() {
         {route.page === 'stats' && (
           <StatisticsPage
             exams={exams}
+            resolvedTheme={resolvedTheme}
             onBack={() => navigate({ page: 'home' })}
             onOpenResult={(examId) => navigate({ page: 'result', examId })}
           />
@@ -271,11 +309,11 @@ export function App() {
         )}
       </div>
 
-      {/* Apple-style One-Handed Bottom Tab Bar */}
+      {/* Authentic iOS Frosted-Glass Tab Bar */}
       {showBottomNav && (
         <nav
           aria-label="主導覽列"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur-md px-2 pt-1.5 safe-bottom-nav"
+          className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-2 pt-1.5 safe-bottom-nav"
         >
           <div className="mx-auto max-w-xl grid grid-cols-5 gap-1">
             {(
@@ -294,14 +332,16 @@ export function App() {
                   key={tab.page}
                   type="button"
                   onClick={() => navigate({ page: tab.page })}
-                  className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold transition-colors ${
-                    active ? 'text-[#007AFF]' : 'text-slate-500 hover:text-slate-800'
+                  className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-2xl py-1 text-[11px] font-semibold transition-colors ${
+                    active
+                      ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                      : 'text-neutral-500 dark:text-[#8E8E93] hover:text-neutral-800 dark:hover:text-neutral-200'
                   }`}
                 >
                   <span className="relative">
-                    <Icon className="h-5 w-5" />
+                    <Icon className={`h-[22px] w-[22px] ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
                     {'badge' in tab && tab.badge > 0 && (
-                      <span className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[10px] font-extrabold text-white">
+                      <span className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-[#FF3B30] dark:bg-[#FF453A] px-1 text-center text-[10px] font-bold text-white shadow-xs">
                         {tab.badge > 99 ? '99+' : tab.badge}
                       </span>
                     )}

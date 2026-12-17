@@ -16,6 +16,7 @@ import {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
+  themeMode: 'dark',
   fontScale: 'normal',
   defaultMathInputMode: 'keypad',
   mathEquivalentDefault: true,
@@ -57,7 +58,7 @@ export async function requestPersistentStorage(): Promise<boolean> {
 
 export async function getSettings(): Promise<AppSettings> {
   const existing = await db.settings.get('default')
-  if (existing) return existing
+  if (existing) return { ...DEFAULT_SETTINGS, ...existing, id: 'default' }
   await db.settings.put(DEFAULT_SETTINGS)
   return DEFAULT_SETTINGS
 }

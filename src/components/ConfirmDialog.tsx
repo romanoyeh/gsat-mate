@@ -45,27 +45,30 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl border border-slate-200/80 safe-pb">
-        <h2 id="confirm-dialog-title" className="text-xl font-bold text-slate-900">
+      <div className="w-full max-w-md rounded-[28px] bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl border border-black/5 dark:border-white/10 safe-pb">
+        <h2
+          id="confirm-dialog-title"
+          className="text-xl font-bold tracking-tight text-black dark:text-white"
+        >
           {step === 2 ? '最後一次確認' : title}
         </h2>
-        <p className="mt-2 text-base leading-relaxed text-slate-600">
+        <p className="mt-2 text-base leading-relaxed text-neutral-600 dark:text-[#EBEBF5]/75">
           {step === 2 ? secondConfirmPrompt : description}
         </p>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
           <button
             type="button"
             onClick={handlePrimary}
-            className={`tap-target w-full rounded-2xl px-5 py-3.5 text-base font-semibold text-white transition-colors ${
+            className={`tap-target w-full rounded-2xl px-5 py-3.5 text-base font-bold text-white transition-colors ${
               danger
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-[#007AFF] hover:bg-[#005FCC]'
+                ? 'bg-[#FF3B30] dark:bg-[#FF453A] hover:opacity-90'
+                : 'bg-[#007AFF] dark:bg-[#0A84FF] hover:opacity-90'
             }`}
           >
             {step === 2 ? `確定執行：${confirmLabel}` : confirmLabel}
@@ -73,7 +76,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={handleCancel}
-            className="tap-target w-full rounded-2xl bg-slate-100 px-5 py-3.5 text-base font-semibold text-slate-700 hover:bg-slate-200 transition-colors"
+            className="tap-target w-full rounded-2xl bg-neutral-100 dark:bg-[#2C2C2E] px-5 py-3.5 text-base font-semibold text-neutral-800 dark:text-white hover:bg-neutral-200 dark:hover:bg-[#3A3A3C] transition-colors"
           >
             {cancelLabel}
           </button>

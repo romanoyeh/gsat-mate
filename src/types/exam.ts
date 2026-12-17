@@ -12,6 +12,8 @@ export type MathInputMode = 'keypad' | 'fraction' | 'bubble'
 
 export type FontScale = 'normal' | 'large' | 'xlarge'
 
+export type ThemeMode = 'system' | 'light' | 'dark'
+
 export type GradeVerdict =
   | 'correct'
   | 'partial'
@@ -124,6 +126,7 @@ export interface WrongQuestionRecord {
 
 export interface AppSettings {
   id: 'default'
+  themeMode: ThemeMode
   fontScale: FontScale
   defaultMathInputMode: MathInputMode
   mathEquivalentDefault: boolean
@@ -151,6 +154,7 @@ export interface SubjectMeta {
   accentColor: string
   softBg: string
   badgeText: string
+  pillClass: string
   paperNote: string
 }
 

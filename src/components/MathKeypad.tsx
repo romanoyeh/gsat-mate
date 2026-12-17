@@ -100,7 +100,6 @@ export function MathKeypad({
     updateActiveField('')
   }
 
-  // Bubble grid state derived directly from activeValue characters
   const chars = [...sanitizeMathString(activeValue)]
   const effectiveCols = Math.max(bubbleCols, Math.min(6, Math.max(2, chars.length)))
 
@@ -118,7 +117,9 @@ export function MathKeypad({
       {/* Multi-field sub-question selector (e.g. 13-1, 13-2, 13-3) */}
       {fields.length > 1 && (
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-slate-500">選擇答案欄位（本題共 {fields.length} 欄）</p>
+          <p className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+            選擇答案欄位（本題共 {fields.length} 欄）
+          </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {fields.map((field) => {
               const isActive = field.id === activeFieldId
@@ -133,8 +134,8 @@ export function MathKeypad({
                   }}
                   className={`tap-target flex flex-col items-center justify-center rounded-2xl border-2 px-3 py-2.5 transition-all ${
                     isActive
-                      ? 'border-[#007AFF] bg-blue-50/80 text-[#007AFF]'
-                      : 'border-slate-200 bg-white text-slate-700'
+                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                      : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                   }`}
                 >
                   <span className="text-xs font-semibold opacity-80">{field.label}</span>
@@ -148,9 +149,9 @@ export function MathKeypad({
         </div>
       )}
 
-      {/* Mode Switcher: 數學鍵盤 / 分子分母 / 官方劃記 */}
+      {/* Authentic iOS Segmented Control: 數學鍵盤 / 分數模式 / 官方劃記 */}
       <div
-        className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/75 p-1"
+        className="grid grid-cols-3 gap-1 rounded-[16px] bg-neutral-200/80 dark:bg-[#2C2C2E] p-1"
         role="tablist"
         aria-label="數學輸入模式"
       >
@@ -173,10 +174,10 @@ export function MathKeypad({
                 triggerHaptic(hapticEnabled)
                 setInputMode(tab.id)
               }}
-              className={`tap-target flex items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
+              className={`tap-target flex items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
                 active
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#636366] text-black dark:text-white shadow-xs'
+                  : 'text-neutral-600 dark:text-[#AEAEB2] hover:text-black dark:hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -188,16 +189,20 @@ export function MathKeypad({
 
       {/* Answer Display Box */}
       {inputMode !== 'fraction' ? (
-        <div className="rounded-2xl border-2 border-slate-200 bg-white px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-black/70 px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-slate-400">
+            <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
               {fields.find((f) => f.id === activeFieldId)?.label ?? '答案'}
             </div>
             <div
-              className="mt-0.5 text-3xl font-bold tracking-wide text-slate-900 tabular-nums break-all min-h-[38px]"
+              className="mt-0.5 text-3xl font-bold tracking-wide text-black dark:text-white tabular-nums break-all min-h-[38px]"
               data-testid="math-display-value"
             >
-              {activeValue || <span className="text-slate-300 font-normal">請點擊下方按鍵輸入</span>}
+              {activeValue || (
+                <span className="text-neutral-400 dark:text-[#636366] text-lg font-normal">
+                  請點擊下方按鍵輸入
+                </span>
+              )}
             </div>
           </div>
           {activeValue && (
@@ -205,7 +210,7 @@ export function MathKeypad({
               type="button"
               onClick={handleClear}
               aria-label="清除此欄位"
-              className="tap-target shrink-0 rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+              className="tap-target shrink-0 rounded-xl bg-white dark:bg-[#2C2C2E] px-3 py-2 text-xs font-bold text-neutral-600 dark:text-neutral-200 border border-black/5 dark:border-white/10"
             >
               清除
             </button>
@@ -213,9 +218,11 @@ export function MathKeypad({
         </div>
       ) : (
         /* Dedicated Fraction Input Display */
-        <div className="rounded-2xl border-2 border-slate-200 bg-white p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">分子／分母分開輸入（點擊上方或下方欄位）</span>
+        <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-black/70 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+              點上方分子或下方分母輸入
+            </span>
             <div className="flex gap-1.5">
               {(
                 [
@@ -235,8 +242,8 @@ export function MathKeypad({
                   }}
                   className={`tap-target rounded-xl px-3.5 py-1.5 text-base font-bold border ${
                     fractionParts.sign === s.val
-                      ? 'border-[#007AFF] bg-[#007AFF] text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-700'
+                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                      : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-neutral-700 dark:text-white'
                   }`}
                 >
                   {s.label}
@@ -247,7 +254,9 @@ export function MathKeypad({
 
           <div className="flex items-center justify-center gap-4 py-1">
             {fractionParts.sign && (
-              <span className="text-3xl font-bold text-[#007AFF]">{fractionParts.sign}</span>
+              <span className="text-3xl font-bold text-[#007AFF] dark:text-[#0A84FF]">
+                {fractionParts.sign}
+              </span>
             )}
             <div className="flex flex-col items-center gap-2 w-48">
               <button
@@ -258,13 +267,17 @@ export function MathKeypad({
                 }}
                 className={`tap-target w-full rounded-xl border-2 px-4 py-2.5 text-center text-2xl font-bold tabular-nums transition-colors ${
                   fractionFocus === 'num'
-                    ? 'border-[#007AFF] bg-blue-50 text-slate-900'
-                    : 'border-slate-200 bg-slate-50 text-slate-700'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-black dark:text-white'
+                    : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
-                {fractionParts.numerator || <span className="text-sm font-normal text-slate-400">點此輸入分子</span>}
+                {fractionParts.numerator || (
+                  <span className="text-sm font-normal text-neutral-400 dark:text-[#8E8E93]">
+                    點此輸入分子
+                  </span>
+                )}
               </button>
-              <div className="h-[3px] w-full rounded-full bg-slate-800" />
+              <div className="h-[3px] w-full rounded-full bg-black dark:bg-white/80" />
               <button
                 type="button"
                 onClick={() => {
@@ -273,16 +286,21 @@ export function MathKeypad({
                 }}
                 className={`tap-target w-full rounded-xl border-2 px-4 py-2.5 text-center text-2xl font-bold tabular-nums transition-colors ${
                   fractionFocus === 'den'
-                    ? 'border-[#007AFF] bg-blue-50 text-slate-900'
-                    : 'border-slate-200 bg-slate-50 text-slate-700'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-black dark:text-white'
+                    : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
-                {fractionParts.denominator || <span className="text-sm font-normal text-slate-400">點此輸入分母</span>}
+                {fractionParts.denominator || (
+                  <span className="text-sm font-normal text-neutral-400 dark:text-[#8E8E93]">
+                    點此輸入分母
+                  </span>
+                )}
               </button>
             </div>
           </div>
-          <div className="text-center text-xs text-slate-500">
-            目前儲存值：<strong className="text-slate-800">{activeValue || '（空）'}</strong>
+          <div className="text-center text-xs text-neutral-500 dark:text-[#8E8E93]">
+            目前儲存值：
+            <strong className="text-black dark:text-white">{activeValue || '（空）'}</strong>
           </div>
         </div>
       )}
@@ -290,11 +308,13 @@ export function MathKeypad({
       {/* Input Interface Body */}
       {inputMode === 'bubble' ? (
         /* Official CEEC Answer Sheet Bubble Grid */
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-3">
+        <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-black/60 p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-sm font-bold text-slate-800">大考中心官方數字劃記卡</p>
-              <p className="text-xs text-slate-500">每列可劃記 0–9、負號（−）或正負號（±）</p>
+              <p className="text-sm font-bold text-black dark:text-white">大考中心官方數字劃記卡</p>
+              <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+                每列可劃記 0–9、負號（−）或正負號（±）
+              </p>
             </div>
             <div className="flex items-center gap-1.5">
               <button
@@ -304,11 +324,13 @@ export function MathKeypad({
                   triggerHaptic(hapticEnabled)
                   setBubbleCols((c) => Math.max(1, c - 1))
                 }}
-                className="tap-target rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-slate-700"
+                className="tap-target rounded-xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#2C2C2E] px-2.5 text-neutral-700 dark:text-white"
               >
                 <Minus className="h-4 w-4 mx-auto" />
               </button>
-              <span className="text-sm font-bold text-slate-700 px-1 tabular-nums">{effectiveCols} 列</span>
+              <span className="text-sm font-bold text-neutral-700 dark:text-neutral-200 px-1 tabular-nums">
+                {effectiveCols} 列
+              </span>
               <button
                 type="button"
                 aria-label="增加劃記列數"
@@ -316,23 +338,26 @@ export function MathKeypad({
                   triggerHaptic(hapticEnabled)
                   setBubbleCols((c) => Math.min(6, c + 1))
                 }}
-                className="tap-target rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-slate-700"
+                className="tap-target rounded-xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#2C2C2E] px-2.5 text-neutral-700 dark:text-white"
               >
                 <Plus className="h-4 w-4 mx-auto" />
               </button>
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {Array.from({ length: effectiveCols }, (_, colIdx) => {
               const selectedToken = chars[colIdx] ?? ''
               return (
-                <div key={colIdx} className="rounded-xl bg-slate-50 p-2.5 border border-slate-200/70">
+                <div
+                  key={colIdx}
+                  className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-3 border border-black/5 dark:border-white/10"
+                >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-600">
+                    <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2]">
                       劃記第 {colIdx + 1} 格
                     </span>
-                    <span className="text-xs font-bold text-[#007AFF]">
+                    <span className="text-xs font-bold text-[#007AFF] dark:text-[#0A84FF]">
                       {selectedToken ? `已劃記：${selectedToken}` : '未劃記'}
                     </span>
                   </div>
@@ -347,8 +372,8 @@ export function MathKeypad({
                           aria-label={`第 ${colIdx + 1} 格劃記 ${tok}`}
                           className={`tap-target rounded-full text-base font-bold border-2 transition-all ${
                             active
-                              ? 'border-slate-900 bg-slate-900 text-white'
-                              : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
+                              ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black shadow-xs'
+                              : 'border-neutral-300 dark:border-[#48484A] bg-transparent text-neutral-800 dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-300'
                           }`}
                         >
                           {tok === '-' ? '−' : tok}
@@ -362,8 +387,8 @@ export function MathKeypad({
           </div>
         </div>
       ) : (
-        /* Tactile Math Keypad (shared by keypad & fraction modes) */
-        <div className="space-y-2.5">
+        /* iPhone Calculator-inspired Tactile Math Keypad */
+        <div className="space-y-2">
           {/* Symbol row */}
           <div className="grid grid-cols-6 gap-2">
             {[
@@ -378,7 +403,7 @@ export function MathKeypad({
                 key={btn.token}
                 type="button"
                 onClick={() => appendToken(btn.token)}
-                className="tap-target rounded-2xl bg-slate-200/80 hover:bg-slate-200 text-xl font-bold text-slate-800 transition-colors"
+                className="tap-target rounded-2xl bg-neutral-200/80 dark:bg-[#3A3A3C] hover:bg-neutral-300/80 dark:hover:bg-[#48484A] text-xl font-bold text-black dark:text-white transition-colors"
               >
                 {btn.label}
               </button>
@@ -392,7 +417,7 @@ export function MathKeypad({
                 key={d}
                 type="button"
                 onClick={() => appendToken(d)}
-                className="tap-target min-h-[56px] rounded-2xl bg-white border border-slate-200 text-2xl font-bold text-slate-900 shadow-2xs hover:bg-slate-50"
+                className="tap-target min-h-[56px] rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/5 dark:border-white/6 text-2xl font-bold text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-[#3A3A3C]"
               >
                 {d}
               </button>
@@ -401,7 +426,7 @@ export function MathKeypad({
               type="button"
               onClick={handleBackspace}
               aria-label="刪除一字"
-              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100"
+              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 text-[#C26900] dark:text-[#FF9F0A] font-bold hover:opacity-90"
             >
               <Delete className="h-5 w-5" />
               <span className="text-sm">刪除</span>
@@ -412,7 +437,7 @@ export function MathKeypad({
                 key={d}
                 type="button"
                 onClick={() => appendToken(d)}
-                className="tap-target min-h-[56px] rounded-2xl bg-white border border-slate-200 text-2xl font-bold text-slate-900 shadow-2xs hover:bg-slate-50"
+                className="tap-target min-h-[56px] rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/5 dark:border-white/6 text-2xl font-bold text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-[#3A3A3C]"
               >
                 {d}
               </button>
@@ -421,7 +446,7 @@ export function MathKeypad({
               type="button"
               onClick={() => appendToken('/')}
               aria-label="分數斜線"
-              className="tap-target min-h-[56px] rounded-2xl bg-blue-50 border border-blue-200 text-xl font-bold text-[#007AFF] hover:bg-blue-100"
+              className="tap-target min-h-[56px] rounded-2xl bg-[#007AFF]/12 dark:bg-[#0A84FF]/22 text-base font-bold text-[#007AFF] dark:text-[#64D2FF] hover:opacity-90"
             >
               {inputMode === 'fraction' ? '切分母' : '/ 分數'}
             </button>
@@ -431,7 +456,7 @@ export function MathKeypad({
                 key={d}
                 type="button"
                 onClick={() => appendToken(d)}
-                className="tap-target min-h-[56px] rounded-2xl bg-white border border-slate-200 text-2xl font-bold text-slate-900 shadow-2xs hover:bg-slate-50"
+                className="tap-target min-h-[56px] rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/5 dark:border-white/6 text-2xl font-bold text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-[#3A3A3C]"
               >
                 {d}
               </button>
@@ -440,7 +465,7 @@ export function MathKeypad({
               type="button"
               onClick={() => appendToken('.')}
               aria-label="小數點"
-              className="tap-target min-h-[56px] rounded-2xl bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800 hover:bg-slate-200"
+              className="tap-target min-h-[56px] rounded-2xl bg-neutral-200/80 dark:bg-[#3A3A3C] text-2xl font-bold text-black dark:text-white hover:opacity-90"
             >
               .
             </button>
@@ -448,14 +473,14 @@ export function MathKeypad({
             <button
               type="button"
               onClick={() => appendToken('0')}
-              className="tap-target col-span-2 min-h-[56px] rounded-2xl bg-white border border-slate-200 text-2xl font-bold text-slate-900 shadow-2xs hover:bg-slate-50"
+              className="tap-target col-span-2 min-h-[56px] rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/5 dark:border-white/6 text-2xl font-bold text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-[#3A3A3C]"
             >
               0
             </button>
             <button
               type="button"
               onClick={handleClear}
-              className="tap-target col-span-2 min-h-[56px] flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 border border-slate-200 text-base font-bold text-slate-700 hover:bg-slate-200"
+              className="tap-target col-span-2 min-h-[56px] flex items-center justify-center gap-1.5 rounded-2xl bg-neutral-200/80 dark:bg-[#3A3A3C] text-sm font-bold text-neutral-800 dark:text-neutral-200 hover:opacity-90"
             >
               <RotateCcw className="h-4 w-4" />
               清除本欄

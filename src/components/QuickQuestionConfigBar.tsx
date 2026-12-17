@@ -47,17 +47,17 @@ export function QuickQuestionConfigBar({
 
   return (
     <div
-      className={`rounded-2xl bg-slate-100/90 border border-slate-200/80 ${
+      className={`rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E]/85 border border-black/5 dark:border-white/8 ${
         compact ? 'p-2.5 space-y-2' : 'p-3 space-y-2.5'
       }`}
       aria-label="本題題型與選項數快速切換"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-slate-600">
+        <span className="text-xs font-semibold text-neutral-500 dark:text-[#AEAEB2]">
           本題題型（可隨時一鍵切換）
         </span>
         {subject === 'science' && (
-          <span className="text-[11px] font-semibold text-emerald-700">
+          <span className="text-[11px] font-bold text-[#248A3D] dark:text-[#30D158]">
             自然單／多選混排
           </span>
         )}
@@ -85,11 +85,11 @@ export function QuickQuestionConfigBar({
               className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-bold transition-all whitespace-nowrap border ${
                 active
                   ? btn.id === 'multi'
-                    ? 'border-[#007AFF] bg-[#007AFF] text-white shadow-xs'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-xs'
                     : btn.id === 'handwritten_skip'
-                      ? 'border-slate-700 bg-slate-700 text-white shadow-xs'
-                      : 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      ? 'border-neutral-700 dark:border-[#636366] bg-neutral-700 dark:bg-[#636366] text-white shadow-xs'
+                      : 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black shadow-xs'
+                  : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-[#3A3A3C]'
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -102,7 +102,9 @@ export function QuickQuestionConfigBar({
       {/* Option Count Buttons (A-D / A-E / A-F ...) */}
       {showOptionsRow && (
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-semibold text-slate-500 mr-0.5">選項：</span>
+          <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] mr-0.5">
+            選項：
+          </span>
           {optionChoices.map((opt) => {
             const active = question.optionCount === opt.count
             return (
@@ -117,8 +119,8 @@ export function QuickQuestionConfigBar({
                 }}
                 className={`min-h-[40px] min-w-[54px] rounded-xl px-2.5 py-1.5 text-xs font-bold border transition-colors ${
                   active
-                    ? 'border-[#007AFF] bg-blue-50 text-[#007AFF]'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]'
+                    : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-neutral-300'
                 }`}
               >
                 {opt.label}

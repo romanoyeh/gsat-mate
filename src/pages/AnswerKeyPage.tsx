@@ -66,7 +66,6 @@ export function AnswerKeyPage({
     if (!current) return
     await updateQuestionCorrectAnswer(exam.id, current.id, nextVal)
 
-    // Auto-advance for single-choice questions when enabled and a value is selected
     if (
       current.type === 'single' &&
       nextVal !== null &&
@@ -109,11 +108,11 @@ export function AnswerKeyPage({
   if (!current) {
     return (
       <div className="p-6 text-center space-y-4">
-        <p className="text-slate-600">此模考沒有需要對答案的計分題。</p>
+        <p className="text-neutral-500 dark:text-[#8E8E93]">此模考沒有需要對答案的計分題。</p>
         <button
           type="button"
           onClick={onBackToTake}
-          className="tap-target rounded-2xl bg-[#007AFF] px-6 py-3 font-bold text-white"
+          className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
         >
           返回答案卡
         </button>
@@ -123,21 +122,23 @@ export function AnswerKeyPage({
 
   return (
     <div className="mx-auto w-full max-w-xl min-h-dvh flex flex-col">
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-[#F2F4F8]/95 backdrop-blur-md px-4 pb-3 pt-3 safe-pt space-y-2.5">
+      {/* Sticky Frosted Header */}
+      <header className="ios-glass-header sticky top-0 z-20 px-4 pb-3 pt-3 safe-pt space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBackToTake}
             aria-label="返回作答答案卡"
-            className="tap-target flex h-11 w-11 items-center justify-center rounded-2xl bg-white border border-slate-200 text-slate-700"
+            className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <div className="text-xs font-bold text-emerald-700">快速輸入標準答案模式</div>
-            <div className="truncate text-sm font-extrabold text-slate-900">
+            <div className="text-xs font-bold text-[#248A3D] dark:text-[#30D158]">
+              快速輸入標準答案模式
+            </div>
+            <div className="truncate text-sm font-extrabold text-black dark:text-white">
               {subjectMeta.shortName} • {exam.title}
             </div>
           </div>
@@ -146,10 +147,10 @@ export function AnswerKeyPage({
             type="button"
             onClick={() => setLiveCompare((v) => !v)}
             aria-label="切換即時比對顯示"
-            className={`tap-target flex items-center gap-1 rounded-2xl px-3 py-2 text-xs font-bold border ${
+            className={`tap-target flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold border ${
               liveCompare
-                ? 'border-blue-200 bg-blue-50 text-[#007AFF]'
-                : 'border-slate-200 bg-white text-slate-600'
+                ? 'border-[#0A84FF]/30 bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
+                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#8E8E93]'
             }`}
           >
             {liveCompare ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
@@ -157,23 +158,22 @@ export function AnswerKeyPage({
           </button>
         </div>
 
-        {/* Progress + Quick Grid Toggle */}
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-slate-700 tabular-nums">
+          <span className="font-bold text-neutral-700 dark:text-neutral-200 tabular-nums">
             已輸入標準答案：{enteredCount} / {gradableQuestions.length} 題
           </span>
           <button
             type="button"
             onClick={() => setShowGrid((v) => !v)}
-            className="font-bold text-[#007AFF]"
+            className="font-bold text-[#007AFF] dark:text-[#0A84FF]"
           >
             {showGrid ? '收合題號總覽' : '快速跳題總覽'}
           </button>
         </div>
 
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/8 dark:bg-white/10">
           <div
-            className="h-full rounded-full bg-emerald-600 transition-all duration-200"
+            className="h-full rounded-full bg-[#34C759] dark:bg-[#30D158] transition-all duration-200"
             style={{
               width: `${Math.round((enteredCount / Math.max(1, gradableQuestions.length)) * 100)}%`,
             }}
@@ -181,7 +181,7 @@ export function AnswerKeyPage({
         </div>
       </header>
 
-      <main className="flex-1 px-4 pt-4 pb-36 space-y-4">
+      <main className="flex-1 px-4 pt-4 pb-40 space-y-4">
         {/* Optional Quick Jump Grid */}
         {showGrid && (
           <div className="card-apple p-3.5">
@@ -199,17 +199,19 @@ export function AnswerKeyPage({
                     }}
                     className={`tap-target flex flex-col items-center justify-center rounded-xl border-2 py-2 text-xs font-bold ${
                       hasKey
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
-                        : 'border-slate-200 bg-white text-slate-600'
-                    } ${isCur ? 'ring-2 ring-slate-900' : ''}`}
+                        ? 'border-[#34C759] dark:border-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/18 text-[#248A3D] dark:text-[#30D158]'
+                        : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-neutral-300'
+                    } ${isCur ? 'ring-2 ring-black dark:ring-white' : ''}`}
                   >
                     <span className="text-sm font-extrabold">
                       {q.number}
                       {q.type === 'multi' && (
-                        <span className="ml-0.5 text-[10px] text-[#007AFF]">多</span>
+                        <span className="ml-0.5 text-[10px] text-[#007AFF] dark:text-[#64D2FF]">
+                          多
+                        </span>
                       )}
                     </span>
-                    <span className="truncate max-w-full px-1 text-[10px]">
+                    <span className="truncate max-w-full px-1 text-[10px] opacity-85">
                       {hasKey ? formatAnswerDisplay(q.correctAnswer, q) : '未輸入'}
                     </span>
                   </button>
@@ -223,15 +225,15 @@ export function AnswerKeyPage({
         <div className="card-apple p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-xs font-semibold text-slate-500">
+              <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
                 {current.section || '標準答案輸入'} • 第 {idx + 1} / {gradableQuestions.length} 題
               </div>
-              <h2 className="mt-0.5 text-3xl font-extrabold text-slate-900 tabular-nums">
+              <h2 className="mt-0.5 text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">
                 第 {current.number} 題解答
               </h2>
             </div>
             <div className="flex flex-col items-end gap-1.5">
-              <span className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
+              <span className="rounded-xl bg-[#34C759]/14 dark:bg-[#30D158]/20 px-3 py-1 text-xs font-bold text-[#248A3D] dark:text-[#30D158]">
                 {current.type === 'single'
                   ? '單選（自動下一題）'
                   : current.type === 'multi'
@@ -242,7 +244,7 @@ export function AnswerKeyPage({
                 <button
                   type="button"
                   onClick={() => setShowTypeBar((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600"
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1 text-xs font-bold text-neutral-600 dark:text-neutral-300"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                   {showTypeBar ? '收合題型' : '換單/多選'}
@@ -263,10 +265,10 @@ export function AnswerKeyPage({
 
           {/* Live non-destructive comparison preview */}
           {liveCompare && (
-            <div className="rounded-2xl bg-slate-100 px-4 py-3 flex items-center justify-between gap-2 text-sm">
+            <div className="rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 flex items-center justify-between gap-2 text-sm">
               <div>
-                <span className="text-slate-500">你的作答：</span>
-                <strong className="text-slate-900">
+                <span className="text-neutral-500 dark:text-[#8E8E93]">你的作答：</span>
+                <strong className="text-black dark:text-white">
                   {formatAnswerDisplay(current.userAnswer, current)}
                 </strong>
               </div>
@@ -274,12 +276,12 @@ export function AnswerKeyPage({
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     liveResult.verdict === 'correct'
-                      ? 'bg-emerald-100 text-emerald-800'
+                      ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
                       : liveResult.verdict === 'partial'
-                        ? 'bg-amber-100 text-amber-800'
+                        ? 'bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 text-[#C26900] dark:text-[#FF9F0A]'
                         : liveResult.verdict === 'needs_manual'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-rose-100 text-rose-700'
+                          ? 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]'
+                          : 'bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
                   }`}
                 >
                   {liveResult.verdict === 'correct' && <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -317,7 +319,6 @@ export function AnswerKeyPage({
             />
           )}
 
-          {/* Explicit Next Button for multi / math_fill */}
           {(current.type === 'multi' || current.type === 'math_fill') &&
             idx < gradableQuestions.length - 1 && (
               <button
@@ -327,7 +328,7 @@ export function AnswerKeyPage({
                   triggerHaptic(settings.hapticFeedback)
                   moveNext()
                 }}
-                className="tap-target w-full rounded-2xl bg-slate-900 px-5 py-3.5 text-base font-bold text-white flex items-center justify-center gap-2"
+                className="tap-target w-full rounded-2xl bg-black dark:bg-white px-5 py-3.5 text-base font-bold text-white dark:text-black flex items-center justify-center gap-2"
               >
                 <Check className="h-5 w-5" />
                 確認此題解答並跳下一題
@@ -337,7 +338,7 @@ export function AnswerKeyPage({
       </main>
 
       {/* Bottom Navigation + Prominent Grade Button */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/90 bg-white/95 backdrop-blur-md px-4 pt-3 safe-bottom-nav">
+      <footer className="ios-glass-bar fixed inset-x-0 bottom-0 z-20 px-4 pt-3 safe-bottom-nav">
         <div className="mx-auto max-w-xl space-y-2.5">
           <div className="grid grid-cols-2 gap-2.5">
             <button
@@ -347,7 +348,7 @@ export function AnswerKeyPage({
                 triggerHaptic(settings.hapticFeedback)
                 setRawIdx(idx - 1)
               }}
-              className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-slate-100 py-3 text-sm font-bold text-slate-800 disabled:opacity-35"
+              className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-neutral-200/80 dark:bg-[#2C2C2E] py-3 text-sm font-bold text-black dark:text-white disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" />
               上一題
@@ -359,7 +360,7 @@ export function AnswerKeyPage({
                 triggerHaptic(settings.hapticFeedback)
                 moveNext()
               }}
-              className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-slate-100 py-3 text-sm font-bold text-slate-800 disabled:opacity-35"
+              className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-neutral-200/80 dark:bg-[#2C2C2E] py-3 text-sm font-bold text-black dark:text-white disabled:opacity-30"
             >
               下一題
               <ChevronRight className="h-4 w-4" />
@@ -371,7 +372,7 @@ export function AnswerKeyPage({
             id="start-grading-btn"
             disabled={grading}
             onClick={handleStartGradingClick}
-            className="tap-target w-full rounded-2xl bg-emerald-600 px-6 py-4 text-lg font-extrabold text-white shadow-sm hover:bg-emerald-700 flex items-center justify-center gap-2"
+            className="tap-target w-full rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-6 py-4 text-lg font-extrabold text-white dark:text-black shadow-sm flex items-center justify-center gap-2"
           >
             <Sparkles className="h-5 w-5" />
             {grading

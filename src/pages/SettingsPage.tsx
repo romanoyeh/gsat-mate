@@ -3,8 +3,11 @@ import {
   CheckCircle2,
   Database,
   Download,
+  MonitorSmartphone,
+  Moon,
   Smartphone,
   Sparkles,
+  Sun,
   Trash2,
   Type,
   Upload,
@@ -18,7 +21,7 @@ import {
   seedSampleVerificationData,
   updateSettings,
 } from '../db/database'
-import type { AppSettings, FontScale, MathInputMode } from '../types/exam'
+import type { AppSettings, FontScale, MathInputMode, ThemeMode } from '../types/exam'
 import { getTodayDateString, triggerHaptic } from '../utils/haptics'
 
 interface SettingsPageProps {
@@ -26,6 +29,35 @@ interface SettingsPageProps {
   examCount: number
   wrongCount: number
   onBack: () => void
+}
+
+function IosToggleSwitch({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean
+  label: string
+  onChange: () => void
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      className={`relative inline-flex h-[32px] w-[54px] shrink-0 items-center rounded-full transition-colors duration-200 ${
+        checked ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-neutral-300 dark:bg-[#39393D]'
+      }`}
+    >
+      <span
+        className={`inline-block h-[26px] w-[26px] rounded-full bg-white shadow-md transition-transform duration-200 ${
+          checked ? 'translate-x-[25px]' : 'translate-x-[3px]'
+        }`}
+      />
+    </button>
+  )
 }
 
 export function SettingsPage({
@@ -141,19 +173,23 @@ export function SettingsPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-24 pt-3 safe-pt space-y-5">
+    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-3 safe-pt space-y-5">
       <header className="flex items-center gap-3">
         <button
           type="button"
           onClick={onBack}
           aria-label="返回首頁"
-          className="tap-target flex h-11 w-11 items-center justify-center rounded-2xl bg-white border border-slate-200 text-slate-700"
+          className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">設定與資料備份</h1>
-          <p className="text-xs text-slate-500">無障礙操作調整、本機儲存與離線安裝</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+            設定與備份
+          </h1>
+          <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+            iPhone 深色外觀、字體縮放與本機資料管理
+          </p>
         </div>
       </header>
 
@@ -162,8 +198,8 @@ export function SettingsPage({
           role="status"
           className={`rounded-2xl p-4 text-sm font-bold flex items-center gap-2 ${
             statusMessage.type === 'ok'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border border-rose-200 text-rose-700'
+              ? 'bg-[#34C759]/14 dark:bg-[#30D158]/20 border border-[#30D158]/30 text-[#248A3D] dark:text-[#30D158]'
+              : 'bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 border border-[#FF453A]/30 text-[#FF3B30] dark:text-[#FF453A]'
           }`}
         >
           <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -171,15 +207,56 @@ export function SettingsPage({
         </div>
       )}
 
+      {/* iPhone Appearance Mode (Dark / Light / System) */}
+      <section className="card-apple p-4 space-y-3">
+        <div className="flex items-center gap-2 text-base font-bold text-black dark:text-white">
+          <Moon className="h-5 w-5 text-[#007AFF] dark:text-[#0A84FF]" />
+          外觀顯示模式（iPhone 風格）
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { id: 'dark', label: '深色', icon: Moon },
+              { id: 'light', label: '淺色', icon: Sun },
+              { id: 'system', label: '跟隨系統', icon: MonitorSmartphone },
+            ] as { id: ThemeMode; label: string; icon: typeof Moon }[]
+          ).map((opt) => {
+            const Icon = opt.icon
+            const active = settings.themeMode === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={`theme-${opt.id}`}
+                onClick={() => {
+                  triggerHaptic(settings.hapticFeedback)
+                  void updateSettings({ themeMode: opt.id })
+                }}
+                className={`tap-target flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3 text-sm font-bold border-2 transition-all ${
+                  active
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
+                    : 'border-black/6 dark:border-white/8 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-300'
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                <span>{opt.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
       {/* Accessibility & Display */}
       <section className="card-apple p-4 space-y-4">
-        <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <Type className="h-5 w-5 text-[#007AFF]" />
+        <div className="flex items-center gap-2 text-base font-bold text-black dark:text-white">
+          <Type className="h-5 w-5 text-[#007AFF] dark:text-[#0A84FF]" />
           字體大小與操作偏好
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-500">介面字體縮放（即時生效）</div>
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+            介面字體縮放（即時生效）
+          </div>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -197,8 +274,8 @@ export function SettingsPage({
                 }}
                 className={`tap-target rounded-2xl py-3 text-base font-bold border-2 ${
                   settings.fontScale === opt.id
-                    ? 'border-[#007AFF] bg-[#007AFF] text-white'
-                    : 'border-slate-200 bg-white text-slate-700'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                    : 'border-black/6 dark:border-white/8 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
                 {opt.label}
@@ -207,13 +284,15 @@ export function SettingsPage({
           </div>
         </div>
 
-        <div className="space-y-2 pt-2 border-t border-slate-100">
-          <div className="text-xs font-semibold text-slate-500">數學選填預設鍵盤模式</div>
+        <div className="space-y-2 pt-3 border-t border-black/6 dark:border-white/10">
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+            數學選填預設鍵盤模式
+          </div>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
                 { id: 'keypad', label: '數學鍵盤' },
-                { id: 'fraction', label: '分子/分母' },
+                { id: 'fraction', label: '分數模式' },
                 { id: 'bubble', label: '官方劃記' },
               ] as { id: MathInputMode; label: string }[]
             ).map((opt) => (
@@ -226,8 +305,8 @@ export function SettingsPage({
                 }}
                 className={`tap-target rounded-2xl py-2.5 text-sm font-bold border-2 ${
                   settings.defaultMathInputMode === opt.id
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200 bg-white text-slate-700'
+                    ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+                    : 'border-black/6 dark:border-white/8 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
                 {opt.label}
@@ -236,8 +315,8 @@ export function SettingsPage({
           </div>
         </div>
 
-        {/* Toggle Rows */}
-        <div className="space-y-3 pt-2 border-t border-slate-100">
+        {/* Authentic iPhone Toggle Switch Rows */}
+        <div className="divide-y divide-black/6 dark:divide-white/10 pt-2 border-t border-black/6 dark:border-white/10">
           {[
             {
               title: '單選輸入解答後自動跳下一題',
@@ -272,22 +351,16 @@ export function SettingsPage({
               onToggle: () => void updateSettings({ hapticFeedback: !settings.hapticFeedback }),
             },
           ].map((row) => (
-            <div key={row.title} className="flex items-center justify-between gap-3">
+            <div key={row.title} className="flex items-center justify-between gap-3 py-3 first:pt-2 last:pb-0">
               <div>
-                <div className="text-sm font-bold text-slate-800">{row.title}</div>
-                <div className="text-xs text-slate-500">{row.desc}</div>
+                <div className="text-sm font-bold text-black dark:text-white">{row.title}</div>
+                <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">{row.desc}</div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={row.active}
-                onClick={row.onToggle}
-                className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
-                  row.active ? 'bg-[#007AFF] text-white' : 'bg-slate-200 text-slate-600'
-                }`}
-              >
-                {row.active ? '開啟' : '關閉'}
-              </button>
+              <IosToggleSwitch
+                checked={row.active}
+                label={row.title}
+                onChange={row.onToggle}
+              />
             </div>
           ))}
         </div>
@@ -296,16 +369,16 @@ export function SettingsPage({
       {/* IndexedDB Backup & Restore */}
       <section className="card-apple p-4 space-y-3.5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Database className="h-5 w-5 text-emerald-600" />
+          <div className="flex items-center gap-2 text-base font-bold text-black dark:text-white">
+            <Database className="h-5 w-5 text-[#248A3D] dark:text-[#30D158]" />
             本機資料與備份（IndexedDB）
           </div>
-          <span className="text-xs font-semibold text-slate-500">
+          <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
             {examCount} 模考・{wrongCount} 錯題
           </span>
         </div>
 
-        <p className="text-xs leading-relaxed text-slate-600">
+        <p className="text-xs leading-relaxed text-neutral-600 dark:text-[#AEAEB2]">
           所有資料完全儲存在您的手機本機 IndexedDB，不需網路、不上傳雲端。建議定期匯出 JSON 備份檔保存於 iCloud Drive 或 Google 雲端硬碟。
         </p>
 
@@ -314,7 +387,7 @@ export function SettingsPage({
             type="button"
             id="settings-export-json"
             onClick={handleExport}
-            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#007AFF] px-4 py-3.5 text-sm font-bold text-white"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-3.5 text-sm font-bold text-white"
           >
             <Download className="h-4 w-4" />
             匯出備份 (JSON)
@@ -324,7 +397,7 @@ export function SettingsPage({
             type="button"
             id="settings-import-json"
             onClick={() => fileInputRef.current?.click()}
-            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-black dark:bg-white px-4 py-3.5 text-sm font-bold text-white dark:text-black"
           >
             <Upload className="h-4 w-4" />
             匯入還原 (JSON)
@@ -342,7 +415,7 @@ export function SettingsPage({
           <button
             type="button"
             onClick={handleLoadDemo}
-            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-200"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
           >
             <Sparkles className="h-4 w-4" />
             載入 115 示範測試資料
@@ -352,7 +425,7 @@ export function SettingsPage({
             type="button"
             id="settings-clear-all"
             onClick={() => setClearConfirmOpen(true)}
-            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 border border-[#FF453A]/30 px-4 py-3 text-sm font-bold text-[#FF3B30] dark:text-[#FF453A]"
           >
             <Trash2 className="h-4 w-4" />
             清除全部本機資料
@@ -362,40 +435,41 @@ export function SettingsPage({
 
       {/* PWA Install & Offline Status Info */}
       <section className="card-apple p-4 space-y-2.5">
-        <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <Smartphone className="h-5 w-5 text-slate-700" />
+        <div className="flex items-center gap-2 text-base font-bold text-black dark:text-white">
+          <Smartphone className="h-5 w-5 text-neutral-700 dark:text-[#AEAEB2]" />
           安裝到主畫面與離線狀態
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-700">
+          <span className="rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1 font-bold text-neutral-700 dark:text-neutral-200">
             顯示模式：{isStandalone ? '已安裝獨立 App（Standalone）' : '瀏覽器分頁'}
           </span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-700">
+          <span className="rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1 font-bold text-neutral-700 dark:text-neutral-200">
             持久儲存：{storagePersisted === true ? '已保護' : '瀏覽器標準管理'}
           </span>
           <span
             data-testid="pwa-sw-status"
             className={`rounded-full px-3 py-1 font-bold ${
               swInfo.active
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                : 'bg-slate-100 text-slate-600'
+                ? 'bg-[#34C759]/14 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
+                : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#8E8E93]'
             }`}
           >
             離線快取：{swInfo.active ? `已啟用（${swInfo.cacheCount} 個檔案）` : '待啟用'}
           </span>
           {swInfo.scope && (
-            <span className="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-600 break-all">
+            <span className="rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1 font-bold text-neutral-600 dark:text-[#AEAEB2] break-all">
               SW Scope：{swInfo.scope}
             </span>
           )}
         </div>
-        <ul className="text-xs leading-relaxed text-slate-600 list-disc pl-5 space-y-1">
+        <ul className="text-xs leading-relaxed text-neutral-600 dark:text-[#AEAEB2] list-disc pl-5 space-y-1">
           <li>
-            <strong>iPhone / iPad (Safari)</strong>：點擊下方「分享」圖示 → 選擇「加入主畫面」→
-            點右上角「新增」，即可全螢幕離線使用。
+            <strong className="text-black dark:text-white">iPhone / iPad (Safari)</strong>
+            ：點擊下方「分享」圖示 → 選擇「加入主畫面」→ 點右上角「新增」，即可全螢幕離線使用。
           </li>
           <li>
-            <strong>Android (Chrome)</strong>：點擊右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。
+            <strong className="text-black dark:text-white">Android (Chrome)</strong>
+            ：點擊右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。
           </li>
           <li>第一次連網載入完成後，開啟飛航模式仍可正常記卡、對答案、批改與匯出資料。</li>
         </ul>

@@ -14,12 +14,19 @@ import type { ExamRecord, SubjectId } from '../types/exam'
 
 interface StatisticsPageProps {
   exams: ExamRecord[]
+  resolvedTheme: 'light' | 'dark'
   onBack: () => void
   onOpenResult: (examId: string) => void
 }
 
-export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPageProps) {
+export function StatisticsPage({
+  exams,
+  resolvedTheme,
+  onBack,
+  onOpenResult,
+}: StatisticsPageProps) {
   const [selectedSubject, setSelectedSubject] = useState<'all' | SubjectId>('all')
+  const isDark = resolvedTheme === 'dark'
 
   const gradedExams = exams
     .filter((e) => e.status === 'graded' && e.summary)
@@ -68,19 +75,23 @@ export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPagePr
   })
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-24 pt-3 safe-pt space-y-5">
+    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-3 safe-pt space-y-5">
       <header className="flex items-center gap-3">
         <button
           type="button"
           onClick={onBack}
           aria-label="返回首頁"
-          className="tap-target flex h-11 w-11 items-center justify-center rounded-2xl bg-white border border-slate-200 text-slate-700"
+          className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">成績統計</h1>
-          <p className="text-xs text-slate-500">已批改 {gradedExams.length} 次模考紀錄</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+            成績統計
+          </h1>
+          <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+            已批改 {gradedExams.length} 次模考紀錄
+          </p>
         </div>
       </header>
 
@@ -89,10 +100,10 @@ export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPagePr
         <button
           type="button"
           onClick={() => setSelectedSubject('all')}
-          className={`tap-target shrink-0 rounded-2xl px-4 py-2 text-sm font-bold border ${
+          className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
             selectedSubject === 'all'
-              ? 'border-slate-900 bg-slate-900 text-white'
-              : 'border-slate-200 bg-white text-slate-700'
+              ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
           }`}
         >
           全部科目
@@ -102,10 +113,10 @@ export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPagePr
             key={s.id}
             type="button"
             onClick={() => setSelectedSubject(s.id)}
-            className={`tap-target shrink-0 rounded-2xl px-4 py-2 text-sm font-bold border ${
+            className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
               selectedSubject === s.id
-                ? 'border-[#007AFF] bg-[#007AFF] text-white'
-                : 'border-slate-200 bg-white text-slate-700'
+                ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
             }`}
           >
             {s.shortName}
@@ -114,60 +125,65 @@ export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPagePr
       </div>
 
       {/* Summary KPI Cards */}
-      <section className="grid grid-cols-3 gap-3">
+      <section className="grid grid-cols-3 gap-2.5">
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-slate-500">平均正確率</div>
-          <div className="mt-1 text-2xl font-extrabold text-[#007AFF] tabular-nums">
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">平均正確率</div>
+          <div className="mt-1 text-2xl font-extrabold text-[#007AFF] dark:text-[#0A84FF] tabular-nums">
             {filteredGraded.length > 0 ? `${avgAccuracy}%` : '—'}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-slate-500">累計答對</div>
-          <div className="mt-1 text-2xl font-extrabold text-emerald-600 tabular-nums">
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">累計答對</div>
+          <div className="mt-1 text-2xl font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">
             {totalCorrect}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-slate-500">累計錯題</div>
-          <div className="mt-1 text-2xl font-extrabold text-rose-600 tabular-nums">
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">累計錯題</div>
+          <div className="mt-1 text-2xl font-extrabold text-[#FF3B30] dark:text-[#FF453A] tabular-nums">
             {totalWrong}
           </div>
         </div>
       </section>
 
-      {/* Simple Accuracy Trend Line Chart */}
+      {/* Theme-Aware Recharts Accuracy Trend Line Chart */}
       <section className="card-apple p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[#007AFF]" />
+          <h2 className="text-base font-bold text-black dark:text-white flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-[#007AFF] dark:text-[#0A84FF]" />
             歷次模考正確率變化
           </h2>
-          <span className="text-xs text-slate-500">單位：%</span>
+          <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">單位：%</span>
         </div>
 
         {chartData.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-400">
+          <div className="py-10 text-center text-sm text-neutral-400 dark:text-[#8E8E93]">
             完成並批改模考後，這裡會顯示您的正確率折線趨勢。
           </div>
         ) : (
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={isDark ? '#2C2C2E' : '#E5E7EB'}
+                />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={{ stroke: '#CBD5E1' }}
+                  tick={{ fontSize: 11, fill: isDark ? '#8E8E93' : '#64748B' }}
+                  axisLine={{ stroke: isDark ? '#38383A' : '#CBD5E1' }}
                 />
                 <YAxis
                   domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={{ stroke: '#CBD5E1' }}
+                  tick={{ fontSize: 11, fill: isDark ? '#8E8E93' : '#64748B' }}
+                  axisLine={{ stroke: isDark ? '#38383A' : '#CBD5E1' }}
                 />
                 <Tooltip
                   contentStyle={{
-                    borderRadius: '14px',
-                    border: '1px solid #E2E8F0',
+                    borderRadius: '16px',
+                    backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
+                    border: isDark ? '1px solid #38383A' : '1px solid #E2E8F0',
+                    color: isDark ? '#FFFFFF' : '#000000',
                     fontSize: '12px',
                   }}
                   formatter={(value) => [`${value}%`, '正確率']}
@@ -180,9 +196,14 @@ export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPagePr
                 <Line
                   type="monotone"
                   dataKey="accuracy"
-                  stroke="#007AFF"
+                  stroke={isDark ? '#0A84FF' : '#007AFF'}
                   strokeWidth={3}
-                  dot={{ r: 5, fill: '#007AFF', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  dot={{
+                    r: 5,
+                    fill: isDark ? '#0A84FF' : '#007AFF',
+                    stroke: isDark ? '#1C1C1E' : '#FFFFFF',
+                    strokeWidth: 2,
+                  }}
                   activeDot={{ r: 7 }}
                 />
               </LineChart>
@@ -193,62 +214,62 @@ export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPagePr
 
       {/* Per-Subject Breakdown Cards */}
       <section className="space-y-2.5">
-        <h2 className="text-sm font-bold text-slate-600 px-1">各科表現總覽</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
+          各科表現總覽
+        </h2>
         <div className="space-y-2.5">
           {subjectCards.map(({ meta, count, correct, wrong, avg }) => (
-            <div
-              key={meta.id}
-              className="card-apple p-4 flex items-center justify-between gap-3"
-            >
+            <div key={meta.id} className="card-apple p-4 flex items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span
-                    className="rounded-lg px-2.5 py-0.5 text-xs font-bold"
-                    style={{ backgroundColor: meta.softBg, color: meta.badgeText }}
-                  >
+                  <span className={`rounded-lg px-2.5 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                     {meta.name}
                   </span>
-                  <span className="text-xs text-slate-500">{count} 次模考</span>
+                  <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">{count} 次模考</span>
                 </div>
-                <div className="mt-1.5 text-xs text-slate-600 tabular-nums">
-                  答對 <strong className="text-emerald-700">{correct}</strong> 題 ・ 錯題{' '}
-                  <strong className="text-rose-700">{wrong}</strong> 題
+                <div className="mt-1.5 text-xs text-neutral-600 dark:text-[#AEAEB2] tabular-nums">
+                  答對 <strong className="text-[#248A3D] dark:text-[#30D158]">{correct}</strong> 題
+                  ・ 錯題 <strong className="text-[#FF3B30] dark:text-[#FF453A]">{wrong}</strong> 題
                 </div>
               </div>
               <div className="text-right tabular-nums">
-                <div className="text-xl font-extrabold text-slate-900">
+                <div className="text-xl font-extrabold text-black dark:text-white">
                   {avg !== null ? `${avg}%` : '—'}
                 </div>
-                <div className="text-[11px] text-slate-400">平均正確率</div>
+                <div className="text-[11px] text-neutral-400 dark:text-[#8E8E93]">平均正確率</div>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Graded History Table */}
+      {/* Graded History List */}
       {filteredGraded.length > 0 && (
         <section className="space-y-2.5">
-          <h2 className="text-sm font-bold text-slate-600 px-1">模考成績紀錄</h2>
+          <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
+            模考成績紀錄
+          </h2>
           <div className="space-y-2">
             {[...filteredGraded].reverse().map((exam) => (
               <button
                 key={exam.id}
                 type="button"
                 onClick={() => onOpenResult(exam.id)}
-                className="card-apple tap-target w-full p-4 text-left flex items-center justify-between gap-3 hover:bg-slate-50"
+                className="card-apple tap-target w-full p-4 text-left flex items-center justify-between gap-3 hover:opacity-95"
               >
                 <div className="min-w-0">
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
                     {exam.examDate} • {SUBJECTS[exam.subject].shortName}
                   </div>
-                  <div className="truncate text-sm font-bold text-slate-900">{exam.title}</div>
+                  <div className="truncate text-sm font-bold text-black dark:text-white">
+                    {exam.title}
+                  </div>
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
-                  <div className="text-base font-extrabold text-emerald-700">
+                  <div className="text-base font-extrabold text-[#248A3D] dark:text-[#30D158]">
                     {exam.summary?.accuracy}%
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
                     {exam.summary?.earnedPoints}/{exam.summary?.maxPoints} 分
                   </div>
                 </div>
