@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:cloud": "VITE_BASE_PATH=/ tsc -b && VITE_BASE_PATH=/ vite build",
+    "start": "node server.mjs",
     "lint": "oxlint",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
