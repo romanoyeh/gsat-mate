@@ -123,59 +123,80 @@ export function gradeQuestion(
   }
 
   // 1. Single choice
-  if (
-    question.type === 'single' &&
-    question.userAnswer?.kind === 'single' &&
-    question.correctAnswer?.kind === 'single'
-  ) {
-    const isMatch = question.userAnswer.choice === question.correctAnswer.choice
-    return {
-      verdict: isMatch ? 'correct' : 'wrong',
-      earnedPoints: isMatch ? maxPoints : 0,
-      maxPoints,
+  if (question.type === 'single') {
+    const uChoice =
+      question.userAnswer?.kind === 'single'
+        ? question.userAnswer.choice
+        : question.userAnswer?.kind === 'multi' && question.userAnswer.choices.length === 1
+          ? question.userAnswer.choices[0]
+          : null
+    const cChoice =
+      question.correctAnswer?.kind === 'single'
+        ? question.correctAnswer.choice
+        : question.correctAnswer?.kind === 'multi' && question.correctAnswer.choices.length === 1
+          ? question.correctAnswer.choices[0]
+          : null
+    if (uChoice && cChoice) {
+      const isMatch = uChoice === cChoice
+      return {
+        verdict: isMatch ? 'correct' : 'wrong',
+        earnedPoints: isMatch ? maxPoints : 0,
+        maxPoints,
+      }
     }
   }
 
   // 2. Multi choice
-  if (
-    question.type === 'multi' &&
-    question.userAnswer?.kind === 'multi' &&
-    question.correctAnswer?.kind === 'multi'
-  ) {
-    const uSorted = [...new Set(question.userAnswer.choices)].sort()
-    const cSorted = [...new Set(question.correctAnswer.choices)].sort()
-    const exactMatch =
-      uSorted.length === cSorted.length && uSorted.every((val, i) => val === cSorted[i])
+  if (question.type === 'multi') {
+    const uList =
+      question.userAnswer?.kind === 'multi'
+        ? question.userAnswer.choices
+        : question.userAnswer?.kind === 'single' && question.userAnswer.choice
+          ? [question.userAnswer.choice]
+          : null
+    const cList =
+      question.correctAnswer?.kind === 'multi'
+        ? question.correctAnswer.choices
+        : question.correctAnswer?.kind === 'single' && question.correctAnswer.choice
+          ? [question.correctAnswer.choice]
+          : null
 
-    if (exactMatch) {
-      return {
-        verdict: 'correct',
-        earnedPoints: maxPoints,
-        maxPoints,
-      }
-    }
+    if (uList && cList) {
+      const uSorted = [...new Set(uList)].sort()
+      const cSorted = [...new Set(cList)].sort()
+      const exactMatch =
+        uSorted.length === cSorted.length && uSorted.every((val, i) => val === cSorted[i])
 
-    if (options.multiChoiceScoringMode === 'ceec_partial') {
-      const partial = computeCeecMultiPoints(
-        uSorted,
-        cSorted,
-        question.optionCount || 5,
-        maxPoints,
-      )
-      if (partial > 0) {
+      if (exactMatch) {
         return {
-          verdict: 'partial',
-          earnedPoints: partial,
+          verdict: 'correct',
+          earnedPoints: maxPoints,
           maxPoints,
-          note: `學測多選比例計分：得 ${partial} / ${maxPoints} 分`,
         }
       }
-    }
 
-    return {
-      verdict: 'wrong',
-      earnedPoints: 0,
-      maxPoints,
+      if (options.multiChoiceScoringMode === 'ceec_partial') {
+        const partial = computeCeecMultiPoints(
+          uSorted,
+          cSorted,
+          question.optionCount || 5,
+          maxPoints,
+        )
+        if (partial > 0) {
+          return {
+            verdict: 'partial',
+            earnedPoints: partial,
+            maxPoints,
+            note: `學測多選比例計分：得 ${partial} / ${maxPoints} 分`,
+          }
+        }
+      }
+
+      return {
+        verdict: 'wrong',
+        earnedPoints: 0,
+        maxPoints,
+      }
     }
   }
 

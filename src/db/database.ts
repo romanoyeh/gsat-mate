@@ -172,6 +172,154 @@ export async function updateQuestionCorrectAnswer(
   return updated
 }
 
+function convertAnswerForType(
+  answer: AnswerValue | null,
+  nextType: QuestionConfig['type'],
+  optionCount: number,
+): AnswerValue | null {
+  if (!answer) return null
+  if (nextType === 'handwritten_skip') return null
+
+  const validLetters = new Set(
+    Array.from({ length: Math.max(2, Math.min(12, optionCount)) }, (_, i) =>
+      String.fromCharCode(65 + i),
+    ),
+  )
+
+  if (nextType === 'single') {
+    if (answer.kind === 'single') {
+      return validLetters.has(answer.choice) ? answer : null
+    }
+    if (answer.kind === 'multi') {
+      const firstValid = answer.choices.find((c) => validLetters.has(c))
+      return firstValid ? { kind: 'single', choice: firstValid } : null
+    }
+    return null
+  }
+
+  if (nextType === 'multi') {
+    if (answer.kind === 'multi') {
+      const kept = answer.choices.filter((c) => validLetters.has(c))
+      return kept.length > 0 ? { kind: 'multi', choices: kept } : null
+    }
+    if (answer.kind === 'single') {
+      return validLetters.has(answer.choice) ? { kind: 'multi', choices: [answer.choice] } : null
+    }
+    return null
+  }
+
+  if (nextType === 'math_fill') {
+    return answer.kind === 'math_fill' ? answer : null
+  }
+
+  return null
+}
+
+export async function updateQuestionConfigInExam(
+  examId: string,
+  questionId: string,
+  patch: Partial<Pick<QuestionConfig, 'type' | 'optionCount' | 'points' | 'includeInScore'>>,
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const defaultPoints =
+    exam.subject === 'mathA' || exam.subject === 'mathB'
+      ? 5
+      : exam.subject === 'english'
+        ? 1
+        : 2
+
+  const questions = exam.questions.map((q) => {
+    if (q.id !== questionId) return q
+    const nextType = patch.type ?? q.type
+    const isHandwritten = nextType === 'handwritten_skip'
+    const isMathFill = nextType === 'math_fill'
+    const nextOptionCount =
+      isHandwritten || isMathFill
+        ? 0
+        : (patch.optionCount ?? (q.optionCount >= 2 ? q.optionCount : exam.subject === 'science' ? 5 : 4))
+
+    const nextUserAnswer = convertAnswerForType(q.userAnswer, nextType, nextOptionCount)
+    const nextCorrectAnswer = convertAnswerForType(q.correctAnswer, nextType, nextOptionCount)
+    const filled = isAnswerFilled(nextUserAnswer)
+
+    return {
+      ...q,
+      type: nextType,
+      optionCount: nextOptionCount,
+      isMulti: nextType === 'multi',
+      isNumericFill: isMathFill,
+      subFields:
+        isMathFill
+          ? q.subFields && q.subFields.length > 0
+            ? q.subFields
+            : [{ id: `${q.number}-1`, label: q.number }]
+          : q.subFields,
+      points:
+        patch.points !== undefined
+          ? patch.points
+          : isHandwritten
+            ? 0
+            : q.points > 0
+              ? q.points
+              : defaultPoints,
+      includeInScore:
+        patch.includeInScore !== undefined ? patch.includeInScore : !isHandwritten,
+      userAnswer: nextUserAnswer,
+      correctAnswer: nextCorrectAnswer,
+      status: isHandwritten
+        ? 'unanswered'
+        : q.flagged
+          ? 'flagged'
+          : filled
+            ? 'answered'
+            : 'unanswered',
+    } as QuestionConfig
+  })
+
+  const updated: ExamRecord = {
+    ...exam,
+    questions,
+    updatedAt: Date.now(),
+  }
+  await db.exams.put(updated)
+  return updated
+}
+
+export async function appendQuestionToExam(examId: string): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const numericNumbers = exam.questions
+    .map((q) => Number.parseInt(q.number, 10))
+    .filter((n) => !Number.isNaN(n))
+  const nextNumber = numericNumbers.length > 0 ? Math.max(...numericNumbers) + 1 : 1
+  const last = exam.questions[exam.questions.length - 1]
+  const defaultPoints =
+    exam.subject === 'mathA' || exam.subject === 'mathB'
+      ? 5
+      : exam.subject === 'english'
+        ? 1
+        : 2
+
+  const newQ = createQuestion({
+    number: String(nextNumber),
+    type: last && last.type !== 'handwritten_skip' ? last.type : 'single',
+    optionCount: last && last.optionCount >= 2 ? last.optionCount : exam.subject === 'science' ? 5 : 4,
+    points: last && last.points > 0 ? last.points : defaultPoints,
+    section: last?.section || '新增題目',
+  })
+
+  const updated: ExamRecord = {
+    ...exam,
+    questions: [...exam.questions, newQ],
+    updatedAt: Date.now(),
+  }
+  await db.exams.put(updated)
+  return updated
+}
+
 export async function gradeAndPersistExam(examId: string): Promise<ExamRecord | undefined> {
   const exam = await db.exams.get(examId)
   if (!exam) return undefined

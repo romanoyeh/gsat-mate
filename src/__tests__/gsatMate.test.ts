@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createQuestion, createUid, EXAM_TEMPLATES, getOptionLabels } from '../data/subjects'
 import {
+  appendQuestionToExam,
   clearAllData,
   createExam,
   db,
@@ -10,6 +11,7 @@ import {
   importDataFromJson,
   seedSampleVerificationData,
   setManualGradeOverride,
+  updateQuestionConfigInExam,
   updateQuestionCorrectAnswer,
   updateQuestionUserAnswer,
   updateWrongQuestion,
@@ -369,5 +371,60 @@ describe('IndexedDB (Dexie) Persistence, Wrong Bank & JSON Backup/Restore', () =
     expect(imported.wrongsImported).toBe(wrongsBefore.length)
     expect(await db.exams.count()).toBe(4)
     expect(await db.wrongQuestions.count()).toBe(wrongsBefore.length)
+  })
+
+  it('supports live Science single <-> multi <-> handwritten switching without losing answers and appends extra questions', async () => {
+    const scienceTmpl = EXAM_TEMPLATES.find((t) => t.id === 'science_115_official')!
+    const questions = scienceTmpl.buildQuestions()
+    expect(questions).toHaveLength(56) // 115 GSAT official Science total = 56 questions
+
+    const exam: ExamRecord = {
+      id: 'exam_science_dynamic',
+      subject: 'science',
+      title: '115 自然混排實測',
+      examDate: '2026-01-17',
+      status: 'in_progress',
+      timerEnabled: true,
+      timerDurationSec: 6600,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'ceec_partial',
+      mathEquivalentMode: true,
+      questions,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    await createExam(exam)
+
+    // Student answers Q3 as single 'A', then notices paper says "應選2項" -> switches to multi!
+    const q3 = questions[2]
+    await updateQuestionUserAnswer(exam.id, q3.id, { kind: 'single', choice: 'A' }, 2)
+    const afterSwitch = await updateQuestionConfigInExam(exam.id, q3.id, {
+      type: 'multi',
+      optionCount: 6,
+    })
+    expect(afterSwitch?.questions[2].type).toBe('multi')
+    expect(afterSwitch?.questions[2].optionCount).toBe(6)
+    // Existing choice 'A' must be preserved as ['A']!
+    expect(afterSwitch?.questions[2].userAnswer).toEqual({ kind: 'multi', choices: ['A'] })
+
+    // Student adds 'F' -> ['A', 'F'] and enters correct answer ['A', 'F']
+    await updateQuestionUserAnswer(exam.id, q3.id, { kind: 'multi', choices: ['A', 'F'] }, 2)
+    await updateQuestionCorrectAnswer(exam.id, q3.id, { kind: 'multi', choices: ['A', 'F'] })
+
+    // Student marks Q40 as handwritten_skip mid-exam
+    const q40 = questions[39]
+    await updateQuestionConfigInExam(exam.id, q40.id, { type: 'handwritten_skip' })
+
+    // Paper happens to have 57 questions -> append Q57
+    const afterAppend = await appendQuestionToExam(exam.id)
+    expect(afterAppend?.questions).toHaveLength(57)
+    expect(afterAppend?.questions[56].number).toBe('57')
+
+    const graded = await gradeAndPersistExam(exam.id)
+    expect(graded?.questions[2].gradeResult?.verdict).toBe('correct')
+    expect(graded?.questions[2].gradeResult?.earnedPoints).toBe(2)
+    expect(graded?.questions[39].gradeResult?.verdict).toBe('excluded')
   })
 })

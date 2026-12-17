@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  SlidersHorizontal,
   Sparkles,
   XCircle,
 } from 'lucide-react'
@@ -13,9 +14,10 @@ import { useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
+import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { SUBJECTS } from '../data/subjects'
-import { updateQuestionCorrectAnswer } from '../db/database'
-import type { AnswerValue, AppSettings, ExamRecord } from '../types/exam'
+import { updateQuestionConfigInExam, updateQuestionCorrectAnswer } from '../db/database'
+import type { AnswerValue, AppSettings, ExamRecord, QuestionConfig } from '../types/exam'
 import {
   formatAnswerDisplay,
   getGradableQuestions,
@@ -38,15 +40,17 @@ export function AnswerKeyPage({
   onGradeExam,
 }: AnswerKeyPageProps) {
   const gradableQuestions = getGradableQuestions(exam.questions)
-  const [idx, setIdx] = useState<number>(() => {
+  const [rawIdx, setRawIdx] = useState<number>(() => {
     const firstMissing = gradableQuestions.findIndex((q) => !isAnswerFilled(q.correctAnswer))
     return firstMissing >= 0 ? firstMissing : 0
   })
+  const [showTypeBar, setShowTypeBar] = useState<boolean>(exam.subject === 'science')
   const [liveCompare, setLiveCompare] = useState<boolean>(true)
   const [showGrid, setShowGrid] = useState<boolean>(false)
   const [confirmIncompleteOpen, setConfirmIncompleteOpen] = useState<boolean>(false)
   const [grading, setGrading] = useState<boolean>(false)
 
+  const idx = Math.min(rawIdx, Math.max(0, gradableQuestions.length - 1))
   const current = gradableQuestions[idx]
   const enteredCount = gradableQuestions.filter((q) => isAnswerFilled(q.correctAnswer)).length
   const missingCount = gradableQuestions.length - enteredCount
@@ -54,7 +58,7 @@ export function AnswerKeyPage({
 
   const moveNext = () => {
     if (idx < gradableQuestions.length - 1) {
-      setIdx(idx + 1)
+      setRawIdx(idx + 1)
     }
   }
 
@@ -70,9 +74,18 @@ export function AnswerKeyPage({
       idx < gradableQuestions.length - 1
     ) {
       window.setTimeout(() => {
-        setIdx((prev) => (prev === idx && prev < gradableQuestions.length - 1 ? prev + 1 : prev))
+        setRawIdx((prev) =>
+          prev === idx && prev < gradableQuestions.length - 1 ? prev + 1 : prev,
+        )
       }, 160)
     }
+  }
+
+  const handleChangeQuestionConfig = async (
+    patch: Partial<Pick<QuestionConfig, 'type' | 'optionCount' | 'points' | 'includeInScore'>>,
+  ) => {
+    if (!current) return
+    await updateQuestionConfigInExam(exam.id, current.id, patch)
   }
 
   const handleStartGradingClick = async () => {
@@ -181,7 +194,7 @@ export function AnswerKeyPage({
                     key={q.id}
                     type="button"
                     onClick={() => {
-                      setIdx(i)
+                      setRawIdx(i)
                       setShowGrid(false)
                     }}
                     className={`tap-target flex flex-col items-center justify-center rounded-xl border-2 py-2 text-xs font-bold ${
@@ -190,7 +203,12 @@ export function AnswerKeyPage({
                         : 'border-slate-200 bg-white text-slate-600'
                     } ${isCur ? 'ring-2 ring-slate-900' : ''}`}
                   >
-                    <span className="text-sm font-extrabold">{q.number}</span>
+                    <span className="text-sm font-extrabold">
+                      {q.number}
+                      {q.type === 'multi' && (
+                        <span className="ml-0.5 text-[10px] text-[#007AFF]">多</span>
+                      )}
+                    </span>
                     <span className="truncate max-w-full px-1 text-[10px]">
                       {hasKey ? formatAnswerDisplay(q.correctAnswer, q) : '未輸入'}
                     </span>
@@ -212,14 +230,36 @@ export function AnswerKeyPage({
                 第 {current.number} 題解答
               </h2>
             </div>
-            <span className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
-              {current.type === 'single'
-                ? '單選（點選自動下一題）'
-                : current.type === 'multi'
-                  ? '多選（選完按下一題）'
-                  : '數學選填解答'}
-            </span>
+            <div className="flex flex-col items-end gap-1.5">
+              <span className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
+                {current.type === 'single'
+                  ? '單選（自動下一題）'
+                  : current.type === 'multi'
+                    ? '多選（選完按下一題）'
+                    : '數學選填解答'}
+              </span>
+              {exam.subject !== 'science' && (
+                <button
+                  type="button"
+                  onClick={() => setShowTypeBar((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  {showTypeBar ? '收合題型' : '換單/多選'}
+                </button>
+              )}
+            </div>
           </div>
+
+          {showTypeBar && (
+            <QuickQuestionConfigBar
+              subject={exam.subject}
+              question={current}
+              hapticEnabled={settings.hapticFeedback}
+              compact
+              onChangeConfig={handleChangeQuestionConfig}
+            />
+          )}
 
           {/* Live non-destructive comparison preview */}
           {liveCompare && (
@@ -305,7 +345,7 @@ export function AnswerKeyPage({
               disabled={idx === 0}
               onClick={() => {
                 triggerHaptic(settings.hapticFeedback)
-                setIdx(idx - 1)
+                setRawIdx(idx - 1)
               }}
               className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-slate-100 py-3 text-sm font-bold text-slate-800 disabled:opacity-35"
             >

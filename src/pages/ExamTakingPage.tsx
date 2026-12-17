@@ -10,13 +10,22 @@ import {
   Pause,
   PenLine,
   Play,
+  Plus,
+  SlidersHorizontal,
   SquareCheckBig,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
+import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { SUBJECTS } from '../data/subjects'
-import { saveExam, toggleQuestionFlag, updateQuestionUserAnswer } from '../db/database'
+import {
+  appendQuestionToExam,
+  saveExam,
+  toggleQuestionFlag,
+  updateQuestionConfigInExam,
+  updateQuestionUserAnswer,
+} from '../db/database'
 import type { AnswerValue, AppSettings, ExamRecord, QuestionConfig } from '../types/exam'
 import {
   formatAnswerDisplay,
@@ -42,6 +51,7 @@ export function ExamTakingPage({
   const [currentIndex, setCurrentIndex] = useState<number>(() =>
     Math.min(exam.currentQuestionIndex || 0, Math.max(0, exam.questions.length - 1)),
   )
+  const [showTypeBar, setShowTypeBar] = useState<boolean>(exam.subject === 'science')
   const [timerPaused, setTimerPaused] = useState<boolean>(false)
   const [elapsedSec, setElapsedSec] = useState<number>(exam.elapsedSec || 0)
   const [justSavedText, setJustSavedText] = useState<string>('')
@@ -83,8 +93,8 @@ export function ExamTakingPage({
   const remainingSec = Math.max(0, exam.timerDurationSec - elapsedSec)
   const isOvertime = exam.timerEnabled && elapsedSec > exam.timerDurationSec
 
-  const flashSaved = () => {
-    setJustSavedText('已自動保存')
+  const flashSaved = (label = '已自動保存') => {
+    setJustSavedText(label)
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
     saveTimerRef.current = window.setTimeout(() => setJustSavedText(''), 1400)
   }
@@ -93,6 +103,22 @@ export function ExamTakingPage({
     if (!question) return
     await updateQuestionUserAnswer(exam.id, question.id, nextAnswer, currentIndex)
     flashSaved()
+  }
+
+  const handleChangeQuestionConfig = async (
+    patch: Partial<Pick<QuestionConfig, 'type' | 'optionCount' | 'points' | 'includeInScore'>>,
+  ) => {
+    if (!question) return
+    await updateQuestionConfigInExam(exam.id, question.id, patch)
+    flashSaved('已更新題型')
+  }
+
+  const handleAppendQuestion = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    const updated = await appendQuestionToExam(exam.id)
+    if (updated) {
+      flashSaved(`已新增第 ${updated.questions[updated.questions.length - 1].number} 題`)
+    }
   }
 
   const handleToggleFlag = async () => {
@@ -266,6 +292,16 @@ export function ExamTakingPage({
                         {question.points} 分
                       </span>
                     )}
+                    {exam.subject !== 'science' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowTypeBar((v) => !v)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-200"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                        {showTypeBar ? '收合題型' : '換題型'}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -293,6 +329,16 @@ export function ExamTakingPage({
                   )}
                 </div>
               </div>
+
+              {/* Instant Per-Question Type & Option Switcher (Always visible for Science mixed single/multi) */}
+              {showTypeBar && (
+                <QuickQuestionConfigBar
+                  subject={exam.subject}
+                  question={question}
+                  hapticEnabled={settings.hapticFeedback}
+                  onChangeConfig={handleChangeQuestionConfig}
+                />
+              )}
 
               {/* Input Widget per Question Type */}
               {question.type === 'handwritten_skip' ? (
@@ -394,6 +440,17 @@ export function ExamTakingPage({
                       isCurrent ? 'ring-2 ring-slate-900 ring-offset-1' : ''
                     }`}
                   >
+                    {q.type === 'multi' && (
+                      <span
+                        className={`absolute right-1 top-1 rounded px-1 text-[9px] font-extrabold leading-tight ${
+                          filled && !q.flagged
+                            ? 'bg-white/25 text-white'
+                            : 'bg-blue-100 text-[#007AFF]'
+                        }`}
+                      >
+                        多
+                      </span>
+                    )}
                     <span className="text-base font-extrabold tabular-nums leading-tight">
                       {q.number}
                     </span>
@@ -408,6 +465,15 @@ export function ExamTakingPage({
                 )
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={handleAppendQuestion}
+              className="tap-target w-full rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5"
+            >
+              <Plus className="h-4 w-4" />
+              本份試卷題數更多？新增下一題（目前共 {exam.questions.length} 題）
+            </button>
 
             <button
               type="button"
