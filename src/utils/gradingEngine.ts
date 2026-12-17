@@ -1,0 +1,394 @@
+import type {
+  AnswerValue,
+  ExamRecord,
+  ExamSummary,
+  MultiChoiceScoringMode,
+  QuestionConfig,
+  QuestionGradeResult,
+  WrongQuestionRecord,
+} from '../types/exam'
+import { compareMathAnswers, sanitizeMathString } from './mathEngine'
+
+export function isAnswerFilled(answer: AnswerValue | null | undefined): boolean {
+  if (!answer) return false
+  if (answer.kind === 'single') {
+    return answer.choice.trim().length > 0
+  }
+  if (answer.kind === 'multi') {
+    return answer.choices.length > 0
+  }
+  if (answer.kind === 'math_fill') {
+    return Object.values(answer.fields).some((v) => sanitizeMathString(v).length > 0)
+  }
+  return false
+}
+
+export function formatAnswerDisplay(
+  answer: AnswerValue | null | undefined,
+  question?: Pick<QuestionConfig, 'subFields' | 'type'>,
+): string {
+  if (!answer || !isAnswerFilled(answer)) return '未作答'
+  if (answer.kind === 'single') return answer.choice
+  if (answer.kind === 'multi') return [...answer.choices].sort().join(' + ')
+  if (answer.kind === 'math_fill') {
+    const subFields = question?.subFields
+    if (subFields && subFields.length > 1) {
+      return subFields
+        .map((sf) => `${sf.label}: ${answer.fields[sf.id]?.trim() || '—'}`)
+        .join(' ｜ ')
+    }
+    const firstKey = subFields?.[0]?.id ?? Object.keys(answer.fields)[0]
+    return (firstKey ? answer.fields[firstKey]?.trim() : '') || '未作答'
+  }
+  return '未作答'
+}
+
+/**
+ * Evaluate CEEC partial credit for a multiple-choice question:
+ * Let N = optionCount (typically 5), K = number of mismatched options (missed correct or wrong selected).
+ * Official CEEC formula: max(0, ((N - 2*K) / N) * points)
+ * Example (N=5, points=5): K=0 -> 5, K=1 -> 3, K=2 -> 1, K>=3 -> 0
+ * Example (N=5, points=4): K=0 -> 4, K=1 -> 2.4, K=2 -> 0.8, K>=3 -> 0
+ * Example (N=5, points=2): K=0 -> 2, K=1 -> 1.2, K=2 -> 0.4, K>=3 -> 0
+ */
+export function computeCeecMultiPoints(
+  userChoices: string[],
+  correctChoices: string[],
+  optionCount: number,
+  maxPoints: number,
+): number {
+  const userSet = new Set(userChoices)
+  const correctSet = new Set(correctChoices)
+  let mismatches = 0
+  for (const c of correctSet) {
+    if (!userSet.has(c)) mismatches += 1
+  }
+  for (const u of userSet) {
+    if (!correctSet.has(u)) mismatches += 1
+  }
+  if (mismatches === 0) return maxPoints
+  const n = Math.max(2, optionCount)
+  const ratio = (n - 2 * mismatches) / n
+  if (ratio <= 0) return 0
+  return Math.round(ratio * maxPoints * 100) / 100
+}
+
+export function gradeQuestion(
+  question: QuestionConfig,
+  options: {
+    multiChoiceScoringMode: MultiChoiceScoringMode
+    mathEquivalentMode: boolean
+  },
+): QuestionGradeResult {
+  if (!question.includeInScore || question.type === 'handwritten_skip') {
+    return {
+      verdict: 'excluded',
+      earnedPoints: 0,
+      maxPoints: 0,
+      note: '紙本手寫題／不納入成績統計',
+    }
+  }
+
+  const maxPoints = question.points
+
+  // Respect existing manual override if user confirmed it
+  if (question.gradeResult?.manualOverride) {
+    const isCorrect = question.gradeResult.manualOverride === 'correct'
+    return {
+      ...question.gradeResult,
+      verdict: isCorrect ? 'correct' : 'wrong',
+      earnedPoints: isCorrect ? maxPoints : 0,
+      maxPoints,
+      note: isCorrect ? '人工確認：判定正確' : '人工確認：判定錯誤',
+    }
+  }
+
+  // Unanswered can NEVER be marked correct
+  if (!isAnswerFilled(question.userAnswer)) {
+    return {
+      verdict: 'unanswered',
+      earnedPoints: 0,
+      maxPoints,
+    }
+  }
+
+  // If no standard answer entered yet
+  if (!isAnswerFilled(question.correctAnswer)) {
+    return {
+      verdict: 'needs_manual',
+      earnedPoints: 0,
+      maxPoints,
+      note: '尚未輸入標準答案',
+    }
+  }
+
+  // 1. Single choice
+  if (
+    question.type === 'single' &&
+    question.userAnswer?.kind === 'single' &&
+    question.correctAnswer?.kind === 'single'
+  ) {
+    const isMatch = question.userAnswer.choice === question.correctAnswer.choice
+    return {
+      verdict: isMatch ? 'correct' : 'wrong',
+      earnedPoints: isMatch ? maxPoints : 0,
+      maxPoints,
+    }
+  }
+
+  // 2. Multi choice
+  if (
+    question.type === 'multi' &&
+    question.userAnswer?.kind === 'multi' &&
+    question.correctAnswer?.kind === 'multi'
+  ) {
+    const uSorted = [...new Set(question.userAnswer.choices)].sort()
+    const cSorted = [...new Set(question.correctAnswer.choices)].sort()
+    const exactMatch =
+      uSorted.length === cSorted.length && uSorted.every((val, i) => val === cSorted[i])
+
+    if (exactMatch) {
+      return {
+        verdict: 'correct',
+        earnedPoints: maxPoints,
+        maxPoints,
+      }
+    }
+
+    if (options.multiChoiceScoringMode === 'ceec_partial') {
+      const partial = computeCeecMultiPoints(
+        uSorted,
+        cSorted,
+        question.optionCount || 5,
+        maxPoints,
+      )
+      if (partial > 0) {
+        return {
+          verdict: 'partial',
+          earnedPoints: partial,
+          maxPoints,
+          note: `學測多選比例計分：得 ${partial} / ${maxPoints} 分`,
+        }
+      }
+    }
+
+    return {
+      verdict: 'wrong',
+      earnedPoints: 0,
+      maxPoints,
+    }
+  }
+
+  // 3. Math fill-in (single or multi-field)
+  if (
+    question.type === 'math_fill' &&
+    question.userAnswer?.kind === 'math_fill' &&
+    question.correctAnswer?.kind === 'math_fill'
+  ) {
+    const fields =
+      question.subFields && question.subFields.length > 0
+        ? question.subFields
+        : [{ id: 'main', label: question.number }]
+
+    const fieldResults: Record<string, 'correct' | 'wrong' | 'unanswered' | 'needs_manual'> = {}
+    const notes: string[] = []
+    let hasWrong = false
+    let hasUnanswered = false
+    let hasNeedsManual = false
+
+    for (const field of fields) {
+      const uVal = question.userAnswer.fields[field.id] ?? ''
+      const cVal = question.correctAnswer.fields[field.id] ?? ''
+      const cmp = compareMathAnswers(uVal, cVal, options.mathEquivalentMode)
+      fieldResults[field.id] = cmp.verdict
+      if (cmp.note) {
+        notes.push(fields.length > 1 ? `${field.label}: ${cmp.note}` : cmp.note)
+      }
+      if (cmp.verdict === 'wrong') hasWrong = true
+      if (cmp.verdict === 'unanswered') hasUnanswered = true
+      if (cmp.verdict === 'needs_manual') hasNeedsManual = true
+    }
+
+    if (hasWrong) {
+      return {
+        verdict: 'wrong',
+        earnedPoints: 0,
+        maxPoints,
+        fieldResults,
+        note: notes.join('；') || undefined,
+      }
+    }
+
+    if (hasUnanswered) {
+      // Partial blank fields in a multi-field fill-in are wrong (CEEC: all slots must be correct)
+      return {
+        verdict: 'wrong',
+        earnedPoints: 0,
+        maxPoints,
+        fieldResults,
+        note: '部分子欄位未填答',
+      }
+    }
+
+    if (hasNeedsManual) {
+      return {
+        verdict: 'needs_manual',
+        earnedPoints: 0,
+        maxPoints,
+        fieldResults,
+        note: notes.join('；') || '請人工確認答案是否相符',
+      }
+    }
+
+    return {
+      verdict: 'correct',
+      earnedPoints: maxPoints,
+      maxPoints,
+      fieldResults,
+      note: notes.join('；') || undefined,
+    }
+  }
+
+  return {
+    verdict: 'wrong',
+    earnedPoints: 0,
+    maxPoints,
+  }
+}
+
+export function gradeExam(exam: ExamRecord): ExamRecord {
+  const gradedQuestions: QuestionConfig[] = exam.questions.map((q) => {
+    const gradeResult = gradeQuestion(q, {
+      multiChoiceScoringMode: exam.multiChoiceScoringMode,
+      mathEquivalentMode: exam.mathEquivalentMode,
+    })
+    return {
+      ...q,
+      status: gradeResult.verdict === 'excluded' ? q.status : 'graded',
+      gradeResult,
+    }
+  })
+
+  const summary = computeExamSummary(gradedQuestions)
+
+  return {
+    ...exam,
+    status: 'graded',
+    questions: gradedQuestions,
+    summary,
+    gradedAt: exam.gradedAt ?? Date.now(),
+    updatedAt: Date.now(),
+  }
+}
+
+export function computeExamSummary(questions: QuestionConfig[]): ExamSummary {
+  let scoredQuestions = 0
+  let excludedQuestions = 0
+  let answeredCount = 0
+  let correctCount = 0
+  let partialCount = 0
+  let wrongCount = 0
+  let unansweredCount = 0
+  let needsManualCount = 0
+  let earnedPoints = 0
+  let maxPoints = 0
+
+  for (const q of questions) {
+    if (!q.includeInScore || q.type === 'handwritten_skip') {
+      excludedQuestions += 1
+      continue
+    }
+    scoredQuestions += 1
+    maxPoints += q.points
+    if (isAnswerFilled(q.userAnswer)) {
+      answeredCount += 1
+    }
+    const res = q.gradeResult
+    if (!res) continue
+    earnedPoints += res.earnedPoints
+    switch (res.verdict) {
+      case 'correct':
+        correctCount += 1
+        break
+      case 'partial':
+        partialCount += 1
+        break
+      case 'wrong':
+        wrongCount += 1
+        break
+      case 'unanswered':
+        unansweredCount += 1
+        break
+      case 'needs_manual':
+        needsManualCount += 1
+        break
+      default:
+        break
+    }
+  }
+
+  const accuracy =
+    scoredQuestions > 0 ? Math.round((correctCount / scoredQuestions) * 1000) / 10 : 0
+
+  return {
+    totalQuestions: questions.length,
+    scoredQuestions,
+    excludedQuestions,
+    answeredCount,
+    correctCount,
+    partialCount,
+    wrongCount,
+    unansweredCount,
+    needsManualCount,
+    accuracy,
+    earnedPoints: Math.round(earnedPoints * 100) / 100,
+    maxPoints: Math.round(maxPoints * 100) / 100,
+  }
+}
+
+/**
+ * Extract wrong / unanswered / partial questions from a graded exam into WrongQuestionRecord list.
+ */
+export function extractWrongQuestionsFromExam(
+  exam: ExamRecord,
+  existingMap?: Map<string, WrongQuestionRecord>,
+): WrongQuestionRecord[] {
+  const now = Date.now()
+  const records: WrongQuestionRecord[] = []
+
+  for (const q of exam.questions) {
+    if (!q.includeInScore || q.type === 'handwritten_skip') continue
+    const verdict = q.gradeResult?.verdict
+    if (verdict === 'wrong' || verdict === 'unanswered' || verdict === 'partial') {
+      const id = `${exam.id}_${q.id}`
+      const existing = existingMap?.get(id)
+      records.push({
+        id,
+        examId: exam.id,
+        questionId: q.id,
+        subject: exam.subject,
+        examTitle: exam.title,
+        examDate: exam.examDate,
+        questionNumber: q.number,
+        section: q.section,
+        questionType: q.type,
+        optionCount: q.optionCount,
+        subFields: q.subFields,
+        userAnswer: q.userAnswer,
+        correctAnswer: q.correctAnswer,
+        corrected: existing?.corrected ?? false,
+        removed: existing?.removed ?? false,
+        practiceHistory: existing?.practiceHistory ?? [],
+        note: existing?.note,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      })
+    }
+  }
+
+  return records
+}
+
+export function getGradableQuestions(questions: QuestionConfig[]): QuestionConfig[] {
+  return questions.filter((q) => q.includeInScore && q.type !== 'handwritten_skip')
+}

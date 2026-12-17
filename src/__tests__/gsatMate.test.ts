@@ -1,0 +1,373 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createQuestion, createUid, EXAM_TEMPLATES, getOptionLabels } from '../data/subjects'
+import {
+  clearAllData,
+  createExam,
+  db,
+  exportAllDataAsJson,
+  gradeAndPersistExam,
+  importDataFromJson,
+  seedSampleVerificationData,
+  setManualGradeOverride,
+  updateQuestionCorrectAnswer,
+  updateQuestionUserAnswer,
+  updateWrongQuestion,
+} from '../db/database'
+import type { ExamRecord } from '../types/exam'
+import { computeCeecMultiPoints, gradeExam } from '../utils/gradingEngine'
+import { compareMathAnswers, joinFractionInput, splitFractionInput } from '../utils/mathEngine'
+
+describe('Math Normalization & Comparison Engine', () => {
+  it('distinguishes positive, negative, and plus-minus signs strictly', () => {
+    expect(compareMathAnswers('-3', '3', true).verdict).toBe('wrong')
+    expect(compareMathAnswers('3', '-3', true).verdict).toBe('wrong')
+    expect(compareMathAnswers('-3', '−3', true).verdict).toBe('correct')
+    expect(compareMathAnswers('+5', '5', true).verdict).toBe('correct')
+    expect(compareMathAnswers('±3', '±3', true).verdict).toBe('correct')
+    expect(compareMathAnswers('±3', '3', true).verdict).toBe('wrong')
+    expect(compareMathAnswers('±3', '-3', true).verdict).toBe('wrong')
+  })
+
+  it('compares equivalent fractions and decimals accurately', () => {
+    expect(compareMathAnswers('2/4', '1/2', true).verdict).toBe('correct')
+    expect(compareMathAnswers('0.5', '1/2', true).verdict).toBe('correct')
+    expect(compareMathAnswers('2.5', '5/2', true).verdict).toBe('correct')
+    expect(compareMathAnswers('-3/4', '-0.75', true).verdict).toBe('correct')
+    expect(compareMathAnswers('-6/8', '-3/4', true).verdict).toBe('correct')
+    expect(compareMathAnswers('3/2', '1.5', true).verdict).toBe('correct')
+    // Strict mode distinguishes unreduced fractions
+    expect(compareMathAnswers('2/4', '1/2', false).verdict).toBe('wrong')
+    expect(compareMathAnswers('1/2', '1/2', false).verdict).toBe('correct')
+  })
+
+  it('normalizes and compares quadratic radicals cleanly', () => {
+    expect(compareMathAnswers('√3', '√3', true).verdict).toBe('correct')
+    expect(compareMathAnswers('-2√5', '-√20', true).verdict).toBe('correct')
+    expect(compareMathAnswers('√12', '2√3', true).verdict).toBe('correct')
+    expect(compareMathAnswers('1/√2', '√2/2', true).verdict).toBe('correct')
+    expect(compareMathAnswers('(2√3)/4', '√3/2', true).verdict).toBe('correct')
+    expect(compareMathAnswers('√3', '-√3', true).verdict).toBe('wrong')
+  })
+
+  it('falls back to manual confirmation for complex symbolic expressions without false wrong', () => {
+    const res = compareMathAnswers('(1+√2)/2', '0.5+√2/2', true)
+    expect(res.verdict).toBe('needs_manual')
+    expect(compareMathAnswers('', '1/2', true).verdict).toBe('unanswered')
+  })
+
+  it('splits and joins fraction inputs accurately', () => {
+    expect(splitFractionInput('-3/4')).toEqual({ sign: '-', numerator: '3', denominator: '4' })
+    expect(splitFractionInput('±5/2')).toEqual({ sign: '±', numerator: '5', denominator: '2' })
+    expect(joinFractionInput('-', '3', '4')).toBe('-3/4')
+    expect(joinFractionInput('±', '√3', '2')).toBe('±√3/2')
+  })
+})
+
+describe('Subject-Specific Grading: Chinese, English, Math A/B, Science', () => {
+  it('A. Chinese: supports A-D single, A-E single/multi, and skips handwritten', () => {
+    expect(getOptionLabels(4)).toEqual(['A', 'B', 'C', 'D'])
+    expect(getOptionLabels(5)).toEqual(['A', 'B', 'C', 'D', 'E'])
+
+    const exam: ExamRecord = {
+      id: createUid('zh'),
+      subject: 'chinese',
+      title: '國綜測試',
+      examDate: '2026-01-18',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 5400,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [
+        {
+          ...createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 }),
+          userAnswer: { kind: 'single', choice: 'D' },
+          correctAnswer: { kind: 'single', choice: 'D' },
+        },
+        {
+          ...createQuestion({ number: '2', type: 'single', optionCount: 5, points: 2 }),
+          userAnswer: { kind: 'single', choice: 'E' },
+          correctAnswer: { kind: 'single', choice: 'E' },
+        },
+        {
+          ...createQuestion({ number: '3', type: 'multi', optionCount: 5, points: 4 }),
+          userAnswer: { kind: 'multi', choices: ['A', 'C', 'E'] },
+          correctAnswer: { kind: 'multi', choices: ['A', 'C', 'E'] },
+        },
+        createQuestion({ number: '4', type: 'handwritten_skip' }),
+      ],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    const graded = gradeExam(exam)
+    expect(graded.summary?.scoredQuestions).toBe(3)
+    expect(graded.summary?.excludedQuestions).toBe(1)
+    expect(graded.summary?.earnedPoints).toBe(8)
+    expect(graded.summary?.maxPoints).toBe(8)
+    expect(graded.summary?.accuracy).toBe(100)
+  })
+
+  it('B. English: supports A-D single and A-L 12-option matching', () => {
+    expect(getOptionLabels(12)).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'H',
+      'I',
+      'J',
+      'K',
+      'L',
+    ])
+
+    const exam: ExamRecord = {
+      id: createUid('en'),
+      subject: 'english',
+      title: '英文 A-L 配對測試',
+      examDate: '2026-01-18',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [
+        {
+          ...createQuestion({ number: '1', type: 'single', optionCount: 4, points: 1 }),
+          userAnswer: { kind: 'single', choice: 'B' },
+          correctAnswer: { kind: 'single', choice: 'B' },
+        },
+        {
+          ...createQuestion({ number: '21', type: 'single', optionCount: 12, points: 1 }),
+          userAnswer: { kind: 'single', choice: 'L' },
+          correctAnswer: { kind: 'single', choice: 'L' },
+        },
+        {
+          ...createQuestion({ number: '22', type: 'single', optionCount: 12, points: 1 }),
+          userAnswer: null, // Unanswered must NOT be marked correct
+          correctAnswer: { kind: 'single', choice: 'K' },
+        },
+      ],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    const graded = gradeExam(exam)
+    expect(graded.summary?.correctCount).toBe(2)
+    expect(graded.summary?.unansweredCount).toBe(1)
+    expect(graded.summary?.earnedPoints).toBe(2)
+  })
+
+  it('C. Math A/B: supports CEEC partial multi-choice & multi-field fill-in', () => {
+    // N=5, points=5, 1 mismatch -> 3 points; 2 mismatches -> 1 point; 3 mismatches -> 0
+    expect(computeCeecMultiPoints(['A', 'C'], ['A', 'C', 'E'], 5, 5)).toBe(3)
+    expect(computeCeecMultiPoints(['A', 'B'], ['A', 'C', 'E'], 5, 5)).toBe(0)
+    expect(computeCeecMultiPoints(['A', 'B', 'C', 'E'], ['A', 'C', 'E'], 5, 5)).toBe(3)
+
+    const exam: ExamRecord = {
+      id: createUid('ma'),
+      subject: 'mathA',
+      title: '數學 A 多欄位與根號測試',
+      examDate: '2026-01-17',
+      status: 'in_progress',
+      timerEnabled: true,
+      timerDurationSec: 6000,
+      elapsedSec: 1200,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'ceec_partial',
+      mathEquivalentMode: true,
+      questions: [
+        {
+          ...createQuestion({ number: '1', type: 'single', optionCount: 5, points: 5 }),
+          userAnswer: { kind: 'single', choice: 'A' },
+          correctAnswer: { kind: 'single', choice: 'A' },
+        },
+        {
+          ...createQuestion({ number: '7', type: 'multi', optionCount: 5, points: 5 }),
+          userAnswer: { kind: 'multi', choices: ['A', 'C'] },
+          correctAnswer: { kind: 'multi', choices: ['A', 'C', 'E'] },
+        },
+        {
+          ...createQuestion({
+            number: '13',
+            type: 'math_fill',
+            points: 5,
+            subFields: [
+              { id: '13-1', label: '13-1' },
+              { id: '13-2', label: '13-2' },
+              { id: '13-3', label: '13-3' },
+            ],
+          }),
+          userAnswer: {
+            kind: 'math_fill',
+            fields: { '13-1': '-3', '13-2': '2/4', '13-3': '-2√5' },
+          },
+          correctAnswer: {
+            kind: 'math_fill',
+            fields: { '13-1': '-3', '13-2': '1/2', '13-3': '-√20' },
+          },
+        },
+      ],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    const graded = gradeExam(exam)
+    expect(graded.questions[0].gradeResult?.verdict).toBe('correct')
+    expect(graded.questions[1].gradeResult?.verdict).toBe('partial')
+    expect(graded.questions[1].gradeResult?.earnedPoints).toBe(3)
+    expect(graded.questions[2].gradeResult?.verdict).toBe('correct')
+    expect(graded.summary?.earnedPoints).toBe(13)
+    expect(graded.summary?.maxPoints).toBe(15)
+  })
+
+  it('D. Science: supports A-F choices and ignores handwritten mixed sub-questions', () => {
+    const exam: ExamRecord = {
+      id: createUid('sc'),
+      subject: 'science',
+      title: '自然混合題測試',
+      examDate: '2026-01-17',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6600,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [
+        {
+          ...createQuestion({ number: '1', type: 'single', optionCount: 5, points: 2 }),
+          userAnswer: { kind: 'single', choice: 'C' },
+          correctAnswer: { kind: 'single', choice: 'C' },
+        },
+        {
+          ...createQuestion({ number: '39', type: 'multi', optionCount: 6, points: 2 }),
+          userAnswer: { kind: 'multi', choices: ['A', 'D', 'F'] },
+          correctAnswer: { kind: 'multi', choices: ['A', 'D', 'F'] },
+        },
+        createQuestion({ number: '40', type: 'handwritten_skip', section: '手寫繪圖' }),
+      ],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    const graded = gradeExam(exam)
+    expect(graded.summary?.scoredQuestions).toBe(2)
+    expect(graded.summary?.excludedQuestions).toBe(1)
+    expect(graded.questions[2].gradeResult?.verdict).toBe('excluded')
+    expect(graded.summary?.earnedPoints).toBe(4)
+  })
+
+  it('has valid built-in 115 GSAT templates for all 5 subjects', () => {
+    const subjectsCovered = new Set(EXAM_TEMPLATES.map((t) => t.subject))
+    expect([...subjectsCovered].sort()).toEqual(['chinese', 'english', 'mathA', 'mathB', 'science'])
+    for (const tmpl of EXAM_TEMPLATES) {
+      expect(tmpl.buildQuestions().length).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('IndexedDB (Dexie) Persistence, Wrong Bank & JSON Backup/Restore', () => {
+  beforeEach(async () => {
+    await clearAllData()
+  })
+
+  it('auto-saves answers, resumes progress, grades, tracks wrong questions with exam context, and supports manual override', async () => {
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 5 })
+    const q2 = createQuestion({
+      number: '13',
+      type: 'math_fill',
+      points: 5,
+      subFields: [{ id: '13-1', label: '13-1' }],
+    })
+
+    const exam: ExamRecord = {
+      id: 'exam_e2e_1',
+      subject: 'mathB',
+      title: '115 數B 全國模考',
+      examDate: '2026-01-19',
+      status: 'in_progress',
+      timerEnabled: true,
+      timerDurationSec: 6000,
+      elapsedSec: 300,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1, q2],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    await createExam(exam)
+    // Simulate answering Q1 and Q2 (Q2 has compound radical needing manual check)
+    await updateQuestionUserAnswer('exam_e2e_1', q1.id, { kind: 'single', choice: 'A' }, 1)
+    await updateQuestionUserAnswer(
+      'exam_e2e_1',
+      q2.id,
+      { kind: 'math_fill', fields: { '13-1': '(1+√2)/2' } },
+      1,
+    )
+
+    // Re-read from IndexedDB (simulating closing & reopening app)
+    const resumed = await db.exams.get('exam_e2e_1')
+    expect(resumed?.currentQuestionIndex).toBe(1)
+    expect(resumed?.questions[0].userAnswer).toEqual({ kind: 'single', choice: 'A' })
+
+    // Enter standard answers (Q1 wrong, Q2 needs manual confirmation)
+    await updateQuestionCorrectAnswer('exam_e2e_1', q1.id, { kind: 'single', choice: 'C' })
+    await updateQuestionCorrectAnswer('exam_e2e_1', q2.id, {
+      kind: 'math_fill',
+      fields: { '13-1': '0.5+√2/2' },
+    })
+
+    const graded = await gradeAndPersistExam('exam_e2e_1')
+    expect(graded?.summary?.wrongCount).toBe(1)
+    expect(graded?.summary?.needsManualCount).toBe(1)
+
+    // Verify wrong question preserves source exam metadata
+    const wrongs = await db.wrongQuestions.toArray()
+    expect(wrongs).toHaveLength(1)
+    expect(wrongs[0].examTitle).toBe('115 數B 全國模考')
+    expect(wrongs[0].examDate).toBe('2026-01-19')
+    expect(wrongs[0].subject).toBe('mathB')
+
+    // Manual confirmation marks Q2 correct
+    const afterOverride = await setManualGradeOverride('exam_e2e_1', q2.id, 'correct')
+    expect(afterOverride?.summary?.correctCount).toBe(1)
+    expect(afterOverride?.summary?.earnedPoints).toBe(5)
+
+    // Mark wrong question corrected
+    await updateWrongQuestion(wrongs[0].id, { corrected: true })
+    const updatedWrong = await db.wrongQuestions.get(wrongs[0].id)
+    expect(updatedWrong?.corrected).toBe(true)
+  })
+
+  it('exports full JSON backup, clears DB, and restores cleanly', async () => {
+    const seededCount = await seedSampleVerificationData()
+    expect(seededCount).toBe(4)
+
+    const examsBefore = await db.exams.toArray()
+    const wrongsBefore = await db.wrongQuestions.toArray()
+    expect(examsBefore).toHaveLength(4)
+    expect(wrongsBefore.length).toBeGreaterThan(0)
+
+    const exportedJson = await exportAllDataAsJson()
+    await clearAllData()
+    expect(await db.exams.count()).toBe(0)
+    expect(await db.wrongQuestions.count()).toBe(0)
+
+    const imported = await importDataFromJson(exportedJson, 'replace')
+    expect(imported.examsImported).toBe(4)
+    expect(imported.wrongsImported).toBe(wrongsBefore.length)
+    expect(await db.exams.count()).toBe(4)
+    expect(await db.wrongQuestions.count()).toBe(wrongsBefore.length)
+  })
+})

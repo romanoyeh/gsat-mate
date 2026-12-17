@@ -1,0 +1,497 @@
+import Dexie, { type EntityTable } from 'dexie'
+import { createQuestion, createUid } from '../data/subjects'
+import type {
+  AnswerValue,
+  AppSettings,
+  BackupPayload,
+  ExamRecord,
+  QuestionConfig,
+  WrongQuestionRecord,
+} from '../types/exam'
+import {
+  extractWrongQuestionsFromExam,
+  gradeExam,
+  isAnswerFilled,
+} from '../utils/gradingEngine'
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  id: 'default',
+  fontScale: 'normal',
+  defaultMathInputMode: 'keypad',
+  mathEquivalentDefault: true,
+  multiChoiceScoringDefault: 'all_or_nothing',
+  autoAdvanceAnswerKey: true,
+  hapticFeedback: true,
+  oneHandedLayout: true,
+}
+
+class GsatMateDatabase extends Dexie {
+  exams!: EntityTable<ExamRecord, 'id'>
+  wrongQuestions!: EntityTable<WrongQuestionRecord, 'id'>
+  settings!: EntityTable<AppSettings, 'id'>
+
+  constructor() {
+    super('gsat_mate_db')
+    this.version(1).stores({
+      exams: 'id, subject, status, examDate, updatedAt, createdAt',
+      wrongQuestions: 'id, examId, subject, examDate, corrected, removed, updatedAt',
+      settings: 'id',
+    })
+  }
+}
+
+export const db = new GsatMateDatabase()
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      const already = await navigator.storage.persisted()
+      if (already) return true
+      return await navigator.storage.persist()
+    }
+  } catch {
+    // Ignore unsupported environments (e.g. older iOS Safari)
+  }
+  return false
+}
+
+export async function getSettings(): Promise<AppSettings> {
+  const existing = await db.settings.get('default')
+  if (existing) return existing
+  await db.settings.put(DEFAULT_SETTINGS)
+  return DEFAULT_SETTINGS
+}
+
+export async function updateSettings(patch: Partial<Omit<AppSettings, 'id'>>): Promise<AppSettings> {
+  const current = await getSettings()
+  const next: AppSettings = { ...current, ...patch, id: 'default' }
+  await db.settings.put(next)
+  return next
+}
+
+export async function createExam(exam: ExamRecord): Promise<ExamRecord> {
+  await db.exams.put(exam)
+  return exam
+}
+
+export async function saveExam(exam: ExamRecord): Promise<void> {
+  await db.exams.put({ ...exam, updatedAt: Date.now() })
+}
+
+export async function deleteExam(examId: string): Promise<void> {
+  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+    await db.exams.delete(examId)
+    await db.wrongQuestions.where('examId').equals(examId).delete()
+  })
+}
+
+export async function updateQuestionUserAnswer(
+  examId: string,
+  questionId: string,
+  answer: AnswerValue | null,
+  currentQuestionIndex?: number,
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const questions = exam.questions.map((q) => {
+    if (q.id !== questionId) return q
+    const filled = isAnswerFilled(answer)
+    return {
+      ...q,
+      userAnswer: filled ? answer : null,
+      status: q.flagged ? 'flagged' : filled ? 'answered' : 'unanswered',
+    } as QuestionConfig
+  })
+
+  const updated: ExamRecord = {
+    ...exam,
+    questions,
+    currentQuestionIndex:
+      currentQuestionIndex !== undefined ? currentQuestionIndex : exam.currentQuestionIndex,
+    updatedAt: Date.now(),
+  }
+  await db.exams.put(updated)
+  return updated
+}
+
+export async function toggleQuestionFlag(
+  examId: string,
+  questionId: string,
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const questions = exam.questions.map((q) => {
+    if (q.id !== questionId) return q
+    const nextFlag = !q.flagged
+    const filled = isAnswerFilled(q.userAnswer)
+    return {
+      ...q,
+      flagged: nextFlag,
+      status:
+        q.status === 'graded'
+          ? 'graded'
+          : nextFlag
+            ? 'flagged'
+            : filled
+              ? 'answered'
+              : 'unanswered',
+    } as QuestionConfig
+  })
+
+  const updated: ExamRecord = { ...exam, questions, updatedAt: Date.now() }
+  await db.exams.put(updated)
+  return updated
+}
+
+export async function updateQuestionCorrectAnswer(
+  examId: string,
+  questionId: string,
+  correctAnswer: AnswerValue | null,
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const questions = exam.questions.map((q) => {
+    if (q.id !== questionId) return q
+    const filled = isAnswerFilled(correctAnswer)
+    return {
+      ...q,
+      correctAnswer: filled ? correctAnswer : null,
+    }
+  })
+
+  const updated: ExamRecord = {
+    ...exam,
+    status: exam.status === 'graded' ? 'graded' : 'answer_key_input',
+    questions,
+    updatedAt: Date.now(),
+  }
+  await db.exams.put(updated)
+  return updated
+}
+
+export async function gradeAndPersistExam(examId: string): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const graded = gradeExam(exam)
+  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+    await db.exams.put(graded)
+    const existingList = await db.wrongQuestions.where('examId').equals(examId).toArray()
+    const existingMap = new Map(existingList.map((w) => [w.id, w]))
+    const nextWrongs = extractWrongQuestionsFromExam(graded, existingMap)
+    const nextIds = new Set(nextWrongs.map((w) => w.id))
+
+    // Remove records that became correct after re-grading or manual override
+    for (const old of existingList) {
+      if (!nextIds.has(old.id)) {
+        await db.wrongQuestions.delete(old.id)
+      }
+    }
+    if (nextWrongs.length > 0) {
+      await db.wrongQuestions.bulkPut(nextWrongs)
+    }
+  })
+
+  return graded
+}
+
+export async function setManualGradeOverride(
+  examId: string,
+  questionId: string,
+  override: 'correct' | 'wrong',
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const patched: ExamRecord = {
+    ...exam,
+    questions: exam.questions.map((q) => {
+      if (q.id !== questionId) return q
+      return {
+        ...q,
+        gradeResult: {
+          verdict: override,
+          earnedPoints: override === 'correct' ? q.points : 0,
+          maxPoints: q.points,
+          manualOverride: override,
+          note: override === 'correct' ? '人工確認：判定正確' : '人工確認：判定錯誤',
+          fieldResults: q.gradeResult?.fieldResults,
+        },
+      }
+    }),
+  }
+
+  await db.exams.put(patched)
+  return gradeAndPersistExam(examId)
+}
+
+export async function updateWrongQuestion(
+  id: string,
+  patch: Partial<WrongQuestionRecord>,
+): Promise<void> {
+  const existing = await db.wrongQuestions.get(id)
+  if (!existing) return
+  await db.wrongQuestions.put({
+    ...existing,
+    ...patch,
+    updatedAt: Date.now(),
+  })
+}
+
+export async function exportAllDataAsJson(): Promise<string> {
+  const [exams, wrongQuestions, settings] = await Promise.all([
+    db.exams.toArray(),
+    db.wrongQuestions.toArray(),
+    getSettings(),
+  ])
+
+  const payload: BackupPayload = {
+    version: 1,
+    app: 'gsat-mate',
+    exportedAt: new Date().toISOString(),
+    exams,
+    wrongQuestions,
+    settings,
+  }
+  return JSON.stringify(payload, null, 2)
+}
+
+export async function importDataFromJson(
+  jsonText: string,
+  mode: 'merge' | 'replace' = 'merge',
+): Promise<{ examsImported: number; wrongsImported: number }> {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(jsonText)
+  } catch {
+    throw new Error('JSON 格式錯誤，無法解析備份檔案。')
+  }
+
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    (parsed as BackupPayload).app !== 'gsat-mate' ||
+    !Array.isArray((parsed as BackupPayload).exams)
+  ) {
+    throw new Error('這不是有效的 GSAT Mate 備份檔案。')
+  }
+
+  const payload = parsed as BackupPayload
+  const exams = payload.exams
+  const wrongs = Array.isArray(payload.wrongQuestions) ? payload.wrongQuestions : []
+  const settings = payload.settings ? { ...DEFAULT_SETTINGS, ...payload.settings, id: 'default' as const } : null
+
+  await db.transaction('rw', db.exams, db.wrongQuestions, db.settings, async () => {
+    if (mode === 'replace') {
+      await db.exams.clear()
+      await db.wrongQuestions.clear()
+    }
+    if (exams.length > 0) {
+      await db.exams.bulkPut(exams)
+    }
+    if (wrongs.length > 0) {
+      await db.wrongQuestions.bulkPut(wrongs)
+    }
+    if (settings) {
+      await db.settings.put(settings)
+    }
+  })
+
+  return { examsImported: exams.length, wrongsImported: wrongs.length }
+}
+
+export async function clearAllData(): Promise<void> {
+  await db.transaction('rw', db.exams, db.wrongQuestions, db.settings, async () => {
+    await db.exams.clear()
+    await db.wrongQuestions.clear()
+    await db.settings.put(DEFAULT_SETTINGS)
+  })
+}
+
+/**
+ * Seed realistic 115 GSAT demo/verification records covering all 5 subjects
+ * (Chinese A-D/A-E, English A-D/A-L, Math A/B multi + numeric fill + fractions + radicals, Science A-F + handwritten skip).
+ */
+export async function seedSampleVerificationData(): Promise<number> {
+  const now = Date.now()
+  const dayMs = 86400000
+
+  // 1. 國文（國綜）— A~D 單選 + A~E 多選
+  const chineseQuestions: QuestionConfig[] = [
+    createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2, section: '一、單選題' }),
+    createQuestion({ number: '2', type: 'single', optionCount: 4, points: 2, section: '一、單選題' }),
+    createQuestion({ number: '3', type: 'single', optionCount: 5, points: 2, section: '一、單選題 (A–E)' }),
+    createQuestion({ number: '4', type: 'multi', optionCount: 5, points: 4, section: '二、多選題 (A–E)' }),
+    createQuestion({ number: '5', type: 'handwritten_skip', section: '混合題（紙本手寫）' }),
+  ]
+  chineseQuestions[0].userAnswer = { kind: 'single', choice: 'B' }
+  chineseQuestions[0].correctAnswer = { kind: 'single', choice: 'B' }
+  chineseQuestions[1].userAnswer = { kind: 'single', choice: 'A' }
+  chineseQuestions[1].correctAnswer = { kind: 'single', choice: 'C' }
+  chineseQuestions[2].userAnswer = { kind: 'single', choice: 'E' }
+  chineseQuestions[2].correctAnswer = { kind: 'single', choice: 'E' }
+  chineseQuestions[3].userAnswer = { kind: 'multi', choices: ['A', 'C', 'E'] }
+  chineseQuestions[3].correctAnswer = { kind: 'multi', choices: ['A', 'C', 'E'] }
+
+  const chineseExam: ExamRecord = {
+    id: createUid('demo_zh'),
+    subject: 'chinese',
+    title: '115 國綜示範模考（第一回）',
+    examDate: new Date(now - 6 * dayMs).toISOString().slice(0, 10),
+    status: 'in_progress',
+    timerEnabled: true,
+    timerDurationSec: 90 * 60,
+    elapsedSec: 2100,
+    currentQuestionIndex: 0,
+    multiChoiceScoringMode: 'all_or_nothing',
+    mathEquivalentMode: true,
+    questions: chineseQuestions,
+    createdAt: now - 6 * dayMs,
+    updatedAt: now - 6 * dayMs,
+  }
+
+  // 2. 英文 — A~D 單選 + A~L 配對
+  const englishQuestions: QuestionConfig[] = [
+    createQuestion({ number: '1', type: 'single', optionCount: 4, points: 1, section: '詞彙題 (A–D)' }),
+    createQuestion({ number: '2', type: 'single', optionCount: 4, points: 1, section: '詞彙題 (A–D)' }),
+    createQuestion({ number: '21', type: 'single', optionCount: 12, points: 1, section: '文意選填 (A–L)' }),
+    createQuestion({ number: '22', type: 'single', optionCount: 12, points: 1, section: '文意選填 (A–L)' }),
+    createQuestion({ number: '31', type: 'single', optionCount: 5, points: 2, section: '115 篇章結構 (A–E)' }),
+  ]
+  englishQuestions[0].userAnswer = { kind: 'single', choice: 'C' }
+  englishQuestions[0].correctAnswer = { kind: 'single', choice: 'C' }
+  englishQuestions[1].userAnswer = { kind: 'single', choice: 'D' }
+  englishQuestions[1].correctAnswer = { kind: 'single', choice: 'D' }
+  englishQuestions[2].userAnswer = { kind: 'single', choice: 'K' }
+  englishQuestions[2].correctAnswer = { kind: 'single', choice: 'K' }
+  englishQuestions[3].userAnswer = { kind: 'single', choice: 'J' }
+  englishQuestions[3].correctAnswer = { kind: 'single', choice: 'L' }
+  englishQuestions[4].userAnswer = { kind: 'single', choice: 'E' }
+  englishQuestions[4].correctAnswer = { kind: 'single', choice: 'E' }
+
+  const englishExam: ExamRecord = {
+    id: createUid('demo_en'),
+    subject: 'english',
+    title: '115 英文示範模考（含 A–L 配對）',
+    examDate: new Date(now - 4 * dayMs).toISOString().slice(0, 10),
+    status: 'in_progress',
+    timerEnabled: true,
+    timerDurationSec: 100 * 60,
+    elapsedSec: 3200,
+    currentQuestionIndex: 0,
+    multiChoiceScoringMode: 'all_or_nothing',
+    mathEquivalentMode: true,
+    questions: englishQuestions,
+    createdAt: now - 4 * dayMs,
+    updatedAt: now - 4 * dayMs,
+  }
+
+  // 3. 數學 A — 單選、多選、選填（負數、等值分數、根號、多欄位）
+  const mathAQuestions: QuestionConfig[] = [
+    createQuestion({ number: '1', type: 'single', optionCount: 5, points: 5, section: '一、單選題' }),
+    createQuestion({ number: '7', type: 'multi', optionCount: 5, points: 5, section: '二、多選題' }),
+    createQuestion({
+      number: '13',
+      type: 'math_fill',
+      points: 5,
+      section: '三、選填題（多欄位）',
+      subFields: [
+        { id: '13-1', label: '13-1' },
+        { id: '13-2', label: '13-2' },
+        { id: '13-3', label: '13-3' },
+      ],
+    }),
+    createQuestion({
+      number: '14',
+      type: 'math_fill',
+      points: 5,
+      section: '三、選填題（分數與負數）',
+      subFields: [{ id: '14-1', label: '14' }],
+    }),
+    createQuestion({
+      number: '15',
+      type: 'math_fill',
+      points: 5,
+      section: '三、選填題（根號）',
+      subFields: [{ id: '15-1', label: '15' }],
+    }),
+    createQuestion({ number: '19', type: 'handwritten_skip', section: '非選擇題（紙本計算）' }),
+  ]
+  mathAQuestions[0].userAnswer = { kind: 'single', choice: 'B' }
+  mathAQuestions[0].correctAnswer = { kind: 'single', choice: 'B' }
+  mathAQuestions[1].userAnswer = { kind: 'multi', choices: ['A', 'C', 'E'] }
+  mathAQuestions[1].correctAnswer = { kind: 'multi', choices: ['A', 'C', 'D'] }
+  mathAQuestions[2].userAnswer = {
+    kind: 'math_fill',
+    fields: { '13-1': '-3', '13-2': '2/4', '13-3': '±5' },
+  }
+  mathAQuestions[2].correctAnswer = {
+    kind: 'math_fill',
+    fields: { '13-1': '-3', '13-2': '1/2', '13-3': '±5' },
+  }
+  mathAQuestions[3].userAnswer = { kind: 'math_fill', fields: { '14-1': '-3/4' } }
+  mathAQuestions[3].correctAnswer = { kind: 'math_fill', fields: { '14-1': '-0.75' } }
+  mathAQuestions[4].userAnswer = { kind: 'math_fill', fields: { '15-1': '-2√5' } }
+  mathAQuestions[4].correctAnswer = { kind: 'math_fill', fields: { '15-1': '-√20' } }
+
+  const mathAExam: ExamRecord = {
+    id: createUid('demo_ma'),
+    subject: 'mathA',
+    title: '115 數學 A 示範模考（含選填與等值分數）',
+    examDate: new Date(now - 2 * dayMs).toISOString().slice(0, 10),
+    status: 'in_progress',
+    timerEnabled: true,
+    timerDurationSec: 100 * 60,
+    elapsedSec: 4500,
+    currentQuestionIndex: 0,
+    multiChoiceScoringMode: 'ceec_partial',
+    mathEquivalentMode: true,
+    questions: mathAQuestions,
+    createdAt: now - 2 * dayMs,
+    updatedAt: now - 2 * dayMs,
+  }
+
+  // 4. 自然 — 單選、多選 A~F、混合題組略過手寫
+  const scienceQuestions: QuestionConfig[] = [
+    createQuestion({ number: '1', type: 'single', optionCount: 5, points: 2, section: '第壹部分、單選題' }),
+    createQuestion({ number: '21', type: 'multi', optionCount: 5, points: 2, section: '第壹部分、多選題' }),
+    createQuestion({ number: '39', type: 'multi', optionCount: 6, points: 2, section: '混合題組（A–F 多選）', isSubQuestion: true }),
+    createQuestion({ number: '40', type: 'handwritten_skip', section: '混合題組（紙本繪圖）', isSubQuestion: true }),
+    createQuestion({ number: '41', type: 'single', optionCount: 4, points: 2, section: '混合題組（選擇）', isSubQuestion: true }),
+  ]
+  scienceQuestions[0].userAnswer = { kind: 'single', choice: 'D' }
+  scienceQuestions[0].correctAnswer = { kind: 'single', choice: 'D' }
+  scienceQuestions[1].userAnswer = { kind: 'multi', choices: ['B', 'E'] }
+  scienceQuestions[1].correctAnswer = { kind: 'multi', choices: ['B', 'D', 'E'] }
+  scienceQuestions[2].userAnswer = { kind: 'multi', choices: ['A', 'D', 'F'] }
+  scienceQuestions[2].correctAnswer = { kind: 'multi', choices: ['A', 'D', 'F'] }
+  scienceQuestions[4].userAnswer = { kind: 'single', choice: 'A' }
+  scienceQuestions[4].correctAnswer = { kind: 'single', choice: 'A' }
+
+  const scienceExam: ExamRecord = {
+    id: createUid('demo_sc'),
+    subject: 'science',
+    title: '115 自然科示範模考（含 A–F 與混合題）',
+    examDate: new Date(now - 1 * dayMs).toISOString().slice(0, 10),
+    status: 'in_progress',
+    timerEnabled: true,
+    timerDurationSec: 110 * 60,
+    elapsedSec: 3900,
+    currentQuestionIndex: 0,
+    multiChoiceScoringMode: 'all_or_nothing',
+    mathEquivalentMode: true,
+    questions: scienceQuestions,
+    createdAt: now - 1 * dayMs,
+    updatedAt: now - 1 * dayMs,
+  }
+
+  for (const exam of [chineseExam, englishExam, mathAExam, scienceExam]) {
+    await db.exams.put(exam)
+    await gradeAndPersistExam(exam.id)
+  }
+
+  return 4
+}

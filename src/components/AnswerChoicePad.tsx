@@ -1,0 +1,141 @@
+import { Check, Eraser } from 'lucide-react'
+import { getOptionLabels } from '../data/subjects'
+import type { AnswerValue } from '../types/exam'
+import { triggerHaptic } from '../utils/haptics'
+
+interface AnswerChoicePadProps {
+  mode: 'single' | 'multi'
+  optionCount: number
+  value: AnswerValue | null
+  onChange: (next: AnswerValue | null) => void
+  hapticEnabled?: boolean
+  accentColor?: string
+  showClear?: boolean
+}
+
+export function AnswerChoicePad({
+  mode,
+  optionCount,
+  value,
+  onChange,
+  hapticEnabled = true,
+  showClear = true,
+}: AnswerChoicePadProps) {
+  const options = getOptionLabels(optionCount)
+  const selectedSet = new Set<string>(
+    mode === 'single'
+      ? value?.kind === 'single' && value.choice
+        ? [value.choice]
+        : []
+      : value?.kind === 'multi'
+        ? value.choices
+        : [],
+  )
+
+  const handleToggle = (letter: string) => {
+    triggerHaptic(hapticEnabled)
+    if (mode === 'single') {
+      if (selectedSet.has(letter)) {
+        onChange(null)
+      } else {
+        onChange({ kind: 'single', choice: letter })
+      }
+      return
+    }
+
+    const next = new Set(selectedSet)
+    if (next.has(letter)) {
+      next.delete(letter)
+    } else {
+      next.add(letter)
+    }
+    const sorted = [...next].sort()
+    onChange(sorted.length > 0 ? { kind: 'multi', choices: sorted } : null)
+  }
+
+  const gridClass =
+    optionCount <= 4
+      ? 'grid-cols-2 gap-3.5'
+      : optionCount <= 6
+        ? 'grid-cols-2 sm:grid-cols-3 gap-3'
+        : 'grid-cols-3 sm:grid-cols-4 gap-2.5'
+
+  const buttonHeight = optionCount <= 6 ? 'min-h-[68px] text-2xl' : 'min-h-[56px] text-xl'
+  const selectedList = [...selectedSet].sort()
+
+  return (
+    <div className="space-y-4">
+      {mode === 'multi' && (
+        <div className="flex items-center justify-between rounded-2xl bg-slate-100 px-4 py-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-medium text-slate-500">已選組合</span>
+            {selectedList.length > 0 ? (
+              <span className="text-lg font-bold text-[#007AFF] tracking-wide">
+                {selectedList.join(' + ')}
+              </span>
+            ) : (
+              <span className="text-base text-slate-400">尚未選擇（可多選）</span>
+            )}
+          </div>
+          {showClear && selectedList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(hapticEnabled)
+                onChange(null)
+              }}
+              className="tap-target inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-xs border border-slate-200"
+            >
+              <Eraser className="h-4 w-4" />
+              清除
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className={`grid ${gridClass}`} role={mode === 'single' ? 'radiogroup' : 'group'}>
+        {options.map((letter) => {
+          const isSelected = selectedSet.has(letter)
+          return (
+            <button
+              key={letter}
+              type="button"
+              role={mode === 'single' ? 'radio' : 'checkbox'}
+              aria-checked={isSelected}
+              aria-label={`選項 ${letter}`}
+              onClick={() => handleToggle(letter)}
+              className={`tap-target relative flex items-center justify-center gap-2 rounded-2xl font-bold transition-all border-2 ${buttonHeight} ${
+                isSelected
+                  ? 'border-[#007AFF] bg-[#007AFF] text-white shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              <span>{letter}</span>
+              {isSelected && (
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/20">
+                  <Check className="h-4 w-4 stroke-[3]" />
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      {mode === 'single' && showClear && selectedList.length > 0 && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(hapticEnabled)
+              onChange(null)
+            }}
+            className="tap-target inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+          >
+            <Eraser className="h-4 w-4" />
+            清除本題答案
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

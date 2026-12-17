@@ -1,0 +1,262 @@
+import { ArrowLeft, TrendingUp } from 'lucide-react'
+import { useState } from 'react'
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
+import type { ExamRecord, SubjectId } from '../types/exam'
+
+interface StatisticsPageProps {
+  exams: ExamRecord[]
+  onBack: () => void
+  onOpenResult: (examId: string) => void
+}
+
+export function StatisticsPage({ exams, onBack, onOpenResult }: StatisticsPageProps) {
+  const [selectedSubject, setSelectedSubject] = useState<'all' | SubjectId>('all')
+
+  const gradedExams = exams
+    .filter((e) => e.status === 'graded' && e.summary)
+    .sort((a, b) => a.examDate.localeCompare(b.examDate) || a.createdAt - b.createdAt)
+
+  const filteredGraded = gradedExams.filter(
+    (e) => selectedSubject === 'all' || e.subject === selectedSubject,
+  )
+
+  const totalCorrect = filteredGraded.reduce((acc, e) => acc + (e.summary?.correctCount ?? 0), 0)
+  const totalWrong = filteredGraded.reduce(
+    (acc, e) => acc + (e.summary?.wrongCount ?? 0) + (e.summary?.unansweredCount ?? 0),
+    0,
+  )
+  const avgAccuracy =
+    filteredGraded.length > 0
+      ? Math.round(
+          (filteredGraded.reduce((acc, e) => acc + (e.summary?.accuracy ?? 0), 0) /
+            filteredGraded.length) *
+            10,
+        ) / 10
+      : 0
+
+  const chartData = filteredGraded.map((exam, idx) => ({
+    name: `${exam.examDate.slice(5)} #${idx + 1}`,
+    title: exam.title,
+    subject: SUBJECTS[exam.subject].shortName,
+    accuracy: exam.summary?.accuracy ?? 0,
+    score: exam.summary?.earnedPoints ?? 0,
+  }))
+
+  const subjectCards = SUBJECT_LIST.map((meta) => {
+    const list = gradedExams.filter((e) => e.subject === meta.id)
+    const correct = list.reduce((a, e) => a + (e.summary?.correctCount ?? 0), 0)
+    const wrong = list.reduce(
+      (a, e) => a + (e.summary?.wrongCount ?? 0) + (e.summary?.unansweredCount ?? 0),
+      0,
+    )
+    const avg =
+      list.length > 0
+        ? Math.round(
+            (list.reduce((a, e) => a + (e.summary?.accuracy ?? 0), 0) / list.length) * 10,
+          ) / 10
+        : null
+    return { meta, count: list.length, correct, wrong, avg }
+  })
+
+  return (
+    <div className="mx-auto w-full max-w-xl px-4 pb-24 pt-3 safe-pt space-y-5">
+      <header className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="返回首頁"
+          className="tap-target flex h-11 w-11 items-center justify-center rounded-2xl bg-white border border-slate-200 text-slate-700"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div>
+          <h1 className="text-xl font-extrabold text-slate-900">成績統計</h1>
+          <p className="text-xs text-slate-500">已批改 {gradedExams.length} 次模考紀錄</p>
+        </div>
+      </header>
+
+      {/* Subject Filter */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => setSelectedSubject('all')}
+          className={`tap-target shrink-0 rounded-2xl px-4 py-2 text-sm font-bold border ${
+            selectedSubject === 'all'
+              ? 'border-slate-900 bg-slate-900 text-white'
+              : 'border-slate-200 bg-white text-slate-700'
+          }`}
+        >
+          全部科目
+        </button>
+        {SUBJECT_LIST.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setSelectedSubject(s.id)}
+            className={`tap-target shrink-0 rounded-2xl px-4 py-2 text-sm font-bold border ${
+              selectedSubject === s.id
+                ? 'border-[#007AFF] bg-[#007AFF] text-white'
+                : 'border-slate-200 bg-white text-slate-700'
+            }`}
+          >
+            {s.shortName}
+          </button>
+        ))}
+      </div>
+
+      {/* Summary KPI Cards */}
+      <section className="grid grid-cols-3 gap-3">
+        <div className="card-apple p-4 text-center">
+          <div className="text-xs font-semibold text-slate-500">平均正確率</div>
+          <div className="mt-1 text-2xl font-extrabold text-[#007AFF] tabular-nums">
+            {filteredGraded.length > 0 ? `${avgAccuracy}%` : '—'}
+          </div>
+        </div>
+        <div className="card-apple p-4 text-center">
+          <div className="text-xs font-semibold text-slate-500">累計答對</div>
+          <div className="mt-1 text-2xl font-extrabold text-emerald-600 tabular-nums">
+            {totalCorrect}
+          </div>
+        </div>
+        <div className="card-apple p-4 text-center">
+          <div className="text-xs font-semibold text-slate-500">累計錯題</div>
+          <div className="mt-1 text-2xl font-extrabold text-rose-600 tabular-nums">
+            {totalWrong}
+          </div>
+        </div>
+      </section>
+
+      {/* Simple Accuracy Trend Line Chart */}
+      <section className="card-apple p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-[#007AFF]" />
+            歷次模考正確率變化
+          </h2>
+          <span className="text-xs text-slate-500">單位：%</span>
+        </div>
+
+        {chartData.length === 0 ? (
+          <div className="py-10 text-center text-sm text-slate-400">
+            完成並批改模考後，這裡會顯示您的正確率折線趨勢。
+          </div>
+        ) : (
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  axisLine={{ stroke: '#CBD5E1' }}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  axisLine={{ stroke: '#CBD5E1' }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: '14px',
+                    border: '1px solid #E2E8F0',
+                    fontSize: '12px',
+                  }}
+                  formatter={(value) => [`${value}%`, '正確率']}
+                  labelFormatter={(_, payload) =>
+                    payload?.[0]?.payload
+                      ? `${payload[0].payload.subject}｜${payload[0].payload.title}`
+                      : ''
+                  }
+                />
+                <Line
+                  type="monotone"
+                  dataKey="accuracy"
+                  stroke="#007AFF"
+                  strokeWidth={3}
+                  dot={{ r: 5, fill: '#007AFF', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  activeDot={{ r: 7 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </section>
+
+      {/* Per-Subject Breakdown Cards */}
+      <section className="space-y-2.5">
+        <h2 className="text-sm font-bold text-slate-600 px-1">各科表現總覽</h2>
+        <div className="space-y-2.5">
+          {subjectCards.map(({ meta, count, correct, wrong, avg }) => (
+            <div
+              key={meta.id}
+              className="card-apple p-4 flex items-center justify-between gap-3"
+            >
+              <div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="rounded-lg px-2.5 py-0.5 text-xs font-bold"
+                    style={{ backgroundColor: meta.softBg, color: meta.badgeText }}
+                  >
+                    {meta.name}
+                  </span>
+                  <span className="text-xs text-slate-500">{count} 次模考</span>
+                </div>
+                <div className="mt-1.5 text-xs text-slate-600 tabular-nums">
+                  答對 <strong className="text-emerald-700">{correct}</strong> 題 ・ 錯題{' '}
+                  <strong className="text-rose-700">{wrong}</strong> 題
+                </div>
+              </div>
+              <div className="text-right tabular-nums">
+                <div className="text-xl font-extrabold text-slate-900">
+                  {avg !== null ? `${avg}%` : '—'}
+                </div>
+                <div className="text-[11px] text-slate-400">平均正確率</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Graded History Table */}
+      {filteredGraded.length > 0 && (
+        <section className="space-y-2.5">
+          <h2 className="text-sm font-bold text-slate-600 px-1">模考成績紀錄</h2>
+          <div className="space-y-2">
+            {[...filteredGraded].reverse().map((exam) => (
+              <button
+                key={exam.id}
+                type="button"
+                onClick={() => onOpenResult(exam.id)}
+                className="card-apple tap-target w-full p-4 text-left flex items-center justify-between gap-3 hover:bg-slate-50"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs text-slate-500">
+                    {exam.examDate} • {SUBJECTS[exam.subject].shortName}
+                  </div>
+                  <div className="truncate text-sm font-bold text-slate-900">{exam.title}</div>
+                </div>
+                <div className="text-right shrink-0 tabular-nums">
+                  <div className="text-base font-extrabold text-emerald-700">
+                    {exam.summary?.accuracy}%
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {exam.summary?.earnedPoints}/{exam.summary?.maxPoints} 分
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

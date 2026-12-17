@@ -1,0 +1,164 @@
+export type SubjectId = 'chinese' | 'english' | 'mathA' | 'mathB' | 'science'
+
+export type QuestionType = 'single' | 'multi' | 'math_fill' | 'handwritten_skip'
+
+export type QuestionStatus = 'unanswered' | 'answered' | 'flagged' | 'graded'
+
+export type ExamStatus = 'in_progress' | 'answer_key_input' | 'graded'
+
+export type MultiChoiceScoringMode = 'all_or_nothing' | 'ceec_partial'
+
+export type MathInputMode = 'keypad' | 'fraction' | 'bubble'
+
+export type FontScale = 'normal' | 'large' | 'xlarge'
+
+export type GradeVerdict =
+  | 'correct'
+  | 'partial'
+  | 'wrong'
+  | 'unanswered'
+  | 'needs_manual'
+  | 'excluded'
+
+export interface MathSubField {
+  id: string
+  label: string // e.g., "13-1", "13-2", "主答案"
+}
+
+export type AnswerValue =
+  | { kind: 'single'; choice: string }
+  | { kind: 'multi'; choices: string[] }
+  | { kind: 'math_fill'; fields: Record<string, string> }
+
+export interface QuestionGradeResult {
+  verdict: GradeVerdict
+  earnedPoints: number
+  maxPoints: number
+  manualOverride?: 'correct' | 'wrong'
+  note?: string
+  fieldResults?: Record<string, 'correct' | 'wrong' | 'unanswered' | 'needs_manual'>
+}
+
+export interface QuestionConfig {
+  id: string
+  number: string // e.g. "1", "13", "32-1"
+  section?: string // e.g. "一、單選題", "混合題選擇"
+  type: QuestionType
+  optionCount: number // 4=A~D, 5=A~E, 6=A~F, 10=A~J, 12=A~L
+  isMulti: boolean
+  isNumericFill: boolean
+  isSubQuestion: boolean
+  parentNumber?: string
+  subFields?: MathSubField[]
+  points: number
+  includeInScore: boolean
+  userAnswer: AnswerValue | null
+  correctAnswer: AnswerValue | null
+  flagged: boolean
+  status: QuestionStatus
+  gradeResult?: QuestionGradeResult
+}
+
+export interface ExamSummary {
+  totalQuestions: number
+  scoredQuestions: number
+  excludedQuestions: number
+  answeredCount: number
+  correctCount: number
+  partialCount: number
+  wrongCount: number
+  unansweredCount: number
+  needsManualCount: number
+  accuracy: number // 0 - 100
+  earnedPoints: number
+  maxPoints: number
+}
+
+export interface ExamRecord {
+  id: string
+  subject: SubjectId
+  title: string
+  examDate: string // YYYY-MM-DD
+  status: ExamStatus
+  templateId?: string
+  timerEnabled: boolean
+  timerDurationSec: number
+  elapsedSec: number
+  currentQuestionIndex: number
+  multiChoiceScoringMode: MultiChoiceScoringMode
+  mathEquivalentMode: boolean
+  questions: QuestionConfig[]
+  summary?: ExamSummary
+  createdAt: number
+  updatedAt: number
+  gradedAt?: number
+}
+
+export interface PracticeAttempt {
+  practicedAt: number
+  answer: AnswerValue
+  isCorrect: boolean
+}
+
+export interface WrongQuestionRecord {
+  id: string // `${examId}_${questionId}`
+  examId: string
+  questionId: string
+  subject: SubjectId
+  examTitle: string
+  examDate: string
+  questionNumber: string
+  section?: string
+  questionType: QuestionType
+  optionCount: number
+  subFields?: MathSubField[]
+  userAnswer: AnswerValue | null
+  correctAnswer: AnswerValue | null
+  corrected: boolean
+  removed: boolean
+  practiceHistory: PracticeAttempt[]
+  note?: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface AppSettings {
+  id: 'default'
+  fontScale: FontScale
+  defaultMathInputMode: MathInputMode
+  mathEquivalentDefault: boolean
+  multiChoiceScoringDefault: MultiChoiceScoringMode
+  autoAdvanceAnswerKey: boolean
+  hapticFeedback: boolean
+  oneHandedLayout: boolean
+}
+
+export interface BackupPayload {
+  version: 1
+  app: 'gsat-mate'
+  exportedAt: string
+  exams: ExamRecord[]
+  wrongQuestions: WrongQuestionRecord[]
+  settings: AppSettings
+}
+
+export interface SubjectMeta {
+  id: SubjectId
+  name: string
+  shortName: string
+  subtitle: string
+  defaultDurationMin: number
+  accentColor: string
+  softBg: string
+  badgeText: string
+  paperNote: string
+}
+
+export interface ExamTemplate {
+  id: string
+  subject: SubjectId
+  name: string
+  description: string
+  durationMin: number
+  buildQuestions: () => QuestionConfig[]
+}
