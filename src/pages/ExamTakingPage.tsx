@@ -15,7 +15,6 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
-import { LiquidGlassVoiceBar } from '../components/LiquidGlassVoiceBar'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { SUBJECTS } from '../data/subjects'
@@ -33,7 +32,6 @@ import {
   isAnswerFilled,
 } from '../utils/gradingEngine'
 import { formatSeconds, triggerHaptic } from '../utils/haptics'
-import type { VoiceAction } from '../utils/voiceParser'
 
 interface ExamTakingPageProps {
   exam: ExamRecord
@@ -126,40 +124,6 @@ export function ExamTakingPage({
     await toggleQuestionFlag(exam.id, question.id)
   }
 
-  const handleVoiceAction = async (action: VoiceAction) => {
-    if (!question) return
-    if (action.kind === 'next') {
-      goToIndex(currentIndex + 1)
-      return
-    }
-    if (action.kind === 'prev') {
-      goToIndex(currentIndex - 1)
-      return
-    }
-    if (action.kind === 'flag') {
-      await handleToggleFlag()
-      return
-    }
-    if (action.kind === 'clear') {
-      await handleAnswerChange(null)
-      return
-    }
-    if (action.kind === 'set_type') {
-      await handleChangeQuestionConfig({ type: action.questionType })
-      return
-    }
-    if (action.kind === 'answer') {
-      if (action.value.kind === 'math_fill' && question.userAnswer?.kind === 'math_fill') {
-        await handleAnswerChange({
-          kind: 'math_fill',
-          fields: { ...question.userAnswer.fields, ...action.value.fields },
-        })
-      } else {
-        await handleAnswerChange(action.value)
-      }
-    }
-  }
-
   const handleExit = async () => {
     await saveExam({ ...examRef.current, elapsedSec, currentQuestionIndex: currentIndex })
     onBack()
@@ -177,7 +141,7 @@ export function ExamTakingPage({
         <button
           type="button"
           onClick={onBack}
-          className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 text-white font-bold"
+          className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 text-white font-bold"
         >
           返回首頁
         </button>
@@ -185,7 +149,6 @@ export function ExamTakingPage({
     )
   }
 
-  const firstMathFieldId = question.subFields?.[0]?.id ?? 'main'
   const shortType =
     question.type === 'single'
       ? '單選'
@@ -197,21 +160,21 @@ export function ExamTakingPage({
 
   return (
     <div className="mx-auto w-full max-w-xl min-h-dvh flex flex-col">
-      {/* Sticky Liquid Glass Header */}
+      {/* Clean Sticky Header */}
       <header className="ios-glass-header sticky top-0 z-20 px-4 pb-2.5 pt-3 safe-pt space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={handleExit}
             aria-label="返回"
-            className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
+            className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <div className="flex items-center justify-center gap-1.5">
-              <span className={`rounded-lg px-2 py-0.5 text-xs font-bold ${subjectMeta.pillClass}`}>
+            <div className="flex items-center justify-center gap-1.5 min-w-0">
+              <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${subjectMeta.pillClass}`}>
                 {subjectMeta.shortName}
               </span>
               <span className="truncate text-sm font-bold text-black dark:text-white">
@@ -237,7 +200,7 @@ export function ExamTakingPage({
             type="button"
             id="exam-go-answer-key"
             onClick={handleFinishToAnswerKey}
-            className="tap-target rounded-full bg-[#34C759] dark:bg-[#30D158] px-4 py-2 text-xs font-bold text-white dark:text-black"
+            className="tap-target shrink-0 rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-3.5 py-2 text-xs font-bold text-white dark:text-black"
           >
             對答案
           </button>
@@ -245,7 +208,7 @@ export function ExamTakingPage({
 
         {/* Mode Switch + Timer */}
         <div className="flex items-center justify-between gap-2">
-          <div className="grid grid-cols-2 rounded-full bg-black/6 dark:bg-white/10 p-1 flex-1 max-w-[216px]">
+          <div className="grid grid-cols-2 rounded-xl bg-black/6 dark:bg-[#2C2C2E] p-1 flex-1 max-w-[208px]">
             <button
               type="button"
               id="mode-single-btn"
@@ -253,14 +216,14 @@ export function ExamTakingPage({
                 triggerHaptic(settings.hapticFeedback)
                 setViewMode('single')
               }}
-              className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-full px-3 text-xs font-bold transition-all ${
+              className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                 viewMode === 'single'
-                  ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-[#636366] text-black dark:text-white shadow-2xs'
                   : 'text-neutral-600 dark:text-[#AEAEB2]'
               }`}
             >
-              <SquareCheckBig className="h-3.5 w-3.5" />
-              單題
+              <SquareCheckBig className="h-3.5 w-3.5 shrink-0" />
+              <span>單題</span>
             </button>
             <button
               type="button"
@@ -269,14 +232,14 @@ export function ExamTakingPage({
                 triggerHaptic(settings.hapticFeedback)
                 setViewMode('sheet')
               }}
-              className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-full px-3 text-xs font-bold transition-all ${
+              className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                 viewMode === 'sheet'
-                  ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-[#636366] text-black dark:text-white shadow-2xs'
                   : 'text-neutral-600 dark:text-[#AEAEB2]'
               }`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              答案卡
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
+              <span>答案卡</span>
             </button>
           </div>
 
@@ -284,21 +247,25 @@ export function ExamTakingPage({
             <button
               type="button"
               onClick={() => setTimerPaused((p) => !p)}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tabular-nums border ${
+              className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums border ${
                 isOvertime
                   ? 'border-[#FF453A]/40 bg-[#FF453A]/15 text-[#FF3B30] dark:text-[#FF453A]'
                   : timerPaused
                     ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/15 text-[#C26900] dark:text-[#FF9F0A]'
-                    : 'border-black/8 dark:border-white/14 bg-white/75 dark:bg-white/10 text-black dark:text-white'
+                    : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
               }`}
             >
-              <Clock className="h-3.5 w-3.5" />
+              <Clock className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {isOvertime
                   ? `+${formatSeconds(elapsedSec - exam.timerDurationSec)}`
                   : formatSeconds(remainingSec)}
               </span>
-              {timerPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+              {timerPaused ? (
+                <Play className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Pause className="h-3.5 w-3.5 shrink-0" />
+              )}
             </button>
           )}
         </div>
@@ -312,99 +279,86 @@ export function ExamTakingPage({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pt-4 pb-36">
+      <main className="flex-1 px-4 pt-4 pb-32">
         {viewMode === 'single' ? (
-          <div className="space-y-4">
-            <div className="card-apple p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-baseline gap-2.5 flex-wrap">
-                  <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">
-                    {question.number}
-                  </h2>
-                  <span className="rounded-full bg-black/6 dark:bg-white/10 px-2.5 py-0.5 text-xs font-bold text-neutral-700 dark:text-neutral-200">
-                    {shortType}
+          <div className="card-apple p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2.5 flex-wrap">
+                <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">
+                  {question.number}
+                </h2>
+                <span className="rounded-lg bg-black/6 dark:bg-[#2C2C2E] px-2.5 py-0.5 text-xs font-bold text-neutral-700 dark:text-neutral-200">
+                  {shortType}
+                </span>
+                {question.includeInScore && question.type !== 'handwritten_skip' && (
+                  <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                    {question.points} 分
                   </span>
-                  {question.includeInScore && question.type !== 'handwritten_skip' && (
-                    <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
-                      {question.points} 分
-                    </span>
-                  )}
-                </div>
-
-                {exam.subject !== 'science' && (
-                  <button
-                    type="button"
-                    onClick={() => setShowTypeBar((v) => !v)}
-                    className="tap-target inline-flex items-center gap-1 rounded-full bg-black/6 dark:bg-white/10 px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    題型
-                  </button>
                 )}
               </div>
 
-              {showTypeBar && (
-                <QuickQuestionConfigBar
-                  subject={exam.subject}
-                  question={question}
-                  hapticEnabled={settings.hapticFeedback}
-                  onChangeConfig={handleChangeQuestionConfig}
-                />
-              )}
-
-              {question.type === 'handwritten_skip' ? (
-                <div className="rounded-2xl bg-black/5 dark:bg-white/6 py-8 px-4 text-center space-y-2">
-                  <PenLine className="h-7 w-7 mx-auto text-neutral-500 dark:text-[#AEAEB2]" />
-                  <div className="text-base font-bold text-black dark:text-white">紙本手寫</div>
-                </div>
-              ) : question.type === 'math_fill' ? (
-                <MathKeypad
-                  subFields={question.subFields ?? [{ id: 'main', label: question.number }]}
-                  value={question.userAnswer}
-                  onChange={handleAnswerChange}
-                  defaultMode={settings.defaultMathInputMode}
-                  hapticEnabled={settings.hapticFeedback}
-                />
-              ) : (
-                <AnswerChoicePad
-                  mode={question.type}
-                  optionCount={question.optionCount}
-                  value={question.userAnswer}
-                  onChange={handleAnswerChange}
-                  hapticEnabled={settings.hapticFeedback}
-                />
+              {exam.subject !== 'science' && (
+                <button
+                  type="button"
+                  onClick={() => setShowTypeBar((v) => !v)}
+                  className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                  <span>題型</span>
+                </button>
               )}
             </div>
 
-            {/* Liquid Glass Voice Recorder Capsule */}
-            <div className="flex justify-center pt-1">
-              <LiquidGlassVoiceBar
-                questionType={question.type}
-                optionCount={question.optionCount}
-                activeMathFieldId={firstMathFieldId}
+            {showTypeBar && (
+              <QuickQuestionConfigBar
+                subject={exam.subject}
+                question={question}
                 hapticEnabled={settings.hapticFeedback}
-                onVoiceAction={(action) => void handleVoiceAction(action)}
+                onChangeConfig={handleChangeQuestionConfig}
               />
-            </div>
+            )}
+
+            {question.type === 'handwritten_skip' ? (
+              <div className="rounded-2xl bg-black/5 dark:bg-[#2C2C2E] py-8 px-4 text-center space-y-2">
+                <PenLine className="h-7 w-7 mx-auto text-neutral-500 dark:text-[#AEAEB2]" />
+                <div className="text-base font-bold text-black dark:text-white">紙本手寫</div>
+              </div>
+            ) : question.type === 'math_fill' ? (
+              <MathKeypad
+                subFields={question.subFields ?? [{ id: 'main', label: question.number }]}
+                value={question.userAnswer}
+                onChange={handleAnswerChange}
+                defaultMode={settings.defaultMathInputMode}
+                hapticEnabled={settings.hapticFeedback}
+              />
+            ) : (
+              <AnswerChoicePad
+                mode={question.type}
+                optionCount={question.optionCount}
+                value={question.userAnswer}
+                onChange={handleAnswerChange}
+                hapticEnabled={settings.hapticFeedback}
+              />
+            )}
           </div>
         ) : (
-          /* Mode 2: Full Page Answer Sheet Grid */
+          /* Mode 2: Full Page Answer Sheet Grid (Zero Overlapping Badges!) */
           <div className="space-y-4">
             <div className="card-apple px-3 py-2.5 flex items-center justify-around gap-2 text-xs font-bold">
               <span className="inline-flex items-center gap-1.5 text-neutral-500 dark:text-[#AEAEB2]">
-                <span className="h-3 w-3 rounded-full border-2 border-neutral-400 inline-block" />
+                <span className="h-3 w-3 shrink-0 rounded-full border-2 border-neutral-400 inline-block" />
                 未答
               </span>
               <span className="inline-flex items-center gap-1.5 text-[#007AFF] dark:text-[#0A84FF]">
-                <span className="h-3 w-3 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] inline-block" />
+                <span className="h-3 w-3 shrink-0 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] inline-block" />
                 已答
               </span>
               <span className="inline-flex items-center gap-1.5 text-[#FF9500] dark:text-[#FF9F0A]">
-                <span className="h-3 w-3 rounded-full bg-[#FF9500] dark:bg-[#FF9F0A] inline-block" />
+                <span className="h-3 w-3 shrink-0 rounded-full bg-[#FF9500] dark:bg-[#FF9F0A] inline-block" />
                 ⚑ 檢查
               </span>
               <span className="inline-flex items-center gap-1.5 text-neutral-500 dark:text-[#8E8E93]">
-                <span className="h-3 w-3 rounded-full bg-neutral-400/50 inline-block" />
+                <span className="h-3 w-3 shrink-0 rounded-full bg-neutral-400/50 inline-block" />
                 手寫
               </span>
             </div>
@@ -421,10 +375,10 @@ export function ExamTakingPage({
                     : '—'
 
                 let tileStyle =
-                  'border-black/8 dark:border-white/12 bg-white/75 dark:bg-white/8 text-black dark:text-white'
+                  'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
                 if (isHandwritten) {
                   tileStyle =
-                    'border-dashed border-neutral-300 dark:border-white/15 bg-black/5 dark:bg-white/4 text-neutral-400 dark:text-[#636366]'
+                    'border-dashed border-neutral-300 dark:border-[#3A3A3C] bg-neutral-100 dark:bg-[#1C1C1E]/50 text-neutral-400 dark:text-[#636366]'
                 } else if (q.flagged) {
                   tileStyle =
                     'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500]/15 dark:bg-[#FF9F0A]/20 text-[#9A5200] dark:text-[#FFD60A]'
@@ -442,28 +396,28 @@ export function ExamTakingPage({
                       goToIndex(idx)
                       setViewMode('single')
                     }}
-                    className={`tap-target relative flex flex-col items-center justify-center rounded-2xl border-2 px-1 py-2.5 transition-all ${tileStyle} ${
+                    className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 py-2 transition-all ${tileStyle} ${
                       isCurrent
-                        ? 'ring-2 ring-black dark:ring-white ring-offset-2 ring-offset-transparent'
+                        ? 'ring-2 ring-black dark:ring-white ring-offset-2 ring-offset-[#F2F2F7] dark:ring-offset-black'
                         : ''
                     }`}
                   >
-                    {q.type === 'multi' && (
-                      <span
-                        className={`absolute right-1 top-1 rounded px-1 text-[9px] font-extrabold leading-tight ${
-                          filled && !q.flagged
-                            ? 'bg-white/25 text-white'
-                            : 'bg-[#007AFF]/18 dark:bg-[#0A84FF]/28 text-[#007AFF] dark:text-[#64D2FF]'
-                        }`}
-                      >
-                        多
-                      </span>
-                    )}
-                    <span className="text-base font-extrabold tabular-nums leading-tight">
-                      {q.number}
+                    <span className="inline-flex items-center justify-center gap-0.5 leading-tight">
+                      <span className="text-sm font-extrabold tabular-nums">{q.number}</span>
+                      {q.type === 'multi' && (
+                        <span
+                          className={`rounded px-1 text-[9px] font-extrabold leading-tight ${
+                            filled && !q.flagged
+                              ? 'bg-white/25 text-white'
+                              : 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/25 text-[#007AFF] dark:text-[#64D2FF]'
+                          }`}
+                        >
+                          多
+                        </span>
+                      )}
                     </span>
                     <span
-                      className={`mt-0.5 max-w-full truncate px-1 text-[11px] font-bold leading-tight ${
+                      className={`max-w-full truncate px-1 text-[11px] font-bold leading-tight ${
                         filled && !q.flagged && !isHandwritten ? 'text-white/90' : 'opacity-75'
                       }`}
                     >
@@ -477,25 +431,25 @@ export function ExamTakingPage({
             <button
               type="button"
               onClick={handleAppendQuestion}
-              className="tap-target w-full rounded-full border border-dashed border-neutral-400/50 bg-white/50 dark:bg-white/6 px-4 py-3 text-sm font-bold text-neutral-700 dark:text-neutral-200 flex items-center justify-center gap-1.5"
+              className="tap-target w-full rounded-2xl border border-dashed border-neutral-400/50 bg-white dark:bg-[#1C1C1E] px-4 py-3 text-sm font-bold text-neutral-700 dark:text-neutral-200 flex items-center justify-center gap-1.5"
             >
-              <Plus className="h-4 w-4" />
-              新增第 {exam.questions.length + 1} 題
+              <Plus className="h-4 w-4 shrink-0" />
+              <span>新增第 {exam.questions.length + 1} 題</span>
             </button>
 
             <button
               type="button"
               onClick={handleFinishToAnswerKey}
-              className="tap-target w-full rounded-full bg-[#34C759] dark:bg-[#30D158] px-5 py-4 text-base font-bold text-white dark:text-black flex items-center justify-center gap-2"
+              className="tap-target w-full rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-5 py-4 text-base font-bold text-white dark:text-black flex items-center justify-center gap-2"
             >
-              <ListChecks className="h-5 w-5" />
-              輸入解答
+              <ListChecks className="h-5 w-5 shrink-0" />
+              <span>輸入解答</span>
             </button>
           </div>
         )}
       </main>
 
-      {/* Thumb-Zone Liquid Glass Footer */}
+      {/* Clean Bottom Navigation Bar */}
       {viewMode === 'single' && (
         <footer className="ios-glass-bar fixed inset-x-0 bottom-0 z-20 px-4 pt-3 safe-bottom-nav">
           <div className="mx-auto max-w-xl grid grid-cols-3 gap-2.5">
@@ -507,10 +461,10 @@ export function ExamTakingPage({
                 triggerHaptic(settings.hapticFeedback)
                 goToIndex(currentIndex - 1)
               }}
-              className="tap-target flex items-center justify-center gap-1 rounded-full bg-black/8 dark:bg-white/12 px-3 py-3.5 text-base font-bold text-black dark:text-white disabled:opacity-30"
+              className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-black/8 dark:bg-[#2C2C2E] px-3 py-3.5 text-base font-bold text-black dark:text-white disabled:opacity-30"
             >
-              <ChevronLeft className="h-5 w-5" />
-              上一題
+              <ChevronLeft className="h-5 w-5 shrink-0" />
+              <span>上一題</span>
             </button>
 
             <button
@@ -518,14 +472,14 @@ export function ExamTakingPage({
               id="exam-flag-btn"
               disabled={question.type === 'handwritten_skip'}
               onClick={handleToggleFlag}
-              className={`tap-target flex items-center justify-center gap-1.5 rounded-full px-3 py-3.5 text-sm font-bold border transition-colors disabled:opacity-30 ${
+              className={`tap-target flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3.5 text-sm font-bold border transition-colors disabled:opacity-30 ${
                 question.flagged
-                  ? 'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500]/20 text-[#C26900] dark:text-[#FF9F0A]'
-                  : 'border-black/10 dark:border-white/15 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+                  ? 'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500]/18 text-[#C26900] dark:text-[#FF9F0A]'
+                  : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
               }`}
             >
-              <Flag className={`h-4 w-4 ${question.flagged ? 'fill-current' : ''}`} />
-              {question.flagged ? '已標記' : '標記'}
+              <Flag className={`h-4 w-4 shrink-0 ${question.flagged ? 'fill-current' : ''}`} />
+              <span>{question.flagged ? '已標記' : '標記'}</span>
             </button>
 
             {currentIndex < exam.questions.length - 1 ? (
@@ -536,20 +490,20 @@ export function ExamTakingPage({
                   triggerHaptic(settings.hapticFeedback)
                   goToIndex(currentIndex + 1)
                 }}
-                className="tap-target flex items-center justify-center gap-1 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-3 py-3.5 text-base font-bold text-white"
+                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-3 py-3.5 text-base font-bold text-white"
               >
-                下一題
-                <ChevronRight className="h-5 w-5" />
+                <span>下一題</span>
+                <ChevronRight className="h-5 w-5 shrink-0" />
               </button>
             ) : (
               <button
                 type="button"
                 id="exam-finish-btn"
                 onClick={handleFinishToAnswerKey}
-                className="tap-target flex items-center justify-center gap-1 rounded-full bg-[#34C759] dark:bg-[#30D158] px-3 py-3.5 text-base font-bold text-white dark:text-black"
+                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-3 py-3.5 text-base font-bold text-white dark:text-black"
               >
-                對答案
-                <ChevronRight className="h-5 w-5" />
+                <span>對答案</span>
+                <ChevronRight className="h-5 w-5 shrink-0" />
               </button>
             )}
           </div>

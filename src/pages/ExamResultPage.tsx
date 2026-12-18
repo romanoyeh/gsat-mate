@@ -78,12 +78,12 @@ export function ExamResultPage({
           type="button"
           onClick={onBackHome}
           aria-label="返回首頁"
-          className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
+          className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5 shrink-0" />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <div className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">自動批改報告</div>
+          <div className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">批改報告</div>
           <h1 className="truncate text-base font-extrabold text-black dark:text-white">
             {exam.title}
           </h1>
@@ -91,10 +91,10 @@ export function ExamResultPage({
         <button
           type="button"
           onClick={onEditAnswerKey}
-          className="tap-target inline-flex items-center gap-1 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 px-3.5 py-2 text-xs font-bold text-black dark:text-white"
+          className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 px-3.5 py-2 text-xs font-bold text-black dark:text-white"
         >
-          <Edit3 className="h-3.5 w-3.5" />
-          改解答
+          <Edit3 className="h-3.5 w-3.5 shrink-0" />
+          <span>改解答</span>
         </button>
       </header>
 
@@ -298,8 +298,8 @@ export function ExamResultPage({
                 <span
                   className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${badgeMap.cls}`}
                 >
-                  <BadgeIcon className="h-3.5 w-3.5" />
-                  {badgeMap.label}
+                  <BadgeIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{badgeMap.label}</span>
                 </span>
               </div>
 
@@ -339,8 +339,8 @@ export function ExamResultPage({
                         : 'border-[#30D158]/35 bg-[#30D158]/12 text-[#248A3D] dark:text-[#30D158]'
                     }`}
                   >
-                    <Check className="h-4 w-4" />
-                    判定正確
+                    <Check className="h-4 w-4 shrink-0" />
+                    <span>判定正確</span>
                   </button>
                   <button
                     type="button"
@@ -351,8 +351,8 @@ export function ExamResultPage({
                         : 'border-[#FF453A]/35 bg-[#FF453A]/12 text-[#FF3B30] dark:text-[#FF453A]'
                     }`}
                   >
-                    <X className="h-4 w-4" />
-                    判定錯誤
+                    <X className="h-4 w-4 shrink-0" />
+                    <span>判定錯誤</span>
                   </button>
                 </div>
               )}
@@ -367,18 +367,18 @@ export function ExamResultPage({
           <button
             type="button"
             onClick={onBackHome}
-            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-neutral-200/80 dark:bg-[#2C2C2E] py-3.5 text-base font-bold text-black dark:text-white"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#E5E5EA] dark:bg-[#2C2C2E] py-3.5 text-base font-bold text-black dark:text-white"
           >
-            <Home className="h-5 w-5" />
-            回首頁
+            <Home className="h-5 w-5 shrink-0" />
+            <span>回首頁</span>
           </button>
           <button
             type="button"
             onClick={onGoWrongBank}
             className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] py-3.5 text-base font-bold text-white"
           >
-            <BookOpenCheck className="h-5 w-5" />
-            前往錯題紀錄
+            <BookOpenCheck className="h-5 w-5 shrink-0" />
+            <span>錯題紀錄</span>
           </button>
         </div>
       </div>

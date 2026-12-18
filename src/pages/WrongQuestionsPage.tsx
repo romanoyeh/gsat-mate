@@ -104,9 +104,9 @@ export function WrongQuestionsPage({
             type="button"
             onClick={onBack}
             aria-label="返回"
-            className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
+            className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5 shrink-0" />
           </button>
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
@@ -121,10 +121,10 @@ export function WrongQuestionsPage({
         <button
           type="button"
           onClick={() => setShowCorrected((v) => !v)}
-          className={`tap-target rounded-full px-3.5 py-2 text-xs font-bold border ${
+          className={`tap-target shrink-0 rounded-full px-3.5 py-2 text-xs font-bold border ${
             showCorrected
               ? 'border-[#30D158]/40 bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
-              : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-600 dark:text-[#AEAEB2]'
+              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]'
           }`}
         >
           {showCorrected ? '含已訂正' : '僅待訂正'}
@@ -152,7 +152,7 @@ export function WrongQuestionsPage({
             className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
               filter === tab.id
                 ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-                : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
             }`}
           >
             {tab.label}
@@ -225,10 +225,10 @@ export function WrongQuestionsPage({
                   <button
                     type="button"
                     onClick={() => openPractice(item)}
-                    className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] py-2.5 text-xs font-bold text-white"
+                    className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-2 py-2.5 text-xs font-bold text-white whitespace-nowrap"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    再次練習
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                    <span>重練</span>
                   </button>
                   <button
                     type="button"
@@ -236,14 +236,14 @@ export function WrongQuestionsPage({
                       triggerHaptic(settings.hapticFeedback)
                       void updateWrongQuestion(item.id, { corrected: !item.corrected })
                     }}
-                    className={`tap-target flex items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-bold border ${
+                    className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold border whitespace-nowrap ${
                       item.corrected
                         ? 'border-[#FF9F0A]/35 bg-[#FF9500]/12 dark:bg-[#FF9F0A]/18 text-[#C26900] dark:text-[#FF9F0A]'
                         : 'border-[#30D158]/35 bg-[#34C759]/12 dark:bg-[#30D158]/18 text-[#248A3D] dark:text-[#30D158]'
                     }`}
                   >
-                    <Check className="h-3.5 w-3.5" />
-                    {item.corrected ? '取消訂正' : '標記已訂正'}
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.corrected ? '取消訂正' : '已訂正'}</span>
                   </button>
                   <button
                     type="button"
@@ -251,10 +251,10 @@ export function WrongQuestionsPage({
                       triggerHaptic(settings.hapticFeedback)
                       void updateWrongQuestion(item.id, { removed: true })
                     }}
-                    className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] py-2.5 text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] hover:text-[#FF3B30] dark:hover:text-[#FF453A]"
+                    className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-2.5 text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] hover:text-[#FF3B30] dark:hover:text-[#FF453A] whitespace-nowrap"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    移除標記
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>移除</span>
                   </button>
                 </div>
               </article>
@@ -266,30 +266,27 @@ export function WrongQuestionsPage({
       {/* Re-Practice iOS Sheet Modal */}
       {practiceItem && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3"
           role="dialog"
           aria-modal="true"
         >
           <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 shadow-2xl space-y-4 safe-pb">
             <div className="flex items-start justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <div className="text-xs font-bold text-[#007AFF] dark:text-[#0A84FF]">
-                  錯題再次練習
+                  錯題重練
                 </div>
                 <h2 className="text-lg font-extrabold text-black dark:text-white">
                   {practiceItem.examTitle} — 第 {practiceItem.questionNumber} 題
                 </h2>
-                <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-                  請對照紙本原題重新作答
-                </p>
               </div>
               <button
                 type="button"
                 aria-label="關閉練習視窗"
                 onClick={() => setPracticeItem(null)}
-                className="tap-target flex h-10 w-10 items-center justify-center rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-white"
+                className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-white"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5 shrink-0" />
               </button>
             </div>
 

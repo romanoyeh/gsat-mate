@@ -28,19 +28,19 @@ export default defineConfig(({ command, isPreview }) => {
           id: base,
           icons: [
             {
-              src: 'icons/icon-192.png',
+              src: 'icons/icon-v2-192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'icons/icon-512.png',
+              src: 'icons/icon-v2-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'icons/icon-512-maskable.png',
+              src: 'icons/icon-v2-512-maskable.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

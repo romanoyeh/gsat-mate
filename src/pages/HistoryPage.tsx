@@ -26,9 +26,9 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
             type="button"
             onClick={() => onNavigate({ page: 'home' })}
             aria-label="返回"
-            className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
+            className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5 shrink-0" />
           </button>
           <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
             歷史模考
@@ -37,10 +37,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
         <button
           type="button"
           onClick={() => onNavigate({ page: 'create' })}
-          className="tap-target inline-flex items-center gap-1.5 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2 text-xs font-bold text-white"
+          className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2 text-xs font-bold text-white"
         >
-          <FilePlus2 className="h-4 w-4" />
-          新增
+          <FilePlus2 className="h-4 w-4 shrink-0" />
+          <span>新增</span>
         </button>
       </header>
 
@@ -52,7 +52,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
             subjectFilter === 'all'
               ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-              : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
           }`}
         >
           全部 ({exams.length})
@@ -67,7 +67,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
               className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
                 subjectFilter === s.id
                   ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                  : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+                  : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
               }`}
             >
               {s.shortName} ({cnt})
@@ -104,8 +104,8 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                         {meta.name}
                       </span>
                       <span className="text-xs text-neutral-500 dark:text-[#8E8E93] flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        {exam.examDate}
+                        <Clock className="h-3.5 w-3.5 shrink-0" />
+                        <span>{exam.examDate}</span>
                       </span>
                     </div>
                     <h2 className="mt-1.5 text-base font-extrabold text-black dark:text-white">
@@ -117,19 +117,21 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                     type="button"
                     aria-label={`刪除 ${exam.title}`}
                     onClick={() => setDeleteTarget(exam)}
-                    className="tap-target flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93] hover:text-[#FF3B30] dark:hover:text-[#FF453A]"
+                    className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93] hover:text-[#FF3B30] dark:hover:text-[#FF453A]"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4 shrink-0" />
                   </button>
                 </div>
 
                 {exam.status === 'graded' && exam.summary ? (
-                  <div className="flex items-center justify-between rounded-2xl bg-[#34C759]/12 dark:bg-[#30D158]/16 px-3.5 py-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#34C759]/12 dark:bg-[#30D158]/16 px-3.5 py-2.5 text-sm">
                     <span className="inline-flex items-center gap-1.5 font-bold text-[#248A3D] dark:text-[#30D158]">
-                      <CheckCircle2 className="h-4 w-4" />
-                      得分 {exam.summary.earnedPoints} / {exam.summary.maxPoints}
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>
+                        得分 {exam.summary.earnedPoints} / {exam.summary.maxPoints}
+                      </span>
                     </span>
-                    <span className="font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">
+                    <span className="shrink-0 font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">
                       正確率 {exam.summary.accuracy}%
                     </span>
                   </div>
@@ -154,8 +156,8 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                         onClick={() => onNavigate({ page: 'answerKey', examId: exam.id })}
                         className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] py-2.5 text-sm font-bold text-black dark:text-white"
                       >
-                        <Edit3 className="h-4 w-4" />
-                        修改解答
+                        <Edit3 className="h-4 w-4 shrink-0" />
+                        <span>修改解答</span>
                       </button>
                     </>
                   ) : (
@@ -165,8 +167,8 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                         onClick={() => onNavigate({ page: 'take', examId: exam.id })}
                         className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] py-2.5 text-sm font-bold text-white"
                       >
-                        <Play className="h-4 w-4 fill-current" />
-                        繼續作答
+                        <Play className="h-4 w-4 shrink-0 fill-current" />
+                        <span>繼續作答</span>
                       </button>
                       <button
                         type="button"

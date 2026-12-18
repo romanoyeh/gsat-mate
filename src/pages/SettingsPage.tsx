@@ -154,9 +154,9 @@ export function SettingsPage({
           type="button"
           onClick={onBack}
           aria-label="返回"
-          className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
+          className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5 shrink-0" />
         </button>
         <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">設定</h1>
       </header>
@@ -178,8 +178,8 @@ export function SettingsPage({
       {/* Appearance */}
       <section className="card-apple p-4 space-y-3">
         <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
-          <Moon className="h-4 w-4 text-[#007AFF] dark:text-[#0A84FF]" />
-          外觀
+          <Moon className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
+          <span>外觀</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {(
@@ -200,13 +200,13 @@ export function SettingsPage({
                   triggerHaptic(settings.hapticFeedback)
                   void updateSettings({ themeMode: opt.id })
                 }}
-                className={`tap-target flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-sm font-bold border-2 transition-all ${
+                className={`tap-target flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-sm font-bold border-2 transition-colors ${
                   active
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/14 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]'
-                    : 'border-transparent bg-black/5 dark:bg-white/8 text-neutral-700 dark:text-neutral-300'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
+                    : 'border-transparent bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-300'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 shrink-0" />
                 <span>{opt.label}</span>
               </button>
             )
@@ -218,8 +218,8 @@ export function SettingsPage({
       <section className="card-apple p-4 space-y-4">
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
-            <Type className="h-4 w-4 text-[#007AFF] dark:text-[#0A84FF]" />
-            字體
+            <Type className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
+            <span>字體</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {(
@@ -239,7 +239,7 @@ export function SettingsPage({
                 className={`tap-target rounded-2xl py-2.5 text-sm font-bold ${
                   settings.fontScale === opt.id
                     ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                    : 'bg-black/5 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
                 {opt.label}
@@ -268,7 +268,7 @@ export function SettingsPage({
                 className={`tap-target rounded-2xl py-2.5 text-sm font-bold ${
                   settings.defaultMathInputMode === opt.id
                     ? 'bg-black dark:bg-white text-white dark:text-black'
-                    : 'bg-black/5 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
                 {opt.label}
@@ -326,10 +326,10 @@ export function SettingsPage({
 
       {/* Backup & Data */}
       <section className="card-apple p-4 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
-            <Database className="h-4 w-4 text-[#248A3D] dark:text-[#30D158]" />
-            備份與資料
+            <Database className="h-4 w-4 shrink-0 text-[#248A3D] dark:text-[#30D158]" />
+            <span>備份與資料</span>
           </div>
           <span
             data-testid="pwa-sw-status"
@@ -347,8 +347,8 @@ export function SettingsPage({
             onClick={handleExport}
             className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-3 text-sm font-bold text-white"
           >
-            <Download className="h-4 w-4" />
-            匯出 JSON
+            <Download className="h-4 w-4 shrink-0" />
+            <span>匯出 JSON</span>
           </button>
 
           <button
@@ -357,8 +357,8 @@ export function SettingsPage({
             onClick={() => fileInputRef.current?.click()}
             className="tap-target flex items-center justify-center gap-2 rounded-full bg-black dark:bg-white px-4 py-3 text-sm font-bold text-white dark:text-black"
           >
-            <Upload className="h-4 w-4" />
-            匯入 JSON
+            <Upload className="h-4 w-4 shrink-0" />
+            <span>匯入 JSON</span>
           </button>
           <input
             ref={fileInputRef}
@@ -373,10 +373,10 @@ export function SettingsPage({
           <button
             type="button"
             onClick={handleLoadDemo}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-black/6 dark:bg-white/10 px-4 py-3 text-xs font-bold text-black dark:text-white"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-xs font-bold text-black dark:text-white"
           >
-            <Sparkles className="h-4 w-4" />
-            示範資料
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span>示範資料</span>
           </button>
 
           <button
@@ -385,8 +385,8 @@ export function SettingsPage({
             onClick={() => setClearConfirmOpen(true)}
             className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#FF3B30]/14 dark:bg-[#FF453A]/20 px-4 py-3 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
           >
-            <Trash2 className="h-4 w-4" />
-            清除資料
+            <Trash2 className="h-4 w-4 shrink-0" />
+            <span>清除資料</span>
           </button>
         </div>
       </section>

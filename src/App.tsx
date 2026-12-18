@@ -168,13 +168,15 @@ export function App() {
   const activeWrongBadge = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
 
   return (
-    <div className="min-h-dvh flex flex-col text-black dark:text-white transition-colors">
+    <div className="min-h-dvh flex flex-col bg-[#F2F2F7] text-[#111113] dark:bg-black dark:text-white">
       {pwaBanner && (
-        <div
-          role="status"
-          className="liquid-glass-pill fixed top-4 inset-x-4 z-50 mx-auto w-fit rounded-full px-5 py-2 text-center text-xs font-bold text-black dark:text-white"
-        >
-          ✓ {pwaBanner}
+        <div className="mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
+          <div
+            role="status"
+            className="rounded-xl bg-[#34C759]/15 dark:bg-[#30D158]/18 px-3.5 py-2 text-center text-xs font-bold text-[#248A3D] dark:text-[#30D158]"
+          >
+            ✓ {pwaBanner}
+          </div>
         </div>
       )}
 
@@ -208,7 +210,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -235,7 +237,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -262,7 +264,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -309,53 +311,53 @@ export function App() {
         )}
       </div>
 
-      {/* Floating iOS 26 Liquid Glass Capsule Dock */}
+      {/* Clean Full-Width Native iOS Bottom Tab Bar */}
       {showBottomNav && (
-        <div className="fixed inset-x-0 bottom-0 z-30 px-4 safe-bottom-nav pointer-events-none">
-          <nav
-            aria-label="主導覽列"
-            className="liquid-glass-dock pointer-events-auto mx-auto max-w-md rounded-full p-1.5"
-          >
-            <div className="grid grid-cols-5 gap-1">
-              {(
-                [
-                  { page: 'home', label: '首頁', icon: Home },
-                  { page: 'history', label: '歷史', icon: History },
-                  { page: 'wrongs', label: '錯題', icon: BookOpenCheck, badge: activeWrongBadge },
-                  { page: 'stats', label: '統計', icon: BarChart3 },
-                  { page: 'settings', label: '設定', icon: Settings },
-                ] as const
-              ).map((tab) => {
-                const Icon = tab.icon
-                const active = route.page === tab.page
-                return (
-                  <button
-                    key={tab.page}
-                    type="button"
-                    onClick={() => navigate({ page: tab.page })}
-                    className={`relative flex min-h-[48px] flex-col items-center justify-center rounded-full py-1 text-[11px] font-bold transition-all ${
-                      active
-                        ? 'bg-black/8 dark:bg-white/15 text-[#007AFF] dark:text-[#64D2FF]'
-                        : 'text-neutral-500 dark:text-[#8E8E93] hover:text-black dark:hover:text-white'
-                    }`}
-                  >
-                    <span className="relative">
-                      <Icon
-                        className={`h-[20px] w-[20px] ${active ? 'stroke-[2.5]' : 'stroke-[1.9]'}`}
-                      />
-                      {'badge' in tab && tab.badge > 0 && (
-                        <span className="absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-[#FF3B30] dark:bg-[#FF453A] px-1 text-center text-[10px] font-bold text-white">
-                          {tab.badge > 99 ? '99+' : tab.badge}
-                        </span>
-                      )}
-                    </span>
-                    <span className="mt-0.5 leading-none">{tab.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </nav>
-        </div>
+        <nav
+          aria-label="主導覽列"
+          className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-2 pt-2 safe-bottom-nav"
+        >
+          <div className="mx-auto max-w-xl grid grid-cols-5">
+            {(
+              [
+                { page: 'home', label: '首頁', icon: Home },
+                { page: 'history', label: '歷史', icon: History },
+                { page: 'wrongs', label: '錯題', icon: BookOpenCheck, badge: activeWrongBadge },
+                { page: 'stats', label: '統計', icon: BarChart3 },
+                { page: 'settings', label: '設定', icon: Settings },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon
+              const active = route.page === tab.page
+              return (
+                <button
+                  key={tab.page}
+                  type="button"
+                  onClick={() => navigate({ page: tab.page })}
+                  className={`flex min-h-[50px] flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold transition-colors ${
+                    active
+                      ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                      : 'text-neutral-500 dark:text-[#8E8E93]'
+                  }`}
+                >
+                  <span className="inline-flex items-center justify-center h-6 w-6">
+                    <Icon
+                      className={`h-[21px] w-[21px] shrink-0 ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
+                    />
+                  </span>
+                  <span className="inline-flex items-center justify-center gap-1 leading-none">
+                    <span>{tab.label}</span>
+                    {'badge' in tab && tab.badge > 0 && (
+                      <span className="inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#FF3B30] dark:bg-[#FF453A] px-1 text-[10px] font-bold leading-none text-white tabular-nums">
+                        {tab.badge > 99 ? '99+' : tab.badge}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </nav>
       )}
     </div>
   )

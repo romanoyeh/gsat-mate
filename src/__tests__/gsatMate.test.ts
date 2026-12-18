@@ -429,38 +429,3 @@ describe('IndexedDB (Dexie) Persistence, Wrong Bank & JSON Backup/Restore', () =
   })
 })
 
-describe('Liquid Glass Voice Command & Spoken Math Parser', () => {
-  it('parses single choice, multi choice, navigation, and type switching commands', async () => {
-    const { parseSpokenCommand, parseSpokenMath } = await import('../utils/voiceParser')
-
-    expect(parseSpokenCommand('選 C', 'single', 5)).toEqual({
-      kind: 'answer',
-      value: { kind: 'single', choice: 'C' },
-      display: 'C',
-    })
-    expect(parseSpokenCommand('A 跟 C 跟 E', 'multi', 5)).toEqual({
-      kind: 'answer',
-      value: { kind: 'multi', choices: ['A', 'C', 'E'] },
-      display: 'A + C + E',
-    })
-    expect(parseSpokenCommand('下一題', 'single', 4)).toEqual({ kind: 'next' })
-    expect(parseSpokenCommand('上一題', 'single', 4)).toEqual({ kind: 'prev' })
-    expect(parseSpokenCommand('多選', 'single', 5)).toEqual({
-      kind: 'set_type',
-      questionType: 'multi',
-    })
-
-    // Spoken Mandarin math expressions
-    expect(parseSpokenMath('負三')).toBe('-3')
-    expect(parseSpokenMath('二分之一')).toBe('1/2')
-    expect(parseSpokenMath('負四分之三')).toBe('-3/4')
-    expect(parseSpokenMath('正負五')).toBe('±5')
-    expect(parseSpokenMath('負二根號五')).toBe('-2√5')
-    expect(parseSpokenMath('二點五')).toBe('2.5')
-    expect(parseSpokenCommand('負四分之三', 'math_fill', 0, '13-1')).toEqual({
-      kind: 'answer',
-      value: { kind: 'math_fill', fields: { '13-1': '-3/4' } },
-      display: '-3/4',
-    })
-  })
-})

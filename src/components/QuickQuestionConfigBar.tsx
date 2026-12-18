@@ -47,7 +47,7 @@ export function QuickQuestionConfigBar({
 
   return (
     <div
-      className={`rounded-2xl bg-black/5 dark:bg-white/6 border border-black/5 dark:border-white/10 ${
+      className={`rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] ${
         compact ? 'p-2 space-y-2' : 'p-2.5 space-y-2'
       }`}
       aria-label="題型切換"
@@ -70,14 +70,14 @@ export function QuickQuestionConfigBar({
                 triggerHaptic(hapticEnabled)
                 onChangeConfig({ type: btn.id })
               }}
-              className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                 active
                   ? btn.id === 'multi'
-                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-xs'
+                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
                     : btn.id === 'handwritten_skip'
                       ? 'bg-neutral-700 dark:bg-[#636366] text-white'
                       : 'bg-black dark:bg-white text-white dark:text-black'
-                  : 'bg-white/80 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+                  : 'bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -103,8 +103,8 @@ export function QuickQuestionConfigBar({
                 }}
                 className={`min-h-[38px] flex-1 min-w-[56px] rounded-xl px-2 py-1.5 text-xs font-bold transition-colors ${
                   active
-                    ? 'bg-[#007AFF]/18 dark:bg-[#0A84FF]/28 text-[#007AFF] dark:text-[#64D2FF]'
-                    : 'bg-white/75 dark:bg-white/8 text-neutral-600 dark:text-neutral-300'
+                    ? 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/28 text-[#007AFF] dark:text-[#64D2FF]'
+                    : 'bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-neutral-300'
                 }`}
               >
                 {opt.label}

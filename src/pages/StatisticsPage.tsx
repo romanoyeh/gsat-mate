@@ -81,9 +81,9 @@ export function StatisticsPage({
           type="button"
           onClick={onBack}
           aria-label="返回"
-          className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
+          className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5 shrink-0" />
         </button>
         <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
           成績統計
@@ -98,7 +98,7 @@ export function StatisticsPage({
           className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
             selectedSubject === 'all'
               ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-              : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
           }`}
         >
           全部
@@ -111,7 +111,7 @@ export function StatisticsPage({
             className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
               selectedSubject === s.id
                 ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
+                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
             }`}
           >
             {s.shortName}
@@ -145,8 +145,8 @@ export function StatisticsPage({
       <section className="card-apple p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-black dark:text-white flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[#007AFF] dark:text-[#0A84FF]" />
-            正確率趨勢
+            <TrendingUp className="h-5 w-5 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
+            <span>正確率趨勢</span>
           </h2>
           <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">%</span>
         </div>

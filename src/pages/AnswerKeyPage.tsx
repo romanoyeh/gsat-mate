@@ -13,7 +13,6 @@ import {
 import { useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { LiquidGlassVoiceBar } from '../components/LiquidGlassVoiceBar'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { SUBJECTS } from '../data/subjects'
@@ -26,7 +25,6 @@ import {
   isAnswerFilled,
 } from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
-import type { VoiceAction } from '../utils/voiceParser'
 
 interface AnswerKeyPageProps {
   exam: ExamRecord
@@ -89,36 +87,6 @@ export function AnswerKeyPage({
     await updateQuestionConfigInExam(exam.id, current.id, patch)
   }
 
-  const handleVoiceAction = async (action: VoiceAction) => {
-    if (!current) return
-    if (action.kind === 'next') {
-      moveNext()
-      return
-    }
-    if (action.kind === 'prev') {
-      if (idx > 0) setRawIdx(idx - 1)
-      return
-    }
-    if (action.kind === 'clear') {
-      await handleCorrectAnswerChange(null)
-      return
-    }
-    if (action.kind === 'set_type') {
-      await handleChangeQuestionConfig({ type: action.questionType })
-      return
-    }
-    if (action.kind === 'answer') {
-      if (action.value.kind === 'math_fill' && current.correctAnswer?.kind === 'math_fill') {
-        await handleCorrectAnswerChange({
-          kind: 'math_fill',
-          fields: { ...current.correctAnswer.fields, ...action.value.fields },
-        })
-      } else {
-        await handleCorrectAnswerChange(action.value)
-      }
-    }
-  }
-
   const handleStartGradingClick = async () => {
     triggerHaptic(settings.hapticFeedback)
     if (missingCount > 0) {
@@ -143,7 +111,7 @@ export function AnswerKeyPage({
         <button
           type="button"
           onClick={onBackToTake}
-          className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+          className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
         >
           返回答案卡
         </button>
@@ -151,18 +119,16 @@ export function AnswerKeyPage({
     )
   }
 
-  const firstMathFieldId = current.subFields?.[0]?.id ?? 'main'
-
   return (
     <div className="mx-auto w-full max-w-xl min-h-dvh flex flex-col">
-      {/* Sticky Frosted Header */}
+      {/* Clean Sticky Header */}
       <header className="ios-glass-header sticky top-0 z-20 px-4 pb-2.5 pt-3 safe-pt space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onBackToTake}
             aria-label="返回"
-            className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
+            className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -180,17 +146,17 @@ export function AnswerKeyPage({
             type="button"
             onClick={() => setLiveCompare((v) => !v)}
             aria-label="即時比對"
-            className={`tap-target flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold border ${
+            className={`tap-target shrink-0 flex h-11 w-11 items-center justify-center rounded-full border ${
               liveCompare
                 ? 'border-[#0A84FF]/35 bg-[#007AFF]/14 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]'
-                : 'border-black/10 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-500 dark:text-[#8E8E93]'
+                : 'border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-neutral-500 dark:text-[#8E8E93]'
             }`}
           >
-            {liveCompare ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            {liveCompare ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center justify-between gap-3 text-xs">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/8 dark:bg-white/10">
             <div
               className="h-full rounded-full bg-[#34C759] dark:bg-[#30D158] transition-all duration-200"
@@ -202,7 +168,7 @@ export function AnswerKeyPage({
           <button
             type="button"
             onClick={() => setShowGrid((v) => !v)}
-            className="shrink-0 font-bold text-[#007AFF] dark:text-[#64D2FF] pl-2"
+            className="shrink-0 font-bold text-[#007AFF] dark:text-[#0A84FF]"
           >
             {showGrid ? '收合' : '跳題'}
           </button>
@@ -224,18 +190,16 @@ export function AnswerKeyPage({
                       setRawIdx(i)
                       setShowGrid(false)
                     }}
-                    className={`tap-target flex flex-col items-center justify-center rounded-xl border-2 py-2 text-xs font-bold ${
+                    className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2 px-1 text-xs font-bold ${
                       hasKey
                         ? 'border-[#34C759] dark:border-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/18 text-[#248A3D] dark:text-[#30D158]'
-                        : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-600 dark:text-neutral-300'
+                        : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-neutral-300'
                     } ${isCur ? 'ring-2 ring-black dark:ring-white' : ''}`}
                   >
-                    <span className="text-sm font-extrabold">
-                      {q.number}
+                    <span className="inline-flex items-center gap-0.5 text-sm font-extrabold">
+                      <span>{q.number}</span>
                       {q.type === 'multi' && (
-                        <span className="ml-0.5 text-[10px] text-[#007AFF] dark:text-[#64D2FF]">
-                          多
-                        </span>
+                        <span className="text-[10px] text-[#007AFF] dark:text-[#64D2FF]">多</span>
                       )}
                     </span>
                     <span className="truncate max-w-full px-1 text-[10px] opacity-85">
@@ -254,7 +218,7 @@ export function AnswerKeyPage({
               <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">
                 {current.number}
               </h2>
-              <span className="rounded-full bg-[#34C759]/15 dark:bg-[#30D158]/20 px-2.5 py-0.5 text-xs font-bold text-[#248A3D] dark:text-[#30D158]">
+              <span className="rounded-lg bg-[#34C759]/15 dark:bg-[#30D158]/20 px-2.5 py-0.5 text-xs font-bold text-[#248A3D] dark:text-[#30D158]">
                 解答
               </span>
             </div>
@@ -263,10 +227,10 @@ export function AnswerKeyPage({
               <button
                 type="button"
                 onClick={() => setShowTypeBar((v) => !v)}
-                className="tap-target inline-flex items-center gap-1 rounded-full bg-black/6 dark:bg-white/10 px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
+                className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                題型
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                <span>題型</span>
               </button>
             )}
           </div>
@@ -282,8 +246,8 @@ export function AnswerKeyPage({
           )}
 
           {liveCompare && (
-            <div className="rounded-2xl bg-black/5 dark:bg-white/6 px-4 py-2.5 flex items-center justify-between gap-2 text-sm">
-              <div>
+            <div className="rounded-2xl bg-black/5 dark:bg-[#2C2C2E] px-4 py-2.5 flex items-center justify-between gap-2 text-sm">
+              <div className="min-w-0 truncate">
                 <span className="text-neutral-500 dark:text-[#8E8E93]">作答：</span>
                 <strong className="text-black dark:text-white">
                   {formatAnswerDisplay(current.userAnswer, current)}
@@ -291,7 +255,7 @@ export function AnswerKeyPage({
               </div>
               {liveResult && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                  className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     liveResult.verdict === 'correct'
                       ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
                       : liveResult.verdict === 'partial'
@@ -301,17 +265,21 @@ export function AnswerKeyPage({
                           : 'bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
                   }`}
                 >
-                  {liveResult.verdict === 'correct' && <CheckCircle2 className="h-3.5 w-3.5" />}
-                  {liveResult.verdict === 'wrong' && <XCircle className="h-3.5 w-3.5" />}
-                  {liveResult.verdict === 'correct'
-                    ? '正確'
-                    : liveResult.verdict === 'partial'
-                      ? '部分'
-                      : liveResult.verdict === 'needs_manual'
-                        ? '待確認'
-                        : liveResult.verdict === 'unanswered'
-                          ? '未答'
-                          : '錯誤'}
+                  {liveResult.verdict === 'correct' && (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  {liveResult.verdict === 'wrong' && <XCircle className="h-3.5 w-3.5 shrink-0" />}
+                  <span>
+                    {liveResult.verdict === 'correct'
+                      ? '正確'
+                      : liveResult.verdict === 'partial'
+                        ? '部分'
+                        : liveResult.verdict === 'needs_manual'
+                          ? '待確認'
+                          : liveResult.verdict === 'unanswered'
+                            ? '未答'
+                            : '錯誤'}
+                  </span>
                 </span>
               )}
             </div>
@@ -344,23 +312,12 @@ export function AnswerKeyPage({
                   triggerHaptic(settings.hapticFeedback)
                   moveNext()
                 }}
-                className="tap-target w-full rounded-full bg-black dark:bg-white px-5 py-3.5 text-base font-bold text-white dark:text-black flex items-center justify-center gap-2"
+                className="tap-target w-full rounded-2xl bg-black dark:bg-white px-5 py-3.5 text-base font-bold text-white dark:text-black flex items-center justify-center gap-2"
               >
-                <Check className="h-5 w-5" />
-                下一題
+                <Check className="h-5 w-5 shrink-0" />
+                <span>下一題</span>
               </button>
             )}
-        </div>
-
-        {/* Liquid Glass Voice Pill for hands-free answer key dictation */}
-        <div className="flex justify-center">
-          <LiquidGlassVoiceBar
-            questionType={current.type}
-            optionCount={current.optionCount}
-            activeMathFieldId={firstMathFieldId}
-            hapticEnabled={settings.hapticFeedback}
-            onVoiceAction={(action) => void handleVoiceAction(action)}
-          />
         </div>
       </main>
 
@@ -374,10 +331,10 @@ export function AnswerKeyPage({
                 triggerHaptic(settings.hapticFeedback)
                 setRawIdx(idx - 1)
               }}
-              className="tap-target flex items-center justify-center gap-1 rounded-full bg-black/8 dark:bg-white/12 py-3 text-sm font-bold text-black dark:text-white disabled:opacity-30"
+              className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-black/8 dark:bg-[#2C2C2E] py-3 text-sm font-bold text-black dark:text-white disabled:opacity-30"
             >
-              <ChevronLeft className="h-4 w-4" />
-              上一題
+              <ChevronLeft className="h-4 w-4 shrink-0" />
+              <span>上一題</span>
             </button>
             <button
               type="button"
@@ -386,10 +343,10 @@ export function AnswerKeyPage({
                 triggerHaptic(settings.hapticFeedback)
                 moveNext()
               }}
-              className="tap-target flex items-center justify-center gap-1 rounded-full bg-black/8 dark:bg-white/12 py-3 text-sm font-bold text-black dark:text-white disabled:opacity-30"
+              className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-black/8 dark:bg-[#2C2C2E] py-3 text-sm font-bold text-black dark:text-white disabled:opacity-30"
             >
-              下一題
-              <ChevronRight className="h-4 w-4" />
+              <span>下一題</span>
+              <ChevronRight className="h-4 w-4 shrink-0" />
             </button>
           </div>
 
@@ -398,14 +355,16 @@ export function AnswerKeyPage({
             id="start-grading-btn"
             disabled={grading}
             onClick={handleStartGradingClick}
-            className="tap-target w-full rounded-full bg-[#34C759] dark:bg-[#30D158] px-6 py-4 text-lg font-extrabold text-white dark:text-black flex items-center justify-center gap-2"
+            className="tap-target w-full rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-6 py-4 text-lg font-extrabold text-white dark:text-black flex items-center justify-center gap-2"
           >
-            <Sparkles className="h-5 w-5" />
-            {grading
-              ? '批改中…'
-              : missingCount === 0
-                ? '開始批改'
-                : `開始批改（剩 ${missingCount} 題）`}
+            <Sparkles className="h-5 w-5 shrink-0" />
+            <span>
+              {grading
+                ? '批改中…'
+                : missingCount === 0
+                  ? '開始批改'
+                  : `開始批改（剩 ${missingCount} 題）`}
+            </span>
           </button>
         </div>
       </footer>
