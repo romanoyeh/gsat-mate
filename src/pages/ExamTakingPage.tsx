@@ -56,23 +56,76 @@ export function ExamTakingPage({
   const [justSavedText, setJustSavedText] = useState<string>('')
   const saveTimerRef = useRef<number | null>(null)
   const examRef = useRef(exam)
+  const elapsedSecRef = useRef(elapsedSec)
+  const currentIndexRef = useRef(currentIndex)
+  const runStartMsRef = useRef<number | null>(null)
+  const baseElapsedSecRef = useRef<number>(exam.elapsedSec || 0)
+
   useEffect(() => {
     examRef.current = exam
   }, [exam])
 
   useEffect(() => {
-    if (!exam.timerEnabled || timerPaused) return
-    const interval = window.setInterval(() => {
-      setElapsedSec((prev) => {
-        const next = prev + 1
-        if (next % 5 === 0) {
-          void saveExam({ ...examRef.current, elapsedSec: next, currentQuestionIndex: currentIndex })
-        }
-        return next
-      })
-    }, 1000)
-    return () => window.clearInterval(interval)
-  }, [exam.timerEnabled, timerPaused, currentIndex])
+    elapsedSecRef.current = elapsedSec
+  }, [elapsedSec])
+
+  useEffect(() => {
+    currentIndexRef.current = currentIndex
+  }, [currentIndex])
+
+  useEffect(() => {
+    if (!exam.timerEnabled || timerPaused) {
+      runStartMsRef.current = null
+      return
+    }
+
+    baseElapsedSecRef.current = elapsedSecRef.current
+    runStartMsRef.current = Date.now()
+    let lastSavedSec = elapsedSecRef.current
+
+    const syncElapsed = (forceSave = false) => {
+      if (runStartMsRef.current === null) return
+      const delta = Math.max(0, Math.floor((Date.now() - runStartMsRef.current) / 1000))
+      const next = baseElapsedSecRef.current + delta
+      setElapsedSec(next)
+      elapsedSecRef.current = next
+      if (forceSave || next - lastSavedSec >= 5) {
+        lastSavedSec = next
+        void saveExam({
+          ...examRef.current,
+          elapsedSec: next,
+          currentQuestionIndex: currentIndexRef.current,
+        })
+      }
+    }
+
+    const interval = window.setInterval(() => syncElapsed(false), 1000)
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'hidden') {
+        syncElapsed(true)
+      } else {
+        syncElapsed(false)
+      }
+    }
+
+    const handlePageHide = () => {
+      syncElapsed(true)
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus)
+    window.addEventListener('focus', handleVisibilityOrFocus)
+    window.addEventListener('pageshow', handleVisibilityOrFocus)
+    window.addEventListener('pagehide', handlePageHide)
+
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
+      window.removeEventListener('focus', handleVisibilityOrFocus)
+      window.removeEventListener('pageshow', handleVisibilityOrFocus)
+      window.removeEventListener('pagehide', handlePageHide)
+    }
+  }, [exam.timerEnabled, timerPaused])
 
   const goToIndex = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(exam.questions.length - 1, nextIdx))
