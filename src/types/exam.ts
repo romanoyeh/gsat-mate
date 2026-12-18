@@ -76,6 +76,8 @@ export interface ExamSummary {
   maxPoints: number
 }
 
+export type OptionStyle = 'alpha' | 'numeric'
+
 export interface ExamRecord {
   id: string
   subject: SubjectId
@@ -86,6 +88,7 @@ export interface ExamRecord {
   timerEnabled: boolean
   timerDurationSec: number
   elapsedSec: number
+  timerRunningSince?: number | null
   currentQuestionIndex: number
   multiChoiceScoringMode: MultiChoiceScoringMode
   mathEquivalentMode: boolean

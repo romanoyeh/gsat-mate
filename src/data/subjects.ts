@@ -1,6 +1,7 @@
 import type {
   ExamTemplate,
   MathSubField,
+  OptionStyle,
   QuestionConfig,
   QuestionType,
   SubjectId,
@@ -8,10 +9,16 @@ import type {
 } from '../types/exam'
 
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'] as const
+export const OPTION_NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'] as const
 
-export function getOptionLabels(count: number): string[] {
-  const clamped = Math.max(2, Math.min(OPTION_LETTERS.length, count))
-  return OPTION_LETTERS.slice(0, clamped) as unknown as string[]
+export function getOptionStyleForSubject(subject: SubjectId): OptionStyle {
+  return subject === 'mathA' || subject === 'mathB' ? 'numeric' : 'alpha'
+}
+
+export function getOptionLabels(count: number, style: OptionStyle = 'alpha'): string[] {
+  const source = style === 'numeric' ? OPTION_NUMBERS : OPTION_LETTERS
+  const clamped = Math.max(2, Math.min(source.length, count))
+  return source.slice(0, clamped) as unknown as string[]
 }
 
 export const SUBJECTS: Record<SubjectId, SubjectMeta> = {
@@ -31,7 +38,7 @@ export const SUBJECTS: Record<SubjectId, SubjectMeta> = {
     id: 'english',
     name: '英文',
     shortName: '英文',
-    subtitle: '詞彙 / 綜合 / 文意選填 A–J / 篇章結構 / 閱讀',
+    subtitle: '詞彙 / 綜合 / 文意選填 A–J / 篇章 A–E / 閱讀',
     defaultDurationMin: 100,
     accentColor: '#38BDF8',
     softBg: '#F0F9FF',
@@ -43,7 +50,7 @@ export const SUBJECTS: Record<SubjectId, SubjectMeta> = {
     id: 'mathA',
     name: '數學 A',
     shortName: '數 A',
-    subtitle: '單選 / 多選 / 數字選填（含多欄位、分數、根號）',
+    subtitle: '單選 1–5 / 多選 1–5 / 數字選填（分數、根號）',
     defaultDurationMin: 100,
     accentColor: '#0A84FF',
     softBg: '#EFF6FF',
@@ -55,7 +62,7 @@ export const SUBJECTS: Record<SubjectId, SubjectMeta> = {
     id: 'mathB',
     name: '數學 B',
     shortName: '數 B',
-    subtitle: '單選 / 多選 / 數字選填（含多欄位、分數、根號）',
+    subtitle: '單選 1–5 / 多選 1–5 / 數字選填（分數、根號）',
     defaultDurationMin: 100,
     accentColor: '#5E5CE6',
     softBg: '#EEF2FF',

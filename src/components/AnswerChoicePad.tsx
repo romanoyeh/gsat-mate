@@ -1,11 +1,12 @@
 import { Check, Eraser } from 'lucide-react'
 import { getOptionLabels } from '../data/subjects'
-import type { AnswerValue } from '../types/exam'
+import type { AnswerValue, OptionStyle } from '../types/exam'
 import { triggerHaptic } from '../utils/haptics'
 
 interface AnswerChoicePadProps {
   mode: 'single' | 'multi'
   optionCount: number
+  optionStyle?: OptionStyle
   value: AnswerValue | null
   onChange: (next: AnswerValue | null) => void
   hapticEnabled?: boolean
@@ -13,15 +14,20 @@ interface AnswerChoicePadProps {
   showClear?: boolean
 }
 
+function compareOptionLabels(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { numeric: true })
+}
+
 export function AnswerChoicePad({
   mode,
   optionCount,
+  optionStyle = 'alpha',
   value,
   onChange,
   hapticEnabled = true,
   showClear = true,
 }: AnswerChoicePadProps) {
-  const options = getOptionLabels(optionCount)
+  const options = getOptionLabels(optionCount, optionStyle)
   const selectedSet = new Set<string>(
     mode === 'single'
       ? value?.kind === 'single' && value.choice
@@ -32,24 +38,24 @@ export function AnswerChoicePad({
         : [],
   )
 
-  const handleToggle = (letter: string) => {
+  const handleToggle = (label: string) => {
     triggerHaptic(hapticEnabled)
     if (mode === 'single') {
-      if (selectedSet.has(letter)) {
+      if (selectedSet.has(label)) {
         onChange(null)
       } else {
-        onChange({ kind: 'single', choice: letter })
+        onChange({ kind: 'single', choice: label })
       }
       return
     }
 
     const next = new Set(selectedSet)
-    if (next.has(letter)) {
-      next.delete(letter)
+    if (next.has(label)) {
+      next.delete(label)
     } else {
-      next.add(letter)
+      next.add(label)
     }
-    const sorted = [...next].sort()
+    const sorted = [...next].sort(compareOptionLabels)
     onChange(sorted.length > 0 ? { kind: 'multi', choices: sorted } : null)
   }
 
@@ -61,7 +67,7 @@ export function AnswerChoicePad({
         : 'grid-cols-3 sm:grid-cols-4 gap-2.5'
 
   const buttonHeight = optionCount <= 6 ? 'min-h-[64px] text-2xl' : 'min-h-[54px] text-xl'
-  const selectedList = [...selectedSet].sort()
+  const selectedList = [...selectedSet].sort(compareOptionLabels)
 
   return (
     <div className="space-y-3.5">

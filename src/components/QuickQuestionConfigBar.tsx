@@ -37,11 +37,17 @@ export function QuickQuestionConfigBar({
         { count: 10, label: 'A–J' },
         { count: 12, label: 'A–L' },
       ]
-    : [
-        { count: 4, label: 'A–D' },
-        { count: 5, label: 'A–E' },
-        { count: 6, label: 'A–F' },
-      ]
+    : isMath
+      ? [
+          { count: 4, label: '1–4' },
+          { count: 5, label: '1–5' },
+          { count: 6, label: '1–6' },
+        ]
+      : [
+          { count: 4, label: 'A–D' },
+          { count: 5, label: 'A–E' },
+          { count: 6, label: 'A–F' },
+        ]
 
   const showOptionsRow = question.type === 'single' || question.type === 'multi'
 

@@ -15,7 +15,7 @@ import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
-import { SUBJECTS } from '../data/subjects'
+import { getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import { updateQuestionConfigInExam, updateQuestionCorrectAnswer } from '../db/database'
 import type { AnswerValue, AppSettings, ExamRecord, QuestionConfig } from '../types/exam'
 import {
@@ -297,6 +297,7 @@ export function AnswerKeyPage({
             <AnswerChoicePad
               mode={current.type === 'multi' ? 'multi' : 'single'}
               optionCount={current.optionCount}
+              optionStyle={getOptionStyleForSubject(exam.subject)}
               value={current.correctAnswer}
               onChange={handleCorrectAnswerChange}
               hapticEnabled={settings.hapticFeedback}

@@ -1,10 +1,16 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { createQuestion, createUid } from '../data/subjects'
+import {
+  createQuestion,
+  createUid,
+  getOptionLabels,
+  getOptionStyleForSubject,
+} from '../data/subjects'
 import type {
   AnswerValue,
   AppSettings,
   BackupPayload,
   ExamRecord,
+  OptionStyle,
   QuestionConfig,
   WrongQuestionRecord,
 } from '../types/exam'
@@ -177,22 +183,19 @@ function convertAnswerForType(
   answer: AnswerValue | null,
   nextType: QuestionConfig['type'],
   optionCount: number,
+  optionStyle: OptionStyle = 'alpha',
 ): AnswerValue | null {
   if (!answer) return null
   if (nextType === 'handwritten_skip') return null
 
-  const validLetters = new Set(
-    Array.from({ length: Math.max(2, Math.min(12, optionCount)) }, (_, i) =>
-      String.fromCharCode(65 + i),
-    ),
-  )
+  const validOptions = new Set(getOptionLabels(optionCount, optionStyle))
 
   if (nextType === 'single') {
     if (answer.kind === 'single') {
-      return validLetters.has(answer.choice) ? answer : null
+      return validOptions.has(answer.choice) ? answer : null
     }
     if (answer.kind === 'multi') {
-      const firstValid = answer.choices.find((c) => validLetters.has(c))
+      const firstValid = answer.choices.find((c) => validOptions.has(c))
       return firstValid ? { kind: 'single', choice: firstValid } : null
     }
     return null
@@ -200,11 +203,11 @@ function convertAnswerForType(
 
   if (nextType === 'multi') {
     if (answer.kind === 'multi') {
-      const kept = answer.choices.filter((c) => validLetters.has(c))
+      const kept = answer.choices.filter((c) => validOptions.has(c))
       return kept.length > 0 ? { kind: 'multi', choices: kept } : null
     }
     if (answer.kind === 'single') {
-      return validLetters.has(answer.choice) ? { kind: 'multi', choices: [answer.choice] } : null
+      return validOptions.has(answer.choice) ? { kind: 'multi', choices: [answer.choice] } : null
     }
     return null
   }
@@ -216,6 +219,39 @@ function convertAnswerForType(
   return null
 }
 
+export function computeExamElapsedSec(
+  exam: Pick<ExamRecord, 'elapsedSec' | 'timerEnabled' | 'timerRunningSince'>,
+  nowMs = Date.now(),
+): number {
+  const base = Math.max(0, Math.floor(exam.elapsedSec || 0))
+  if (!exam.timerEnabled || !exam.timerRunningSince) return base
+  const delta = Math.max(0, Math.floor((nowMs - exam.timerRunningSince) / 1000))
+  return base + delta
+}
+
+export async function updateExamTimerState(
+  examId: string,
+  patch: {
+    elapsedSec?: number
+    timerRunningSince?: number | null
+    currentQuestionIndex?: number
+  },
+): Promise<void> {
+  const existing = await db.exams.get(examId)
+  if (!existing) return
+  await db.exams.put({
+    ...existing,
+    ...(patch.elapsedSec !== undefined ? { elapsedSec: patch.elapsedSec } : {}),
+    ...(patch.timerRunningSince !== undefined
+      ? { timerRunningSince: patch.timerRunningSince }
+      : {}),
+    ...(patch.currentQuestionIndex !== undefined
+      ? { currentQuestionIndex: patch.currentQuestionIndex }
+      : {}),
+    updatedAt: Date.now(),
+  })
+}
+
 export async function updateQuestionConfigInExam(
   examId: string,
   questionId: string,
@@ -224,12 +260,10 @@ export async function updateQuestionConfigInExam(
   const exam = await db.exams.get(examId)
   if (!exam) return undefined
 
-  const defaultPoints =
-    exam.subject === 'mathA' || exam.subject === 'mathB'
-      ? 5
-      : exam.subject === 'english'
-        ? 1
-        : 2
+  const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
+  const optionStyle = getOptionStyleForSubject(exam.subject)
+  const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
+  const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
 
   const questions = exam.questions.map((q) => {
     if (q.id !== questionId) return q
@@ -239,10 +273,20 @@ export async function updateQuestionConfigInExam(
     const nextOptionCount =
       isHandwritten || isMathFill
         ? 0
-        : (patch.optionCount ?? (q.optionCount >= 2 ? q.optionCount : exam.subject === 'science' ? 5 : 4))
+        : (patch.optionCount ?? (q.optionCount >= 2 ? q.optionCount : defaultOptionCount))
 
-    const nextUserAnswer = convertAnswerForType(q.userAnswer, nextType, nextOptionCount)
-    const nextCorrectAnswer = convertAnswerForType(q.correctAnswer, nextType, nextOptionCount)
+    const nextUserAnswer = convertAnswerForType(
+      q.userAnswer,
+      nextType,
+      nextOptionCount,
+      optionStyle,
+    )
+    const nextCorrectAnswer = convertAnswerForType(
+      q.correctAnswer,
+      nextType,
+      nextOptionCount,
+      optionStyle,
+    )
     const filled = isAnswerFilled(nextUserAnswer)
 
     return {
@@ -297,17 +341,14 @@ export async function appendQuestionToExam(examId: string): Promise<ExamRecord |
     .filter((n) => !Number.isNaN(n))
   const nextNumber = numericNumbers.length > 0 ? Math.max(...numericNumbers) + 1 : 1
   const last = exam.questions[exam.questions.length - 1]
-  const defaultPoints =
-    exam.subject === 'mathA' || exam.subject === 'mathB'
-      ? 5
-      : exam.subject === 'english'
-        ? 1
-        : 2
+  const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
+  const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
+  const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
 
   const newQ = createQuestion({
     number: String(nextNumber),
     type: last && last.type !== 'handwritten_skip' ? last.type : 'single',
-    optionCount: last && last.optionCount >= 2 ? last.optionCount : exam.subject === 'science' ? 5 : 4,
+    optionCount: last && last.optionCount >= 2 ? last.optionCount : defaultOptionCount,
     points: last && last.points > 0 ? last.points : defaultPoints,
     section: last?.section || '新增題目',
   })
@@ -325,7 +366,12 @@ export async function gradeAndPersistExam(examId: string): Promise<ExamRecord | 
   const exam = await db.exams.get(examId)
   if (!exam) return undefined
 
-  const graded = gradeExam(exam)
+  const settledElapsed = computeExamElapsedSec(exam)
+  const graded = gradeExam({
+    ...exam,
+    elapsedSec: settledElapsed,
+    timerRunningSince: null,
+  })
   await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
     await db.exams.put(graded)
     const existingList = await db.wrongQuestions.where('examId').equals(examId).toArray()
@@ -569,10 +615,10 @@ export async function seedSampleVerificationData(): Promise<number> {
     }),
     createQuestion({ number: '19', type: 'handwritten_skip', section: '非選擇題（紙本計算）' }),
   ]
-  mathAQuestions[0].userAnswer = { kind: 'single', choice: 'B' }
-  mathAQuestions[0].correctAnswer = { kind: 'single', choice: 'B' }
-  mathAQuestions[1].userAnswer = { kind: 'multi', choices: ['A', 'C', 'E'] }
-  mathAQuestions[1].correctAnswer = { kind: 'multi', choices: ['A', 'C', 'D'] }
+  mathAQuestions[0].userAnswer = { kind: 'single', choice: '2' }
+  mathAQuestions[0].correctAnswer = { kind: 'single', choice: '2' }
+  mathAQuestions[1].userAnswer = { kind: 'multi', choices: ['1', '3', '5'] }
+  mathAQuestions[1].correctAnswer = { kind: 'multi', choices: ['1', '3', '4'] }
   mathAQuestions[2].userAnswer = {
     kind: 'math_fill',
     fields: { '13-1': '-3', '13-2': '2/4', '13-3': '±5' },

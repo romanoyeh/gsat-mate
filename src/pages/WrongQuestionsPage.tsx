@@ -10,7 +10,7 @@ import {
 import { useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
-import { SUBJECTS } from '../data/subjects'
+import { getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import { updateWrongQuestion } from '../db/database'
 import type { AnswerValue, AppSettings, QuestionConfig, WrongQuestionRecord } from '../types/exam'
 import { formatAnswerDisplay, gradeQuestion, isAnswerFilled } from '../utils/gradingEngine'
@@ -309,6 +309,7 @@ export function WrongQuestionsPage({
               <AnswerChoicePad
                 mode={practiceItem.questionType === 'multi' ? 'multi' : 'single'}
                 optionCount={practiceItem.optionCount}
+                optionStyle={getOptionStyleForSubject(practiceItem.subject)}
                 value={practiceAnswer}
                 onChange={(val) => {
                   setPracticeAnswer(val)

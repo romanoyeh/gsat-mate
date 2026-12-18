@@ -429,3 +429,86 @@ describe('IndexedDB (Dexie) Persistence, Wrong Bank & JSON Backup/Restore', () =
   })
 })
 
+describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => {
+  it('uses numeric 1–5 options for Math A/B and alphabetic A–L for Chinese/English/Science', async () => {
+    const { getOptionLabels, getOptionStyleForSubject } = await import('../data/subjects')
+
+    expect(getOptionStyleForSubject('mathA')).toBe('numeric')
+    expect(getOptionStyleForSubject('mathB')).toBe('numeric')
+    expect(getOptionStyleForSubject('chinese')).toBe('alpha')
+    expect(getOptionStyleForSubject('english')).toBe('alpha')
+    expect(getOptionStyleForSubject('science')).toBe('alpha')
+
+    expect(getOptionLabels(5, getOptionStyleForSubject('mathA'))).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+    ])
+    expect(getOptionLabels(4, getOptionStyleForSubject('chinese'))).toEqual(['A', 'B', 'C', 'D'])
+    expect(getOptionLabels(10, getOptionStyleForSubject('english'))).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'H',
+      'I',
+      'J',
+    ])
+    expect(getOptionLabels(6, getOptionStyleForSubject('science'))).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+    ])
+  })
+
+  it('preserves numeric 1–5 answers when toggling single/multi on Math A and computes screen-off timer elapsed seconds', async () => {
+    const { computeExamElapsedSec, saveExam, updateExamTimerState } = await import('../db/database')
+
+    const exam: ExamRecord = {
+      id: createUid('test_math_num'),
+      subject: 'mathA',
+      title: '115 數 A 數字選項與背景計時測試',
+      examDate: '2026-12-18',
+      status: 'in_progress',
+      timerEnabled: true,
+      timerDurationSec: 6000,
+      elapsedSec: 120,
+      timerRunningSince: 1_000_000,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'ceec_partial',
+      mathEquivalentMode: true,
+      questions: [
+        createQuestion({ number: '1', type: 'single', optionCount: 5, points: 5 }),
+      ],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    await saveExam(exam)
+    // Simulate 300 seconds (5 minutes) passing while screen is off or tab reloaded
+    expect(computeExamElapsedSec(exam, 1_300_000)).toBe(420)
+
+    // Verify numeric choice '3' survives single -> multi toggle
+    const q1 = exam.questions[0]
+    await updateQuestionUserAnswer(exam.id, q1.id, { kind: 'single', choice: '3' }, 0)
+    const toggled = await updateQuestionConfigInExam(exam.id, q1.id, { type: 'multi' })
+    expect(toggled?.questions[0].userAnswer).toEqual({ kind: 'multi', choices: ['3'] })
+
+    // Verify atomic timer state update doesn't clobber answers
+    await updateExamTimerState(exam.id, { elapsedSec: 420, timerRunningSince: null })
+    const reloaded = await db.exams.get(exam.id)
+    expect(reloaded?.elapsedSec).toBe(420)
+    expect(reloaded?.timerRunningSince).toBeNull()
+    expect(reloaded?.questions[0].userAnswer).toEqual({ kind: 'multi', choices: ['3'] })
+  })
+})
+
+

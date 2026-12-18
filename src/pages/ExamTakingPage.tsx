@@ -10,6 +10,7 @@ import {
   PenLine,
   Play,
   Plus,
+  RotateCcw,
   SlidersHorizontal,
   SquareCheckBig,
 } from 'lucide-react'
@@ -17,11 +18,12 @@ import { useEffect, useRef, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
-import { SUBJECTS } from '../data/subjects'
+import { getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import {
   appendQuestionToExam,
-  saveExam,
+  computeExamElapsedSec,
   toggleQuestionFlag,
+  updateExamTimerState,
   updateQuestionConfigInExam,
   updateQuestionUserAnswer,
 } from '../db/database'
@@ -52,18 +54,16 @@ export function ExamTakingPage({
   )
   const [showTypeBar, setShowTypeBar] = useState<boolean>(exam.subject === 'science')
   const [timerPaused, setTimerPaused] = useState<boolean>(false)
-  const [elapsedSec, setElapsedSec] = useState<number>(exam.elapsedSec || 0)
+  const [elapsedSec, setElapsedSec] = useState<number>(() => computeExamElapsedSec(exam))
   const [justSavedText, setJustSavedText] = useState<string>('')
   const saveTimerRef = useRef<number | null>(null)
-  const examRef = useRef(exam)
   const elapsedSecRef = useRef(elapsedSec)
   const currentIndexRef = useRef(currentIndex)
-  const runStartMsRef = useRef<number | null>(null)
+  const runStartMsRef = useRef<number | null>(exam.timerRunningSince ?? null)
   const baseElapsedSecRef = useRef<number>(exam.elapsedSec || 0)
-
-  useEffect(() => {
-    examRef.current = exam
-  }, [exam])
+  const overtimeAlertedRef = useRef<boolean>(
+    exam.timerEnabled && computeExamElapsedSec(exam) >= exam.timerDurationSec,
+  )
 
   useEffect(() => {
     elapsedSecRef.current = elapsedSec
@@ -79,58 +79,103 @@ export function ExamTakingPage({
       return
     }
 
-    baseElapsedSecRef.current = elapsedSecRef.current
-    runStartMsRef.current = Date.now()
-    let lastSavedSec = elapsedSecRef.current
+    // Reuse persisted timerRunningSince if app was killed/reloaded while screen was off
+    const persistedStart = runStartMsRef.current
+    const startMs = persistedStart ?? Date.now()
+    const baseSec = persistedStart ? baseElapsedSecRef.current : elapsedSecRef.current
+    baseElapsedSecRef.current = baseSec
+    runStartMsRef.current = startMs
 
-    const syncElapsed = (forceSave = false) => {
+    void updateExamTimerState(exam.id, {
+      elapsedSec: baseSec,
+      timerRunningSince: startMs,
+    })
+
+    const syncElapsed = () => {
       if (runStartMsRef.current === null) return
       const delta = Math.max(0, Math.floor((Date.now() - runStartMsRef.current) / 1000))
       const next = baseElapsedSecRef.current + delta
       setElapsedSec(next)
       elapsedSecRef.current = next
-      if (forceSave || next - lastSavedSec >= 5) {
-        lastSavedSec = next
-        void saveExam({
-          ...examRef.current,
-          elapsedSec: next,
-          currentQuestionIndex: currentIndexRef.current,
-        })
+      if (!overtimeAlertedRef.current && next >= exam.timerDurationSec) {
+        overtimeAlertedRef.current = true
+        triggerHaptic(settings.hapticFeedback, 120)
       }
     }
 
-    const interval = window.setInterval(() => syncElapsed(false), 1000)
+    syncElapsed()
+    const interval = window.setInterval(syncElapsed, 1000)
 
-    const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === 'hidden') {
-        syncElapsed(true)
-      } else {
-        syncElapsed(false)
+    const handleResumeVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncElapsed()
       }
     }
 
-    const handlePageHide = () => {
-      syncElapsed(true)
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityOrFocus)
-    window.addEventListener('focus', handleVisibilityOrFocus)
-    window.addEventListener('pageshow', handleVisibilityOrFocus)
-    window.addEventListener('pagehide', handlePageHide)
+    document.addEventListener('visibilitychange', handleResumeVisibility)
+    window.addEventListener('focus', syncElapsed)
+    window.addEventListener('pageshow', syncElapsed)
 
     return () => {
       window.clearInterval(interval)
-      document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
-      window.removeEventListener('focus', handleVisibilityOrFocus)
-      window.removeEventListener('pageshow', handleVisibilityOrFocus)
-      window.removeEventListener('pagehide', handlePageHide)
+      document.removeEventListener('visibilitychange', handleResumeVisibility)
+      window.removeEventListener('focus', syncElapsed)
+      window.removeEventListener('pageshow', syncElapsed)
     }
-  }, [exam.timerEnabled, timerPaused])
+  }, [exam.id, exam.timerEnabled, exam.timerDurationSec, timerPaused, settings.hapticFeedback])
+
+  const getCurrentExactElapsedSec = (): number => {
+    if (!exam.timerEnabled || timerPaused || runStartMsRef.current === null) {
+      return elapsedSecRef.current
+    }
+    const delta = Math.max(0, Math.floor((Date.now() - runStartMsRef.current) / 1000))
+    return baseElapsedSecRef.current + delta
+  }
+
+  const handleTogglePause = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    if (!timerPaused) {
+      const exact = getCurrentExactElapsedSec()
+      setElapsedSec(exact)
+      elapsedSecRef.current = exact
+      baseElapsedSecRef.current = exact
+      runStartMsRef.current = null
+      setTimerPaused(true)
+      await updateExamTimerState(exam.id, {
+        elapsedSec: exact,
+        timerRunningSince: null,
+      })
+    } else {
+      const now = Date.now()
+      baseElapsedSecRef.current = elapsedSecRef.current
+      runStartMsRef.current = now
+      setTimerPaused(false)
+      await updateExamTimerState(exam.id, {
+        elapsedSec: elapsedSecRef.current,
+        timerRunningSince: now,
+      })
+    }
+  }
+
+  const handleResetTimer = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    setElapsedSec(0)
+    elapsedSecRef.current = 0
+    baseElapsedSecRef.current = 0
+    runStartMsRef.current = null
+    overtimeAlertedRef.current = false
+    setTimerPaused(true)
+    await updateExamTimerState(exam.id, {
+      elapsedSec: 0,
+      timerRunningSince: null,
+    })
+    flashSaved('已歸零')
+  }
 
   const goToIndex = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(exam.questions.length - 1, nextIdx))
     setCurrentIndex(clamped)
-    void saveExam({ ...examRef.current, currentQuestionIndex: clamped, elapsedSec })
+    void updateExamTimerState(exam.id, { currentQuestionIndex: clamped })
   }
 
   const question: QuestionConfig | undefined = exam.questions[currentIndex]
@@ -141,7 +186,7 @@ export function ExamTakingPage({
   const progressPct = gradable.length > 0 ? Math.round((answeredCount / gradable.length) * 100) : 0
 
   const remainingSec = Math.max(0, exam.timerDurationSec - elapsedSec)
-  const isOvertime = exam.timerEnabled && elapsedSec > exam.timerDurationSec
+  const isOvertime = exam.timerEnabled && elapsedSec >= exam.timerDurationSec
 
   const flashSaved = (label = '已存') => {
     setJustSavedText(label)
@@ -178,13 +223,23 @@ export function ExamTakingPage({
   }
 
   const handleExit = async () => {
-    await saveExam({ ...examRef.current, elapsedSec, currentQuestionIndex: currentIndex })
+    const exact = getCurrentExactElapsedSec()
+    await updateExamTimerState(exam.id, {
+      elapsedSec: exact,
+      timerRunningSince: null,
+      currentQuestionIndex: currentIndex,
+    })
     onBack()
   }
 
   const handleFinishToAnswerKey = async () => {
     triggerHaptic(settings.hapticFeedback)
-    await saveExam({ ...examRef.current, elapsedSec, currentQuestionIndex: currentIndex })
+    const exact = getCurrentExactElapsedSec()
+    await updateExamTimerState(exam.id, {
+      elapsedSec: exact,
+      timerRunningSince: null,
+      currentQuestionIndex: currentIndex,
+    })
     onGoAnswerKey()
   }
 
@@ -297,29 +352,42 @@ export function ExamTakingPage({
           </div>
 
           {exam.timerEnabled && (
-            <button
-              type="button"
-              onClick={() => setTimerPaused((p) => !p)}
-              className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums border ${
-                isOvertime
-                  ? 'border-[#FF453A]/40 bg-[#FF453A]/15 text-[#FF3B30] dark:text-[#FF453A]'
-                  : timerPaused
-                    ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/15 text-[#C26900] dark:text-[#FF9F0A]'
-                    : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5 shrink-0" />
-              <span>
-                {isOvertime
-                  ? `+${formatSeconds(elapsedSec - exam.timerDurationSec)}`
-                  : formatSeconds(remainingSec)}
-              </span>
-              {timerPaused ? (
-                <Play className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <Pause className="h-3.5 w-3.5 shrink-0" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleTogglePause()}
+                aria-label={timerPaused ? '繼續計時' : '暫停計時'}
+                className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums border ${
+                  isOvertime
+                    ? 'border-[#FF453A]/40 bg-[#FF453A]/15 text-[#FF3B30] dark:text-[#FF453A]'
+                    : timerPaused
+                      ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/15 text-[#C26900] dark:text-[#FF9F0A]'
+                      : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {isOvertime
+                    ? `超時 +${formatSeconds(elapsedSec - exam.timerDurationSec)}`
+                    : formatSeconds(remainingSec)}
+                </span>
+                {timerPaused ? (
+                  <Play className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <Pause className="h-3.5 w-3.5 shrink-0" />
+                )}
+              </button>
+              {timerPaused && elapsedSec > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleResetTimer()}
+                  aria-label="重設計時"
+                  className="min-h-[40px] min-w-[40px] shrink-0 inline-flex items-center justify-center rounded-xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                </button>
               )}
-            </button>
+            </div>
           )}
         </div>
 
@@ -388,6 +456,7 @@ export function ExamTakingPage({
               <AnswerChoicePad
                 mode={question.type}
                 optionCount={question.optionCount}
+                optionStyle={getOptionStyleForSubject(exam.subject)}
                 value={question.userAnswer}
                 onChange={handleAnswerChange}
                 hapticEnabled={settings.hapticFeedback}

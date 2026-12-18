@@ -29,7 +29,11 @@ export function formatAnswerDisplay(
 ): string {
   if (!answer || !isAnswerFilled(answer)) return '未作答'
   if (answer.kind === 'single') return answer.choice
-  if (answer.kind === 'multi') return [...answer.choices].sort().join(' + ')
+  if (answer.kind === 'multi') {
+    return [...answer.choices]
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .join(' + ')
+  }
   if (answer.kind === 'math_fill') {
     const subFields = question?.subFields
     if (subFields && subFields.length > 1) {
