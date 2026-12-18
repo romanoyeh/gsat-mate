@@ -317,15 +317,23 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <input
-            id="exam-date-input"
-            type="date"
-            aria-label="考試日期"
-            value={examDate}
-            onChange={(e) => setExamDate(e.target.value)}
-            className="w-full rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-3 text-sm font-semibold text-black dark:text-white"
-          />
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-2.5 overflow-hidden">
+            <label
+              htmlFor="exam-date-input"
+              className="shrink-0 text-sm font-bold text-neutral-600 dark:text-[#AEAEB2]"
+            >
+              日期
+            </label>
+            <input
+              id="exam-date-input"
+              type="date"
+              aria-label="考試日期"
+              value={examDate}
+              onChange={(e) => setExamDate(e.target.value)}
+              className="min-w-0 max-w-full appearance-none bg-transparent text-right text-sm font-bold text-black dark:text-white focus:outline-none"
+            />
+          </div>
 
           <button
             type="button"
@@ -333,17 +341,17 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
               triggerHaptic(settings.hapticFeedback)
               setTimerEnabled((v) => !v)
             }}
-            className={`tap-target w-full rounded-2xl border px-3.5 py-2.5 text-sm font-bold flex items-center justify-between gap-2 ${
+            className={`tap-target w-full rounded-2xl border px-4 py-3 text-sm font-bold flex items-center justify-between gap-2 ${
               timerEnabled
                 ? 'border-[#0A84FF]/40 bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
                 : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
             }`}
           >
-            <span className="flex items-center gap-1.5 min-w-0">
+            <span className="flex items-center gap-2 min-w-0">
               <Clock className="h-4 w-4 shrink-0" />
-              <span className="truncate">{timerEnabled ? `${durationMin} 分` : '不計時'}</span>
+              <span className="truncate">{timerEnabled ? `計時 ${durationMin} 分鐘` : '不計時'}</span>
             </span>
-            <span className="text-xs shrink-0">{timerEnabled ? '開' : '關'}</span>
+            <span className="text-xs shrink-0">{timerEnabled ? '開啟' : '關閉'}</span>
           </button>
         </div>
 
@@ -551,8 +559,8 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-3 border border-black/6 dark:border-white/10 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1 text-sm font-extrabold text-black dark:text-white tabular-nums">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="shrink-0 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1 text-sm font-extrabold text-black dark:text-white tabular-nums">
                         第 {q.number} 題
                       </span>
                       <select
@@ -561,7 +569,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                         onChange={(e) =>
                           updateQuestionAt(q.id, { type: e.target.value as QuestionType })
                         }
-                        className="rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1.5 text-xs font-bold text-black dark:text-white"
+                        className="min-w-0 max-w-full rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1.5 text-xs font-bold text-black dark:text-white"
                       >
                         <option value="single">單選題</option>
                         <option value="multi">多選題</option>
@@ -573,9 +581,9 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                       type="button"
                       aria-label={`刪除第 ${q.number} 題`}
                       onClick={() => removeQuestion(q.id)}
-                      className="h-9 w-9 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A] flex items-center justify-center"
+                      className="h-9 w-9 shrink-0 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A] flex items-center justify-center"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
 

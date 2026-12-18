@@ -97,6 +97,15 @@ button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
+input[type="date"],
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 /* Clean flat-elevated iOS Card */
 .card-apple {
   background-color: var(--bg-card);
