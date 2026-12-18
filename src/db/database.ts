@@ -255,7 +255,9 @@ export async function updateExamTimerState(
 export async function updateQuestionConfigInExam(
   examId: string,
   questionId: string,
-  patch: Partial<Pick<QuestionConfig, 'type' | 'optionCount' | 'points' | 'includeInScore'>>,
+  patch: Partial<
+    Pick<QuestionConfig, 'type' | 'optionCount' | 'points' | 'includeInScore' | 'subFields'>
+  >,
 ): Promise<ExamRecord | undefined> {
   const exam = await db.exams.get(examId)
   if (!exam) return undefined
@@ -264,6 +266,23 @@ export async function updateQuestionConfigInExam(
   const optionStyle = getOptionStyleForSubject(exam.subject)
   const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
   const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
+
+  const pruneMathFillAnswer = (
+    ans: AnswerValue | null,
+    fields: NonNullable<QuestionConfig['subFields']>,
+  ): AnswerValue | null => {
+    if (!ans || ans.kind !== 'math_fill') return ans
+    const nextFields: Record<string, string> = {}
+    for (let i = 0; i < fields.length; i += 1) {
+      const f = fields[i]
+      const val =
+        ans.fields[f.id] ?? (i === 0 && ans.fields.main !== undefined ? ans.fields.main : undefined)
+      if (val !== undefined && val.trim().length > 0) {
+        nextFields[f.id] = val
+      }
+    }
+    return Object.keys(nextFields).length > 0 ? { kind: 'math_fill', fields: nextFields } : null
+  }
 
   const questions = exam.questions.map((q) => {
     if (q.id !== questionId) return q
@@ -275,18 +294,30 @@ export async function updateQuestionConfigInExam(
         ? 0
         : (patch.optionCount ?? (q.optionCount >= 2 ? q.optionCount : defaultOptionCount))
 
-    const nextUserAnswer = convertAnswerForType(
+    const nextSubFields = isMathFill
+      ? patch.subFields && patch.subFields.length > 0
+        ? patch.subFields
+        : q.subFields && q.subFields.length > 0
+          ? q.subFields
+          : [{ id: `${q.number}-1`, label: q.number }]
+      : q.subFields
+
+    let nextUserAnswer = convertAnswerForType(
       q.userAnswer,
       nextType,
       nextOptionCount,
       optionStyle,
     )
-    const nextCorrectAnswer = convertAnswerForType(
+    let nextCorrectAnswer = convertAnswerForType(
       q.correctAnswer,
       nextType,
       nextOptionCount,
       optionStyle,
     )
+    if (isMathFill && nextSubFields) {
+      nextUserAnswer = pruneMathFillAnswer(nextUserAnswer, nextSubFields)
+      nextCorrectAnswer = pruneMathFillAnswer(nextCorrectAnswer, nextSubFields)
+    }
     const filled = isAnswerFilled(nextUserAnswer)
 
     return {
@@ -295,12 +326,7 @@ export async function updateQuestionConfigInExam(
       optionCount: nextOptionCount,
       isMulti: nextType === 'multi',
       isNumericFill: isMathFill,
-      subFields:
-        isMathFill
-          ? q.subFields && q.subFields.length > 0
-            ? q.subFields
-            : [{ id: `${q.number}-1`, label: q.number }]
-          : q.subFields,
+      subFields: nextSubFields,
       points:
         patch.points !== undefined
           ? patch.points

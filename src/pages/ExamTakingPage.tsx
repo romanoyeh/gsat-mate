@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
-import { getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
+import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import {
   appendQuestionToExam,
   computeExamElapsedSec,
@@ -446,9 +446,15 @@ export function ExamTakingPage({
               </div>
             ) : question.type === 'math_fill' ? (
               <MathKeypad
-                subFields={question.subFields ?? [{ id: 'main', label: question.number }]}
+                subFields={question.subFields ?? buildMathSubFields(question.number, 1)}
                 value={question.userAnswer}
                 onChange={handleAnswerChange}
+                onChangeSubFieldCount={(nextCount) => {
+                  void updateQuestionConfigInExam(exam.id, question.id, {
+                    subFields: buildMathSubFields(question.number, nextCount),
+                  })
+                  flashSaved(`${nextCount} 欄`)
+                }}
                 defaultMode={settings.defaultMathInputMode}
                 hapticEnabled={settings.hapticFeedback}
               />

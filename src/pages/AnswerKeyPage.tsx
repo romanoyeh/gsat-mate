@@ -15,7 +15,7 @@ import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
-import { getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
+import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import { updateQuestionConfigInExam, updateQuestionCorrectAnswer } from '../db/database'
 import type { AnswerValue, AppSettings, ExamRecord, QuestionConfig } from '../types/exam'
 import {
@@ -287,9 +287,14 @@ export function AnswerKeyPage({
 
           {current.type === 'math_fill' ? (
             <MathKeypad
-              subFields={current.subFields ?? [{ id: 'main', label: current.number }]}
+              subFields={current.subFields ?? buildMathSubFields(current.number, 1)}
               value={current.correctAnswer}
               onChange={handleCorrectAnswerChange}
+              onChangeSubFieldCount={(nextCount) => {
+                void updateQuestionConfigInExam(exam.id, current.id, {
+                  subFields: buildMathSubFields(current.number, nextCount),
+                })
+              }}
               defaultMode={settings.defaultMathInputMode}
               hapticEnabled={settings.hapticFeedback}
             />

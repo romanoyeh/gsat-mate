@@ -509,6 +509,72 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     expect(reloaded?.timerRunningSince).toBeNull()
     expect(reloaded?.questions[0].userAnswer).toEqual({ kind: 'multi', choices: ['3'] })
   })
+
+  it('starts Math A/B fill-in questions with 1 flexible field and supports live sub-field resizing without losing answers', async () => {
+    const { buildMathSubFields, getTemplatesForSubject } = await import('../data/subjects')
+    const { saveExam } = await import('../db/database')
+
+    const mathAQs = getTemplatesForSubject('mathA')[0].buildQuestions()
+    const fillQs = mathAQs.filter((q) => q.type === 'math_fill')
+    expect(fillQs.length).toBeGreaterThanOrEqual(5)
+    for (const fq of fillQs) {
+      expect(fq.subFields).toHaveLength(1)
+    }
+
+    const q13 = fillQs[0]
+    const exam: ExamRecord = {
+      id: createUid('test_math_blanks'),
+      subject: 'mathA',
+      title: '數學選填動態欄數測試',
+      examDate: '2026-12-18',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'ceec_partial',
+      mathEquivalentMode: true,
+      questions: [q13],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    await saveExam(exam)
+
+    // Enter answer in field 1 ('-3'), then expand to 3 fields -> field 1 stays '-3'
+    await updateQuestionUserAnswer(exam.id, q13.id, { kind: 'math_fill', fields: { '13-1': '-3' } }, 0)
+    const expanded = await updateQuestionConfigInExam(exam.id, q13.id, {
+      subFields: buildMathSubFields('13', 3),
+    })
+    expect(expanded?.questions[0].subFields).toHaveLength(3)
+    expect(expanded?.questions[0].userAnswer).toEqual({
+      kind: 'math_fill',
+      fields: { '13-1': '-3' },
+    })
+
+    // Fill all 3 fields, then shrink to 2 fields -> 13-1 & 13-2 kept, 13-3 pruned cleanly
+    await updateQuestionUserAnswer(
+      exam.id,
+      q13.id,
+      { kind: 'math_fill', fields: { '13-1': '-3', '13-2': '2/4', '13-3': '9' } },
+      0,
+    )
+    const shrunk = await updateQuestionConfigInExam(exam.id, q13.id, {
+      subFields: buildMathSubFields('13', 2),
+    })
+    expect(shrunk?.questions[0].subFields).toHaveLength(2)
+    expect(shrunk?.questions[0].userAnswer).toEqual({
+      kind: 'math_fill',
+      fields: { '13-1': '-3', '13-2': '2/4' },
+    })
+
+    await updateQuestionCorrectAnswer(exam.id, q13.id, {
+      kind: 'math_fill',
+      fields: { '13-1': '-3', '13-2': '1/2' },
+    })
+    const graded = await gradeAndPersistExam(exam.id)
+    expect(graded?.questions[0].gradeResult?.verdict).toBe('correct')
+  })
 })
+
 
 

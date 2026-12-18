@@ -102,6 +102,14 @@ export function createUid(prefix = 'q'): string {
   return `${prefix}_${Date.now().toString(36)}_${idCounter}_${Math.random().toString(36).slice(2, 6)}`
 }
 
+export function buildMathSubFields(questionNumber: string, count: number): MathSubField[] {
+  const clamped = Math.max(1, Math.min(6, Math.floor(count)))
+  return Array.from({ length: clamped }, (_, i) => ({
+    id: `${questionNumber}-${i + 1}`,
+    label: clamped === 1 ? questionNumber : `${questionNumber}-${i + 1}`,
+  }))
+}
+
 export function createQuestion(params: {
   number: string
   type: QuestionType
@@ -119,7 +127,7 @@ export function createQuestion(params: {
   const defaultFields: MathSubField[] | undefined = isNumericFill
     ? params.subFields && params.subFields.length > 0
       ? params.subFields
-      : [{ id: 'main', label: `第 ${params.number} 題` }]
+      : buildMathSubFields(params.number, 1)
     : undefined
 
   return {
@@ -230,56 +238,12 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     id: 'mathA_115_official',
     subject: 'mathA',
     name: '115 數學 A（20 題）',
-    description: '單選 1–6・多選 7–12・選填 13–17・混合 18–20',
+    description: '單選 1–6・多選 7–12・選填 13–17（欄位可自調）・混合 18–20',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 6, 'single', 5, 5, '單選'),
       ...buildRangeQuestions(7, 12, 'multi', 5, 5, '多選'),
-      createQuestion({
-        number: '13',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [
-          { id: '13-1', label: '13-1' },
-          { id: '13-2', label: '13-2' },
-        ],
-      }),
-      createQuestion({
-        number: '14',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [{ id: '14-1', label: '14' }],
-      }),
-      createQuestion({
-        number: '15',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [
-          { id: '15-1', label: '15-1' },
-          { id: '15-2', label: '15-2' },
-          { id: '15-3', label: '15-3' },
-        ],
-      }),
-      createQuestion({
-        number: '16',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [{ id: '16-1', label: '16' }],
-      }),
-      createQuestion({
-        number: '17',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [
-          { id: '17-1', label: '17-1' },
-          { id: '17-2', label: '17-2' },
-        ],
-      }),
+      ...buildRangeQuestions(13, 17, 'math_fill', 0, 5, '選填'),
       createQuestion({
         number: '18',
         type: 'single',
@@ -311,56 +275,12 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     id: 'mathB_115_official',
     subject: 'mathB',
     name: '115 數學 B（20 題）',
-    description: '單選 1–7・多選 8–12・選填 13–17・混合 18–20',
+    description: '單選 1–7・多選 8–12・選填 13–17（欄位可自調）・混合 18–20',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 7, 'single', 5, 5, '單選'),
       ...buildRangeQuestions(8, 12, 'multi', 5, 5, '多選'),
-      createQuestion({
-        number: '13',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [
-          { id: '13-1', label: '13-1' },
-          { id: '13-2', label: '13-2' },
-        ],
-      }),
-      createQuestion({
-        number: '14',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [{ id: '14-1', label: '14' }],
-      }),
-      createQuestion({
-        number: '15',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [
-          { id: '15-1', label: '15-1' },
-          { id: '15-2', label: '15-2' },
-        ],
-      }),
-      createQuestion({
-        number: '16',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [{ id: '16-1', label: '16' }],
-      }),
-      createQuestion({
-        number: '17',
-        type: 'math_fill',
-        points: 5,
-        section: '選填',
-        subFields: [
-          { id: '17-1', label: '17-1' },
-          { id: '17-2', label: '17-2' },
-          { id: '17-3', label: '17-3' },
-        ],
-      }),
+      ...buildRangeQuestions(13, 17, 'math_fill', 0, 5, '選填'),
       createQuestion({
         number: '18',
         type: 'single',

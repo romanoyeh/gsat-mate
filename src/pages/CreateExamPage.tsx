@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import {
+  buildMathSubFields,
   createQuestion,
   createUid,
   getTemplatesForSubject,
@@ -152,13 +153,12 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
   }
 
   const adjustSubFieldCount = (q: QuestionConfig, delta: number) => {
-    const current = q.subFields ?? [{ id: `${q.number}-1`, label: q.number }]
-    const target = Math.max(1, Math.min(4, current.length + delta))
-    const nextFields = Array.from({ length: target }, (_, i) => ({
-      id: `${q.number}-${i + 1}`,
-      label: target === 1 ? q.number : `${q.number}-${i + 1}`,
-    }))
-    updateQuestionAt(q.id, { subFields: nextFields, isSubQuestion: target > 1 })
+    const current = q.subFields ?? buildMathSubFields(q.number, 1)
+    const target = Math.max(1, Math.min(6, current.length + delta))
+    updateQuestionAt(q.id, {
+      subFields: buildMathSubFields(q.number, target),
+      isSubQuestion: target > 1,
+    })
   }
 
   const removeQuestion = (id: string) => {

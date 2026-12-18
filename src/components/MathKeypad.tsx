@@ -8,6 +8,7 @@ interface MathKeypadProps {
   subFields: MathSubField[]
   value: AnswerValue | null
   onChange: (next: AnswerValue | null) => void
+  onChangeSubFieldCount?: (nextCount: number) => void
   defaultMode?: MathInputMode
   hapticEnabled?: boolean
 }
@@ -18,6 +19,7 @@ export function MathKeypad({
   subFields,
   value,
   onChange,
+  onChangeSubFieldCount,
   defaultMode = 'keypad',
   hapticEnabled = true,
 }: MathKeypadProps) {
@@ -101,7 +103,7 @@ export function MathKeypad({
   }
 
   const chars = [...sanitizeMathString(activeValue)]
-  const effectiveCols = Math.max(bubbleCols, Math.min(6, Math.max(2, chars.length)))
+  const effectiveCols = Math.max(bubbleCols, Math.min(8, Math.max(1, chars.length)))
 
   const handleBubbleTap = (colIdx: number, token: string) => {
     triggerHaptic(hapticEnabled)
@@ -114,38 +116,74 @@ export function MathKeypad({
 
   return (
     <div className="space-y-3.5">
+      {/* Dynamic Sub-Field Count Adjuster (each exam/year has different blanks) */}
+      {onChangeSubFieldCount && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2">
+          <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2]">
+            選填欄數
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              aria-label="減少答案欄數"
+              disabled={fields.length <= 1}
+              onClick={() => {
+                triggerHaptic(hapticEnabled)
+                onChangeSubFieldCount(Math.max(1, fields.length - 1))
+              }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-[#1C1C1E] text-black dark:text-white disabled:opacity-35"
+            >
+              <Minus className="h-4 w-4 shrink-0" />
+            </button>
+            <span
+              data-testid="math-subfield-count"
+              className="min-w-[38px] text-center text-sm font-extrabold text-black dark:text-white tabular-nums"
+            >
+              {fields.length} 欄
+            </span>
+            <button
+              type="button"
+              aria-label="增加答案欄數"
+              disabled={fields.length >= 6}
+              onClick={() => {
+                triggerHaptic(hapticEnabled)
+                onChangeSubFieldCount(Math.min(6, fields.length + 1))
+              }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-[#1C1C1E] text-black dark:text-white disabled:opacity-35"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Multi-field sub-question selector (e.g. 13-1, 13-2, 13-3) */}
       {fields.length > 1 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
-            選擇答案欄位（本題共 {fields.length} 欄）
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {fields.map((field) => {
-              const isActive = field.id === activeFieldId
-              const fVal = currentMap[field.id]?.trim()
-              return (
-                <button
-                  key={field.id}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic(hapticEnabled)
-                    setSelectedFieldId(field.id)
-                  }}
-                  className={`tap-target flex flex-col items-center justify-center rounded-2xl border-2 px-3 py-2.5 transition-all ${
-                    isActive
-                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
-                      : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
-                  }`}
-                >
-                  <span className="text-xs font-semibold opacity-80">{field.label}</span>
-                  <span className="mt-0.5 text-lg font-bold tabular-nums min-h-[26px]">
-                    {fVal || '—'}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {fields.map((field) => {
+            const isActive = field.id === activeFieldId
+            const fVal = currentMap[field.id]?.trim()
+            return (
+              <button
+                key={field.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(hapticEnabled)
+                  setSelectedFieldId(field.id)
+                }}
+                className={`tap-target flex flex-col items-center justify-center rounded-2xl border-2 px-3 py-2.5 transition-colors ${
+                  isActive
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                    : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
+                }`}
+              >
+                <span className="text-xs font-semibold opacity-80">{field.label}</span>
+                <span className="mt-0.5 text-lg font-bold tabular-nums min-h-[26px]">
+                  {fVal || '—'}
+                </span>
+              </button>
+            )
+          })}
         </div>
       )}
 
@@ -325,7 +363,7 @@ export function MathKeypad({
                 aria-label="增加劃記列數"
                 onClick={() => {
                   triggerHaptic(hapticEnabled)
-                  setBubbleCols((c) => Math.min(6, c + 1))
+                  setBubbleCols((c) => Math.min(8, c + 1))
                 }}
                 className="tap-target rounded-xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#2C2C2E] px-2.5 text-neutral-700 dark:text-white"
               >
