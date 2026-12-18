@@ -315,7 +315,7 @@ export function App() {
       {showBottomNav && (
         <nav
           aria-label="主導覽列"
-          className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-2 pt-2 safe-bottom-nav"
+          className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-2 pt-1 safe-bottom-nav"
         >
           <div className="mx-auto max-w-xl grid grid-cols-5">
             {(
@@ -334,7 +334,7 @@ export function App() {
                   key={tab.page}
                   type="button"
                   onClick={() => navigate({ page: tab.page })}
-                  className={`flex min-h-[50px] flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold transition-colors ${
                     active
                       ? 'text-[#007AFF] dark:text-[#0A84FF]'
                       : 'text-neutral-500 dark:text-[#8E8E93]'

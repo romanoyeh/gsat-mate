@@ -76,7 +76,7 @@ body {
 }
 
 .safe-bottom-nav {
-  padding-bottom: max(10px, var(--safe-bottom));
+  padding-bottom: max(6px, calc(var(--safe-bottom) - 16px));
 }
 
 /* Accessible touch target helper (min 48x48 CSS px) */

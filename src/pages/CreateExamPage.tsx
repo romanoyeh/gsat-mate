@@ -664,7 +664,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
       </section>
 
       {/* Sticky Bottom Launch Bar */}
-      <div className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-4 pt-3 safe-bottom-nav">
+      <div className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-4 pt-2 safe-bottom-nav">
         <div className="mx-auto max-w-xl flex items-center gap-3">
           <div className="hidden sm:block text-xs text-neutral-500 dark:text-[#8E8E93]">
             <div className="font-bold text-black dark:text-white">計分 {scoredCount} 題</div>

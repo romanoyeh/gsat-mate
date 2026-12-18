@@ -362,7 +362,7 @@ export function ExamResultPage({
       </section>
 
       {/* Bottom Action Bar */}
-      <div className="ios-glass-bar fixed inset-x-0 bottom-0 z-20 px-4 pt-3 safe-bottom-nav">
+      <div className="ios-glass-bar fixed inset-x-0 bottom-0 z-20 px-4 pt-2 safe-bottom-nav">
         <div className="mx-auto max-w-xl grid grid-cols-2 gap-2.5">
           <button
             type="button"
