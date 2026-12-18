@@ -111,8 +111,8 @@ export function App() {
   useEffect(() => {
     void requestPersistentStorage()
     const onOfflineReady = () => {
-      setPwaBanner('已完成離線快取，無網路時也可完整使用')
-      window.setTimeout(() => setPwaBanner(null), 3500)
+      setPwaBanner('離線就緒')
+      window.setTimeout(() => setPwaBanner(null), 2600)
     }
     window.addEventListener('gsat-pwa-offline-ready', onOfflineReady)
     return () => window.removeEventListener('gsat-pwa-offline-ready', onOfflineReady)
@@ -168,11 +168,11 @@ export function App() {
   const activeWrongBadge = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#F2F2F7] text-black dark:bg-black dark:text-white transition-colors">
+    <div className="min-h-dvh flex flex-col text-black dark:text-white transition-colors">
       {pwaBanner && (
         <div
           role="status"
-          className="fixed top-4 inset-x-4 z-50 mx-auto max-w-sm rounded-full bg-neutral-900/95 dark:bg-[#2C2C2E]/95 border border-white/10 px-5 py-2.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-xl"
+          className="liquid-glass-pill fixed top-4 inset-x-4 z-50 mx-auto w-fit rounded-full px-5 py-2 text-center text-xs font-bold text-black dark:text-white"
         >
           ✓ {pwaBanner}
         </div>
@@ -204,11 +204,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-neutral-500 dark:text-neutral-400">找不到此份模考紀錄。</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">找不到模考</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -231,11 +231,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-neutral-500 dark:text-neutral-400">找不到此份模考紀錄。</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">找不到模考</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -258,11 +258,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-neutral-500 dark:text-neutral-400">找不到此份模考紀錄。</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">找不到模考</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
                   >
                     返回首頁
                   </button>
@@ -309,49 +309,53 @@ export function App() {
         )}
       </div>
 
-      {/* Authentic iOS Frosted-Glass Tab Bar */}
+      {/* Floating iOS 26 Liquid Glass Capsule Dock */}
       {showBottomNav && (
-        <nav
-          aria-label="主導覽列"
-          className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-2 pt-1.5 safe-bottom-nav"
-        >
-          <div className="mx-auto max-w-xl grid grid-cols-5 gap-1">
-            {(
-              [
-                { page: 'home', label: '首頁', icon: Home },
-                { page: 'history', label: '歷史', icon: History },
-                { page: 'wrongs', label: '錯題', icon: BookOpenCheck, badge: activeWrongBadge },
-                { page: 'stats', label: '統計', icon: BarChart3 },
-                { page: 'settings', label: '設定', icon: Settings },
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon
-              const active = route.page === tab.page
-              return (
-                <button
-                  key={tab.page}
-                  type="button"
-                  onClick={() => navigate({ page: tab.page })}
-                  className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-2xl py-1 text-[11px] font-semibold transition-colors ${
-                    active
-                      ? 'text-[#007AFF] dark:text-[#0A84FF]'
-                      : 'text-neutral-500 dark:text-[#8E8E93] hover:text-neutral-800 dark:hover:text-neutral-200'
-                  }`}
-                >
-                  <span className="relative">
-                    <Icon className={`h-[22px] w-[22px] ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
-                    {'badge' in tab && tab.badge > 0 && (
-                      <span className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-[#FF3B30] dark:bg-[#FF453A] px-1 text-center text-[10px] font-bold text-white shadow-xs">
-                        {tab.badge > 99 ? '99+' : tab.badge}
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-0.5">{tab.label}</span>
-                </button>
-              )
-            })}
-          </div>
-        </nav>
+        <div className="fixed inset-x-0 bottom-0 z-30 px-4 safe-bottom-nav pointer-events-none">
+          <nav
+            aria-label="主導覽列"
+            className="liquid-glass-dock pointer-events-auto mx-auto max-w-md rounded-full p-1.5"
+          >
+            <div className="grid grid-cols-5 gap-1">
+              {(
+                [
+                  { page: 'home', label: '首頁', icon: Home },
+                  { page: 'history', label: '歷史', icon: History },
+                  { page: 'wrongs', label: '錯題', icon: BookOpenCheck, badge: activeWrongBadge },
+                  { page: 'stats', label: '統計', icon: BarChart3 },
+                  { page: 'settings', label: '設定', icon: Settings },
+                ] as const
+              ).map((tab) => {
+                const Icon = tab.icon
+                const active = route.page === tab.page
+                return (
+                  <button
+                    key={tab.page}
+                    type="button"
+                    onClick={() => navigate({ page: tab.page })}
+                    className={`relative flex min-h-[48px] flex-col items-center justify-center rounded-full py-1 text-[11px] font-bold transition-all ${
+                      active
+                        ? 'bg-black/8 dark:bg-white/15 text-[#007AFF] dark:text-[#64D2FF]'
+                        : 'text-neutral-500 dark:text-[#8E8E93] hover:text-black dark:hover:text-white'
+                    }`}
+                  >
+                    <span className="relative">
+                      <Icon
+                        className={`h-[20px] w-[20px] ${active ? 'stroke-[2.5]' : 'stroke-[1.9]'}`}
+                      />
+                      {'badge' in tab && tab.badge > 0 && (
+                        <span className="absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-[#FF3B30] dark:bg-[#FF453A] px-1 text-center text-[10px] font-bold text-white">
+                          {tab.badge > 99 ? '99+' : tab.badge}
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 leading-none">{tab.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </nav>
+        </div>
       )}
     </div>
   )

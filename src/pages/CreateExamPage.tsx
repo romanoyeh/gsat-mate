@@ -207,25 +207,20 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
         <button
           type="button"
           onClick={onBack}
-          aria-label="返回首頁"
-          className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
+          aria-label="返回"
+          className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-black dark:text-white">
-            建立新模考
-          </h1>
-          <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-            選好科目與範本即可一鍵開考，免繁複打字
-          </p>
-        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+          建立模考
+        </h1>
       </header>
 
       {/* Step 1: Subject Selection */}
-      <section className="space-y-2.5">
+      <section className="space-y-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
-          1. 選擇科目
+          科目
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {SUBJECT_LIST.map((s) => {
@@ -235,10 +230,10 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 key={s.id}
                 type="button"
                 onClick={() => handleSelectSubject(s.id)}
-                className={`tap-target rounded-[20px] p-3.5 text-left border-2 transition-all ${
+                className={`tap-target rounded-[22px] p-3.5 text-left border-2 transition-all ${
                   active
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/16'
-                    : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E] hover:opacity-95'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/18'
+                    : 'border-black/6 dark:border-white/10 bg-white/75 dark:bg-[#1C1C1E]/75 backdrop-blur-xl'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
@@ -251,24 +246,18 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-[#8E8E93] line-clamp-2">
-                  {s.subtitle}
-                </p>
               </button>
             )
           })}
         </div>
-        <div className="rounded-2xl bg-neutral-200/60 dark:bg-[#1C1C1E] border border-black/5 dark:border-white/8 px-4 py-2.5 text-xs text-neutral-600 dark:text-[#AEAEB2] leading-relaxed">
-          📝 {subjectMeta.paperNote}
-        </div>
       </section>
 
       {/* Step 2: Fast Template Selection */}
-      <section className="space-y-2.5">
+      <section className="space-y-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
-          2. 選擇題型範本（快速建立）
+          範本
         </h2>
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {templates.map((tmpl) => {
             const active = selectedTemplateId === tmpl.id
             return (
@@ -276,21 +265,21 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 key={tmpl.id}
                 type="button"
                 onClick={() => handleSelectTemplate(tmpl.id)}
-                className={`tap-target w-full rounded-[20px] p-4 text-left border-2 transition-all ${
+                className={`tap-target w-full rounded-[22px] p-4 text-left border-2 transition-all ${
                   active
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-white dark:bg-[#1C1C1E]'
-                    : 'border-black/6 dark:border-white/8 bg-white/80 dark:bg-[#1C1C1E]/70'
+                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl'
+                    : 'border-black/6 dark:border-white/10 bg-white/65 dark:bg-[#1C1C1E]/60 backdrop-blur-xl'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="text-base font-bold text-black dark:text-white">{tmpl.name}</div>
                   {active && (
                     <span className="shrink-0 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-2.5 py-0.5 text-xs font-bold text-white">
-                      已選用
+                      已選
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-[#8E8E93]">
+                <p className="mt-0.5 text-xs text-neutral-500 dark:text-[#8E8E93]">
                   {tmpl.description}
                 </p>
               </button>
@@ -300,16 +289,8 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
       </section>
 
       {/* Step 3: Exam Info */}
-      <section className="card-apple p-4 space-y-4">
-        <h2 className="text-sm font-bold text-black dark:text-white">3. 考試資訊與計時</h2>
-
+      <section className="card-apple p-4 space-y-3.5">
         <div className="space-y-2">
-          <label
-            htmlFor="exam-title-input"
-            className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]"
-          >
-            考試名稱（可點擊下方標籤快速帶入）
-          </label>
           <div className="flex flex-wrap gap-1.5">
             {TITLE_PRESETS.map((preset) => (
               <button
@@ -319,7 +300,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   triggerHaptic(settings.hapticFeedback)
                   setTitle(`${preset}（${subjectMeta.shortName}）`)
                 }}
-                className="rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:opacity-85 min-h-[36px]"
+                className="rounded-full bg-black/6 dark:bg-white/10 px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 min-h-[34px]"
               >
                 {preset}
               </button>
@@ -328,57 +309,46 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
           <input
             id="exam-title-input"
             type="text"
+            aria-label="考試名稱"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="例如：115 全國模考 數學 A"
-            className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
+            placeholder="考試名稱"
+            className="w-full rounded-2xl border border-black/10 dark:border-white/12 bg-black/5 dark:bg-white/8 px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="exam-date-input"
-              className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]"
-            >
-              考試日期
-            </label>
-            <input
-              id="exam-date-input"
-              type="date"
-              value={examDate}
-              onChange={(e) => setExamDate(e.target.value)}
-              className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white"
-            />
-          </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <input
+            id="exam-date-input"
+            type="date"
+            aria-label="考試日期"
+            value={examDate}
+            onChange={(e) => setExamDate(e.target.value)}
+            className="w-full rounded-2xl border border-black/10 dark:border-white/12 bg-black/5 dark:bg-white/8 px-3.5 py-3 text-sm font-semibold text-black dark:text-white"
+          />
 
-          <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] block">
-              啟用計時器
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(settings.hapticFeedback)
+              setTimerEnabled((v) => !v)
+            }}
+            className={`tap-target w-full rounded-2xl border px-3.5 py-2.5 text-sm font-bold flex items-center justify-between ${
+              timerEnabled
+                ? 'border-[#0A84FF]/40 bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
+                : 'border-black/10 dark:border-white/12 bg-black/5 dark:bg-white/8 text-neutral-500 dark:text-[#8E8E93]'
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-4 w-4" />
+              {timerEnabled ? `${durationMin} 分` : '不計時'}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(settings.hapticFeedback)
-                setTimerEnabled((v) => !v)
-              }}
-              className={`tap-target w-full rounded-2xl border-2 px-4 py-2.5 text-sm font-bold flex items-center justify-between ${
-                timerEnabled
-                  ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
-                  : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#8E8E93]'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Clock className="h-4 w-4" />
-                {timerEnabled ? `計時 ${durationMin} 分鐘` : '不計時（自由作答）'}
-              </span>
-              <span>{timerEnabled ? '開啟' : '關閉'}</span>
-            </button>
-          </div>
+            <span className="text-xs">{timerEnabled ? '開' : '關'}</span>
+          </button>
         </div>
 
         {timerEnabled && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {DURATION_OPTIONS.map((min) => (
               <button
                 key={min}
@@ -387,10 +357,10 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   triggerHaptic(settings.hapticFeedback)
                   setDurationMin(min)
                 }}
-                className={`tap-target rounded-xl px-3.5 py-2 text-sm font-bold border ${
+                className={`tap-target flex-1 rounded-xl px-2 py-2 text-xs font-bold ${
                   durationMin === min
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                    : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
+                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                    : 'bg-black/6 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
                 }`}
               >
                 {min} 分
@@ -400,14 +370,9 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
         )}
 
         {/* Scoring options */}
-        <div className="pt-3 border-t border-black/6 dark:border-white/10 space-y-3">
+        <div className="pt-2.5 border-t border-black/6 dark:border-white/10 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="text-sm font-bold text-black dark:text-white">多選題計分方式</div>
-              <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-                預設全對才給分，可切換大考中心扣分制
-              </div>
-            </div>
+            <span className="text-sm font-bold text-black dark:text-white">多選計分</span>
             <button
               type="button"
               onClick={() =>
@@ -415,30 +380,25 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   m === 'all_or_nothing' ? 'ceec_partial' : 'all_or_nothing',
                 )
               }
-              className="tap-target rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2 text-xs font-bold text-black dark:text-white"
+              className="tap-target rounded-xl bg-black/6 dark:bg-white/10 px-3.5 py-2 text-xs font-bold text-black dark:text-white"
             >
-              {multiChoiceScoringMode === 'all_or_nothing' ? '全對給分' : '學測比例計分'}
+              {multiChoiceScoringMode === 'all_or_nothing' ? '全對給分' : '學測比例'}
             </button>
           </div>
 
           {isMathSubject && (
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-sm font-bold text-black dark:text-white">數學等值答案比對</div>
-                <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-                  例如 2/4 與 1/2、0.5 視為相同
-                </div>
-              </div>
+              <span className="text-sm font-bold text-black dark:text-white">數學等值比對</span>
               <button
                 type="button"
                 onClick={() => setMathEquivalentMode((v) => !v)}
                 className={`tap-target rounded-xl px-3.5 py-2 text-xs font-bold ${
                   mathEquivalentMode
-                    ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158] border border-[#30D158]/30'
-                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#8E8E93]'
+                    ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
+                    : 'bg-black/6 dark:bg-white/10 text-neutral-500 dark:text-[#8E8E93]'
                 }`}
               >
-                {mathEquivalentMode ? '已開啟' : '嚴格比對'}
+                {mathEquivalentMode ? '開啟' : '嚴格'}
               </button>
             </div>
           )}
@@ -453,15 +413,13 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
           className="tap-target w-full p-4 flex items-center justify-between text-left"
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-black/6 dark:bg-white/10 text-black dark:text-white">
               <SlidersHorizontal className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-base font-bold text-black dark:text-white">
-                自訂題目、選項數與配分（選填）
-              </div>
-              <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-                目前共 {questions.length} 題（計分 {scoredCount} 題，總分 {totalPoints} 分）
+              <div className="text-base font-bold text-black dark:text-white">自訂題目與配分</div>
+              <div className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                {scoredCount} 題・{totalPoints} 分
               </div>
             </div>
           </div>

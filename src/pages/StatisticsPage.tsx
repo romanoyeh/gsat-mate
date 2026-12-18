@@ -80,19 +80,14 @@ export function StatisticsPage({
         <button
           type="button"
           onClick={onBack}
-          aria-label="返回首頁"
-          className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
+          aria-label="返回"
+          className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
-            成績統計
-          </h1>
-          <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-            已批改 {gradedExams.length} 次模考紀錄
-          </p>
-        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+          成績統計
+        </h1>
       </header>
 
       {/* Subject Filter */}
@@ -103,10 +98,10 @@ export function StatisticsPage({
           className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
             selectedSubject === 'all'
               ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+              : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
           }`}
         >
-          全部科目
+          全部
         </button>
         {SUBJECT_LIST.map((s) => (
           <button
@@ -116,7 +111,7 @@ export function StatisticsPage({
             className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
               selectedSubject === s.id
                 ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
             }`}
           >
             {s.shortName}
@@ -127,19 +122,19 @@ export function StatisticsPage({
       {/* Summary KPI Cards */}
       <section className="grid grid-cols-3 gap-2.5">
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">平均正確率</div>
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">正確率</div>
           <div className="mt-1 text-2xl font-extrabold text-[#007AFF] dark:text-[#0A84FF] tabular-nums">
             {filteredGraded.length > 0 ? `${avgAccuracy}%` : '—'}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">累計答對</div>
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">答對</div>
           <div className="mt-1 text-2xl font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">
             {totalCorrect}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">累計錯題</div>
+          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">錯題</div>
           <div className="mt-1 text-2xl font-extrabold text-[#FF3B30] dark:text-[#FF453A] tabular-nums">
             {totalWrong}
           </div>
@@ -151,15 +146,13 @@ export function StatisticsPage({
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-black dark:text-white flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-[#007AFF] dark:text-[#0A84FF]" />
-            歷次模考正確率變化
+            正確率趨勢
           </h2>
-          <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">單位：%</span>
+          <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">%</span>
         </div>
 
         {chartData.length === 0 ? (
-          <div className="py-10 text-center text-sm text-neutral-400 dark:text-[#8E8E93]">
-            完成並批改模考後，這裡會顯示您的正確率折線趨勢。
-          </div>
+          <div className="py-8 text-center text-sm text-neutral-400 dark:text-[#8E8E93]">尚無資料</div>
         ) : (
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">

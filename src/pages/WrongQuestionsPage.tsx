@@ -103,17 +103,17 @@ export function WrongQuestionsPage({
           <button
             type="button"
             onClick={onBack}
-            aria-label="返回首頁"
-            className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
+            aria-label="返回"
+            className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
-              錯題紀錄本
+              錯題
             </h1>
-            <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-              待訂正 {uncorrectedTotal} 題 ／ 全部 {activeRecords.length} 題
+            <p className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+              待訂正 {uncorrectedTotal} ／ {activeRecords.length}
             </p>
           </div>
         </div>
@@ -124,7 +124,7 @@ export function WrongQuestionsPage({
           className={`tap-target rounded-full px-3.5 py-2 text-xs font-bold border ${
             showCorrected
               ? 'border-[#30D158]/40 bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
-              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]'
+              : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-600 dark:text-[#AEAEB2]'
           }`}
         >
           {showCorrected ? '含已訂正' : '僅待訂正'}
@@ -135,7 +135,7 @@ export function WrongQuestionsPage({
       <div className="flex gap-2 overflow-x-auto pb-1">
         {(
           [
-            { id: 'all', label: '全部錯題' },
+            { id: 'all', label: '全部' },
             { id: 'math', label: '只看數學' },
             { id: 'science', label: '只看自然' },
             { id: 'chinese', label: '國綜' },
@@ -152,7 +152,7 @@ export function WrongQuestionsPage({
             className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
               filter === tab.id
                 ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
             }`}
           >
             {tab.label}
@@ -163,11 +163,8 @@ export function WrongQuestionsPage({
       {/* Wrong Question Cards */}
       {filtered.length === 0 ? (
         <div className="card-apple p-8 text-center space-y-2">
-          <CheckCircle2 className="h-10 w-10 mx-auto text-[#34C759] dark:text-[#30D158]" />
-          <p className="text-base font-bold text-black dark:text-white">目前沒有符合篩選的錯題</p>
-          <p className="text-sm text-neutral-500 dark:text-[#8E8E93]">
-            完成模考批改後，答錯或未作答的題目會自動整理到這裡並保留來源考試資訊。
-          </p>
+          <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C759] dark:text-[#30D158]" />
+          <p className="text-base font-bold text-black dark:text-white">無待訂正錯題</p>
         </div>
       ) : (
         <div className="space-y-3">

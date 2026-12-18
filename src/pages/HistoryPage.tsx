@@ -25,19 +25,14 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           <button
             type="button"
             onClick={() => onNavigate({ page: 'home' })}
-            aria-label="返回首頁"
-            className="tap-target flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-black dark:text-white"
+            aria-label="返回"
+            className="liquid-glass-orb tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
-              歷史模考
-            </h1>
-            <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-              共 {exams.length} 份本機考試紀錄
-            </p>
-          </div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+            歷史模考
+          </h1>
         </div>
         <button
           type="button"
@@ -45,7 +40,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           className="tap-target inline-flex items-center gap-1.5 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2 text-xs font-bold text-white"
         >
           <FilePlus2 className="h-4 w-4" />
-          新模考
+          新增
         </button>
       </header>
 
@@ -57,7 +52,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
             subjectFilter === 'all'
               ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+              : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
           }`}
         >
           全部 ({exams.length})
@@ -72,7 +67,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
               className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
                 subjectFilter === s.id
                   ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                  : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                  : 'border-black/8 dark:border-white/12 bg-white/70 dark:bg-white/8 text-neutral-700 dark:text-neutral-200'
               }`}
             >
               {s.shortName} ({cnt})
@@ -83,17 +78,14 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
 
       {/* Exam List */}
       {filtered.length === 0 ? (
-        <div className="card-apple p-8 text-center space-y-3">
-          <p className="text-base font-bold text-black dark:text-white">目前沒有符合條件的模考紀錄</p>
-          <p className="text-sm text-neutral-500 dark:text-[#8E8E93]">
-            建立一份新模考開始記錄您的紙本答案吧！
-          </p>
+        <div className="card-apple p-8 text-center space-y-4">
+          <p className="text-base font-bold text-neutral-500 dark:text-[#8E8E93]">尚無紀錄</p>
           <button
             type="button"
             onClick={() => onNavigate({ page: 'create' })}
-            className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 text-sm font-bold text-white"
+            className="tap-target rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 text-sm font-bold text-white"
           >
-            建立新模考
+            開始新模考
           </button>
         </div>
       ) : (

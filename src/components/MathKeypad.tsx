@@ -189,19 +189,19 @@ export function MathKeypad({
 
       {/* Answer Display Box */}
       {inputMode !== 'fraction' ? (
-        <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-black/70 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-black/8 dark:border-white/12 bg-black/5 dark:bg-black/45 px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-              {fields.find((f) => f.id === activeFieldId)?.label ?? '答案'}
-            </div>
+            {fields.length > 1 && (
+              <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
+                {fields.find((f) => f.id === activeFieldId)?.label}
+              </div>
+            )}
             <div
               className="mt-0.5 text-3xl font-bold tracking-wide text-black dark:text-white tabular-nums break-all min-h-[38px]"
               data-testid="math-display-value"
             >
               {activeValue || (
-                <span className="text-neutral-400 dark:text-[#636366] text-lg font-normal">
-                  請點擊下方按鍵輸入
-                </span>
+                <span className="text-neutral-400 dark:text-[#636366] text-2xl font-normal">—</span>
               )}
             </div>
           </div>
@@ -209,8 +209,8 @@ export function MathKeypad({
             <button
               type="button"
               onClick={handleClear}
-              aria-label="清除此欄位"
-              className="tap-target shrink-0 rounded-xl bg-white dark:bg-[#2C2C2E] px-3 py-2 text-xs font-bold text-neutral-600 dark:text-neutral-200 border border-black/5 dark:border-white/10"
+              aria-label="清除"
+              className="tap-target shrink-0 rounded-full bg-white/80 dark:bg-white/12 px-3.5 py-2 text-xs font-bold text-neutral-700 dark:text-white"
             >
               清除
             </button>
@@ -218,11 +218,9 @@ export function MathKeypad({
         </div>
       ) : (
         /* Dedicated Fraction Input Display */
-        <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-black/70 p-4 space-y-3">
+        <div className="rounded-2xl border border-black/8 dark:border-white/12 bg-black/5 dark:bg-black/45 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
-              點上方分子或下方分母輸入
-            </span>
+            <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">符號</span>
             <div className="flex gap-1.5">
               {(
                 [
@@ -273,7 +271,7 @@ export function MathKeypad({
               >
                 {fractionParts.numerator || (
                   <span className="text-sm font-normal text-neutral-400 dark:text-[#8E8E93]">
-                    點此輸入分子
+                    分子
                   </span>
                 )}
               </button>
@@ -292,15 +290,11 @@ export function MathKeypad({
               >
                 {fractionParts.denominator || (
                   <span className="text-sm font-normal text-neutral-400 dark:text-[#8E8E93]">
-                    點此輸入分母
+                    分母
                   </span>
                 )}
               </button>
             </div>
-          </div>
-          <div className="text-center text-xs text-neutral-500 dark:text-[#8E8E93]">
-            目前儲存值：
-            <strong className="text-black dark:text-white">{activeValue || '（空）'}</strong>
           </div>
         </div>
       )}
@@ -308,14 +302,9 @@ export function MathKeypad({
       {/* Input Interface Body */}
       {inputMode === 'bubble' ? (
         /* Official CEEC Answer Sheet Bubble Grid */
-        <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-black/60 p-3.5 space-y-3">
+        <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-black/5 dark:bg-black/45 p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-sm font-bold text-black dark:text-white">大考中心官方數字劃記卡</p>
-              <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-                每列可劃記 0–9、負號（−）或正負號（±）
-              </p>
-            </div>
+            <span className="text-sm font-bold text-black dark:text-white">官方劃記</span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -329,7 +318,7 @@ export function MathKeypad({
                 <Minus className="h-4 w-4 mx-auto" />
               </button>
               <span className="text-sm font-bold text-neutral-700 dark:text-neutral-200 px-1 tabular-nums">
-                {effectiveCols} 列
+                {effectiveCols} 格
               </span>
               <button
                 type="button"

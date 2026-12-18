@@ -208,14 +208,9 @@ export function ExamResultPage({
 
       {/* Manual Confirmation Banner */}
       {summary && summary.needsManualCount > 0 && (
-        <div className="rounded-2xl border border-[#0A84FF]/35 bg-[#007AFF]/10 dark:bg-[#0A84FF]/16 p-4 flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-[#007AFF] dark:text-[#64D2FF] shrink-0 mt-0.5" />
-          <div className="text-sm text-black dark:text-white">
-            <strong className="font-bold">有 {summary.needsManualCount} 題需要您人工確認</strong>
-            <p className="mt-0.5 text-xs text-neutral-600 dark:text-[#AEAEB2]">
-              可能是複合根式格式不同或尚未輸入標準答案，請在下方點擊「判定正確」或「判定錯誤」，系統將立即重算分數與錯題。
-            </p>
-          </div>
+        <div className="rounded-2xl border border-[#0A84FF]/35 bg-[#007AFF]/10 dark:bg-[#0A84FF]/16 px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-black dark:text-white">
+          <AlertCircle className="h-5 w-5 text-[#007AFF] dark:text-[#64D2FF] shrink-0" />
+          <span>有 {summary.needsManualCount} 題待人工確認</span>
         </div>
       )}
 
