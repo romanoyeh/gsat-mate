@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 interface RenameDialogProps {
   open: boolean
@@ -12,8 +12,7 @@ interface RenameDialogProps {
   onCancel: () => void
 }
 
-export function RenameDialog({
-  open,
+function RenameDialogForm({
   title,
   label = '新名稱',
   initialValue,
@@ -21,18 +20,9 @@ export function RenameDialog({
   helperText,
   onConfirm,
   onCancel,
-}: RenameDialogProps) {
+}: Omit<RenameDialogProps, 'open'>) {
   const [value, setValue] = useState(initialValue)
   const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    if (open) {
-      setValue(initialValue)
-      setSaving(false)
-    }
-  }, [open, initialValue])
-
-  if (!open) return null
 
   const trimmed = value.trim()
 
@@ -104,4 +94,9 @@ export function RenameDialog({
       </form>
     </div>
   )
+}
+
+export function RenameDialog({ open, ...props }: RenameDialogProps) {
+  if (!open) return null
+  return <RenameDialogForm key={props.initialValue} {...props} />
 }
