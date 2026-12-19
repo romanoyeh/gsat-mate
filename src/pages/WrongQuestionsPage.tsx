@@ -1,19 +1,32 @@
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   CheckCircle2,
+  ChevronRight,
   RotateCcw,
   Trash2,
   X,
   XCircle,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
-import { getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
+import { getOptionStyleForSubject, SUBJECT_LIST, SUBJECTS } from '../data/subjects'
 import { updateWrongQuestion } from '../db/database'
-import type { AnswerValue, AppSettings, QuestionConfig, WrongQuestionRecord } from '../types/exam'
-import { formatAnswerDisplay, gradeQuestion, isAnswerFilled } from '../utils/gradingEngine'
+import type {
+  AnswerValue,
+  AppSettings,
+  QuestionConfig,
+  SubjectId,
+  WrongQuestionRecord,
+} from '../types/exam'
+import {
+  formatAnswerDisplay,
+  gradeQuestion,
+  inferWorkbookMeta,
+  isAnswerFilled,
+} from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
 
 interface WrongQuestionsPageProps {
@@ -22,29 +35,164 @@ interface WrongQuestionsPageProps {
   onBack: () => void
 }
 
-type WrongFilter = 'all' | 'math' | 'science' | 'chinese' | 'english'
+type SubjectFilter = 'all' | SubjectId
+
+interface WorkbookGroup {
+  key: string // `${subject}::${bookName}`
+  subject: SubjectId
+  bookName: string
+  items: WrongQuestionRecord[]
+  uncorrectedCount: number
+  totalCount: number
+  examCount: number
+  latestDate: string
+  latestUpdatedAt: number
+}
+
+interface RoundOption {
+  examId: string
+  label: string
+  roundNumber?: number
+  count: number
+}
 
 export function WrongQuestionsPage({
   wrongQuestions,
   settings,
   onBack,
 }: WrongQuestionsPageProps) {
-  const [filter, setFilter] = useState<WrongFilter>('all')
+  const [subjectFilter, setSubjectFilter] = useState<SubjectFilter>('all')
   const [showCorrected, setShowCorrected] = useState<boolean>(false)
+  const [selectedBookKey, setSelectedBookKey] = useState<string | null>(null)
+  const [selectedExamId, setSelectedExamId] = useState<string>('all')
   const [practiceItem, setPracticeItem] = useState<WrongQuestionRecord | null>(null)
   const [practiceAnswer, setPracticeAnswer] = useState<AnswerValue | null>(null)
   const [practiceFeedback, setPracticeFeedback] = useState<'correct' | 'wrong' | null>(null)
 
-  const activeRecords = wrongQuestions.filter((w) => !w.removed)
+  const activeRecords = useMemo(
+    () => wrongQuestions.filter((w) => !w.removed),
+    [wrongQuestions],
+  )
 
-  const filtered = activeRecords.filter((w) => {
-    if (!showCorrected && w.corrected) return false
-    if (filter === 'math') return w.subject === 'mathA' || w.subject === 'mathB'
-    if (filter === 'science') return w.subject === 'science'
-    if (filter === 'chinese') return w.subject === 'chinese'
-    if (filter === 'english') return w.subject === 'english'
-    return true
-  })
+  const visibleRecords = useMemo(
+    () => activeRecords.filter((w) => showCorrected || !w.corrected),
+    [activeRecords, showCorrected],
+  )
+
+  // Group all visible wrong questions into workbooks keyed by (subject, bookName)
+  const workbookGroups = useMemo<WorkbookGroup[]>(() => {
+    const map = new Map<
+      string,
+      {
+        subject: SubjectId
+        bookName: string
+        items: WrongQuestionRecord[]
+        examIds: Set<string>
+        latestDate: string
+        latestUpdatedAt: number
+      }
+    >()
+
+    for (const item of visibleRecords) {
+      const meta = inferWorkbookMeta(item.examTitle, item.bookName, item.roundNumber)
+      const key = `${item.subject}::${meta.bookName}`
+      let entry = map.get(key)
+      if (!entry) {
+        entry = {
+          subject: item.subject,
+          bookName: meta.bookName,
+          items: [],
+          examIds: new Set(),
+          latestDate: item.examDate,
+          latestUpdatedAt: item.updatedAt,
+        }
+        map.set(key, entry)
+      }
+      entry.items.push(item)
+      entry.examIds.add(item.examId)
+      if (item.examDate > entry.latestDate) entry.latestDate = item.examDate
+      if (item.updatedAt > entry.latestUpdatedAt) entry.latestUpdatedAt = item.updatedAt
+    }
+
+    const result: WorkbookGroup[] = []
+    for (const [key, entry] of map.entries()) {
+      // Sort questions inside workbook: by roundNumber ascending (or examDate desc), then question number ascending
+      const sortedItems = [...entry.items].sort((a, b) => {
+        const ma = inferWorkbookMeta(a.examTitle, a.bookName, a.roundNumber)
+        const mb = inferWorkbookMeta(b.examTitle, b.bookName, b.roundNumber)
+        if (ma.roundNumber !== undefined && mb.roundNumber !== undefined && ma.roundNumber !== mb.roundNumber) {
+          return ma.roundNumber - mb.roundNumber
+        }
+        if (a.examDate !== b.examDate) return b.examDate.localeCompare(a.examDate)
+        return a.questionNumber.localeCompare(b.questionNumber, undefined, { numeric: true })
+      })
+
+      result.push({
+        key,
+        subject: entry.subject,
+        bookName: entry.bookName,
+        items: sortedItems,
+        uncorrectedCount: sortedItems.filter((i) => !i.corrected).length,
+        totalCount: sortedItems.length,
+        examCount: entry.examIds.size,
+        latestDate: entry.latestDate,
+        latestUpdatedAt: entry.latestUpdatedAt,
+      })
+    }
+
+    return result.sort((a, b) => b.latestUpdatedAt - a.latestUpdatedAt)
+  }, [visibleRecords])
+
+  const filteredBooks = useMemo(
+    () =>
+      workbookGroups.filter((g) => subjectFilter === 'all' || g.subject === subjectFilter),
+    [workbookGroups, subjectFilter],
+  )
+
+  // Group filtered workbooks by Subject section for crisp visual categorization
+  const booksBySubject = useMemo(() => {
+    return SUBJECT_LIST.map((subjectMeta) => ({
+      subjectMeta,
+      books: filteredBooks.filter((b) => b.subject === subjectMeta.id),
+    })).filter((sec) => sec.books.length > 0)
+  }, [filteredBooks])
+
+  const selectedBook = useMemo(
+    () => (selectedBookKey ? workbookGroups.find((b) => b.key === selectedBookKey) ?? null : null),
+    [selectedBookKey, workbookGroups],
+  )
+
+  // Build round filter pills when inside a multi-round workbook
+  const roundOptions = useMemo<RoundOption[]>(() => {
+    if (!selectedBook) return []
+    const byExam = new Map<string, RoundOption>()
+    for (const item of selectedBook.items) {
+      const existing = byExam.get(item.examId)
+      if (existing) {
+        existing.count += 1
+      } else {
+        const meta = inferWorkbookMeta(item.examTitle, item.bookName, item.roundNumber)
+        byExam.set(item.examId, {
+          examId: item.examId,
+          label: meta.roundLabel ?? item.examTitle,
+          roundNumber: meta.roundNumber,
+          count: 1,
+        })
+      }
+    }
+    return [...byExam.values()].sort((a, b) => {
+      if (a.roundNumber !== undefined && b.roundNumber !== undefined) {
+        return a.roundNumber - b.roundNumber
+      }
+      return a.label.localeCompare(b.label, undefined, { numeric: true })
+    })
+  }, [selectedBook])
+
+  const detailItems = useMemo(() => {
+    if (!selectedBook) return []
+    if (selectedExamId === 'all') return selectedBook.items
+    return selectedBook.items.filter((i) => i.examId === selectedExamId)
+  }, [selectedBook, selectedExamId])
 
   const openPractice = (item: WrongQuestionRecord) => {
     triggerHaptic(settings.hapticFeedback)
@@ -98,29 +246,62 @@ export function WrongQuestionsPage({
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-5">
+      {/* Header: either Workbook List or Selected Workbook Detail */}
       <header className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              triggerHaptic(settings.hapticFeedback)
+              if (selectedBook) {
+                setSelectedBookKey(null)
+                setSelectedExamId('all')
+              } else {
+                onBack()
+              }
+            }}
             aria-label="返回"
             className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           >
             <ArrowLeft className="h-5 w-5 shrink-0" />
           </button>
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
-              錯題
-            </h1>
-            <p className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
-              待訂正 {uncorrectedTotal} ／ {activeRecords.length}
-            </p>
+          <div className="min-w-0">
+            {selectedBook ? (
+              <>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold ${SUBJECTS[selectedBook.subject].pillClass}`}
+                  >
+                    {SUBJECTS[selectedBook.subject].shortName}
+                  </span>
+                  <h1 className="truncate text-xl font-extrabold tracking-tight text-black dark:text-white">
+                    {selectedBook.bookName}
+                  </h1>
+                </div>
+                <p className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                  {selectedBook.examCount > 1 ? `共 ${selectedBook.examCount} 回・` : ''}
+                  待訂正 {selectedBook.uncorrectedCount} ／ {selectedBook.totalCount} 題
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+                  錯題題本
+                </h1>
+                <p className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                  待訂正 {uncorrectedTotal} ／ {activeRecords.length} 題
+                </p>
+              </>
+            )}
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => setShowCorrected((v) => !v)}
+          onClick={() => {
+            triggerHaptic(settings.hapticFeedback)
+            setShowCorrected((v) => !v)
+          }}
           className={`tap-target shrink-0 rounded-full px-3.5 py-2 text-xs font-bold border ${
             showCorrected
               ? 'border-[#30D158]/40 bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
@@ -131,135 +312,264 @@ export function WrongQuestionsPage({
         </button>
       </header>
 
-      {/* Filter Bar */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {(
-          [
-            { id: 'all', label: '全部' },
-            { id: 'math', label: '只看數學' },
-            { id: 'science', label: '只看自然' },
-            { id: 'chinese', label: '國綜' },
-            { id: 'english', label: '英文' },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              triggerHaptic(settings.hapticFeedback)
-              setFilter(tab.id)
-            }}
-            className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
-              filter === tab.id
-                ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {selectedBook ? (
+        /* ============ LEVEL 2: Inside One Workbook ============ */
+        <div className="space-y-4">
+          {roundOptions.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(settings.hapticFeedback)
+                  setSelectedExamId('all')
+                }}
+                className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold border ${
+                  selectedExamId === 'all'
+                    ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+                    : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                }`}
+              >
+                全部回數 ({selectedBook.totalCount})
+              </button>
+              {roundOptions.map((opt) => (
+                <button
+                  key={opt.examId}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    setSelectedExamId(opt.examId)
+                  }}
+                  className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold border ${
+                    selectedExamId === opt.examId
+                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                      : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                  }`}
+                >
+                  {opt.label} ({opt.count})
+                </button>
+              ))}
+            </div>
+          )}
 
-      {/* Wrong Question Cards */}
-      {filtered.length === 0 ? (
-        <div className="card-apple p-8 text-center space-y-2">
-          <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C759] dark:text-[#30D158]" />
-          <p className="text-base font-bold text-black dark:text-white">無待訂正錯題</p>
+          {detailItems.length === 0 ? (
+            <div className="card-apple p-8 text-center space-y-2">
+              <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C759] dark:text-[#30D158]" />
+              <p className="text-base font-bold text-black dark:text-white">這本目前沒有待訂正錯題</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {detailItems.map((item) => {
+                const meta = SUBJECTS[item.subject]
+                const wb = inferWorkbookMeta(item.examTitle, item.bookName, item.roundNumber)
+                const syntheticQ = { subFields: item.subFields, type: item.questionType }
+
+                return (
+                  <article key={item.id} className="card-apple p-4 space-y-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}>
+                          {wb.roundLabel ?? meta.shortName}
+                        </span>
+                        <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                          {item.examDate}
+                        </span>
+                        {item.corrected && (
+                          <span className="rounded-full bg-[#34C759]/15 dark:bg-[#30D158]/20 px-2 py-0.5 text-[11px] font-bold text-[#248A3D] dark:text-[#30D158]">
+                            ✓ 已訂正
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="mt-1.5 text-base font-extrabold text-black dark:text-white">
+                        第 {item.questionNumber} 題
+                        {item.section ? (
+                          <span className="ml-2 text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+                            {item.section}
+                          </span>
+                        ) : null}
+                      </h2>
+                      {item.practiceHistory.length > 0 && (
+                        <p className="text-xs text-neutral-500 dark:text-[#8E8E93] mt-0.5">
+                          重練 {item.practiceHistory.length} 次（最近：
+                          {item.practiceHistory[item.practiceHistory.length - 1].isCorrect
+                            ? '答對'
+                            : '仍答錯'}
+                          ）
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 text-sm">
+                      <div>
+                        <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
+                          原本作答
+                        </div>
+                        <div className="mt-0.5 font-bold text-[#FF3B30] dark:text-[#FF453A] break-all">
+                          {formatAnswerDisplay(item.userAnswer, syntheticQ)}
+                        </div>
+                      </div>
+                      <div className="border-l border-black/10 dark:border-white/10 pl-3">
+                        <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
+                          標準答案
+                        </div>
+                        <div className="mt-0.5 font-bold text-[#248A3D] dark:text-[#30D158] break-all">
+                          {formatAnswerDisplay(item.correctAnswer, syntheticQ)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openPractice(item)}
+                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-2 py-2.5 text-xs font-bold text-white whitespace-nowrap"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                        <span>重練</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(settings.hapticFeedback)
+                          void updateWrongQuestion(item.id, { corrected: !item.corrected })
+                        }}
+                        className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold border whitespace-nowrap ${
+                          item.corrected
+                            ? 'border-[#FF9F0A]/35 bg-[#FF9500]/12 dark:bg-[#FF9F0A]/18 text-[#C26900] dark:text-[#FF9F0A]'
+                            : 'border-[#30D158]/35 bg-[#34C759]/12 dark:bg-[#30D158]/18 text-[#248A3D] dark:text-[#30D158]'
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5 shrink-0" />
+                        <span>{item.corrected ? '取消訂正' : '已訂正'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(settings.hapticFeedback)
+                          void updateWrongQuestion(item.id, { removed: true })
+                        }}
+                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-2.5 text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] hover:text-[#FF3B30] dark:hover:text-[#FF453A] whitespace-nowrap"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>移除</span>
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((item) => {
-            const meta = SUBJECTS[item.subject]
-            const syntheticQ = { subFields: item.subFields, type: item.questionType }
+        /* ============ LEVEL 1: Subject-Categorized Workbook List ============ */
+        <div className="space-y-4">
+          {/* Subject Filter Chips */}
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(settings.hapticFeedback)
+                setSubjectFilter('all')
+              }}
+              className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
+                subjectFilter === 'all'
+                  ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+                  : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+              }`}
+            >
+              全部 ({visibleRecords.length})
+            </button>
+            {SUBJECT_LIST.map((s) => {
+              const cnt = visibleRecords.filter((w) => w.subject === s.id).length
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    setSubjectFilter(s.id)
+                  }}
+                  className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
+                    subjectFilter === s.id
+                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                      : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                  }`}
+                >
+                  {s.shortName} ({cnt})
+                </button>
+              )
+            })}
+          </div>
 
-            return (
-              <article key={item.id} className="card-apple p-4 space-y-3">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}>
-                      {meta.name}
-                    </span>
-                    <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
-                      {item.examDate}
-                    </span>
-                    {item.corrected && (
-                      <span className="rounded-full bg-[#34C759]/15 dark:bg-[#30D158]/20 px-2 py-0.5 text-[11px] font-bold text-[#248A3D] dark:text-[#30D158]">
-                        ✓ 已訂正
+          {booksBySubject.length === 0 ? (
+            <div className="card-apple p-8 text-center space-y-2">
+              <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C759] dark:text-[#30D158]" />
+              <p className="text-base font-bold text-black dark:text-white">無待訂正錯題</p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {booksBySubject.map(({ subjectMeta, books }) => (
+                <section key={subjectMeta.id} className="space-y-2.5">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${subjectMeta.pillClass}`}
+                      >
+                        {subjectMeta.name}
                       </span>
-                    )}
+                      <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                        {books.length} 本題本
+                      </span>
+                    </div>
                   </div>
-                  <h2 className="mt-1.5 text-base font-extrabold text-black dark:text-white">
-                    {item.examTitle} — 第 {item.questionNumber} 題
-                  </h2>
-                  {item.practiceHistory.length > 0 && (
-                    <p className="text-xs text-neutral-500 dark:text-[#8E8E93] mt-0.5">
-                      重練次數：{item.practiceHistory.length} 次（最近一次：
-                      {item.practiceHistory[item.practiceHistory.length - 1].isCorrect
-                        ? '答對'
-                        : '仍答錯'}
-                      ）
-                    </p>
-                  )}
-                </div>
 
-                <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 text-sm">
-                  <div>
-                    <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-                      原本作答
-                    </div>
-                    <div className="mt-0.5 font-bold text-[#FF3B30] dark:text-[#FF453A] break-all">
-                      {formatAnswerDisplay(item.userAnswer, syntheticQ)}
-                    </div>
-                  </div>
-                  <div className="border-l border-black/10 dark:border-white/10 pl-3">
-                    <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-                      標準答案
-                    </div>
-                    <div className="mt-0.5 font-bold text-[#248A3D] dark:text-[#30D158] break-all">
-                      {formatAnswerDisplay(item.correctAnswer, syntheticQ)}
-                    </div>
-                  </div>
-                </div>
+                  <div className="space-y-2.5">
+                    {books.map((book) => (
+                      <button
+                        key={book.key}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(settings.hapticFeedback)
+                          setSelectedBookKey(book.key)
+                          setSelectedExamId('all')
+                        }}
+                        className="card-apple tap-target w-full p-4 text-left flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white">
+                            <BookOpen className="h-5 w-5 shrink-0" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-base font-extrabold text-black dark:text-white">
+                              {book.bookName}
+                            </div>
+                            <div className="mt-0.5 text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                              {book.examCount > 1 ? `共 ${book.examCount} 回・` : ''}
+                              {book.latestDate}
+                            </div>
+                          </div>
+                        </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openPractice(item)}
-                    className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-2 py-2.5 text-xs font-bold text-white whitespace-nowrap"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                    <span>重練</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(settings.hapticFeedback)
-                      void updateWrongQuestion(item.id, { corrected: !item.corrected })
-                    }}
-                    className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold border whitespace-nowrap ${
-                      item.corrected
-                        ? 'border-[#FF9F0A]/35 bg-[#FF9500]/12 dark:bg-[#FF9F0A]/18 text-[#C26900] dark:text-[#FF9F0A]'
-                        : 'border-[#30D158]/35 bg-[#34C759]/12 dark:bg-[#30D158]/18 text-[#248A3D] dark:text-[#30D158]'
-                    }`}
-                  >
-                    <Check className="h-3.5 w-3.5 shrink-0" />
-                    <span>{item.corrected ? '取消訂正' : '已訂正'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(settings.hapticFeedback)
-                      void updateWrongQuestion(item.id, { removed: true })
-                    }}
-                    className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-2.5 text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] hover:text-[#FF3B30] dark:hover:text-[#FF453A] whitespace-nowrap"
-                  >
-                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                    <span>移除</span>
-                  </button>
-                </div>
-              </article>
-            )
-          })}
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
+                              book.uncorrectedCount > 0
+                                ? 'bg-[#FF3B30]/14 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
+                                : 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
+                            }`}
+                          >
+                            {book.uncorrectedCount > 0
+                              ? `${book.uncorrectedCount} 題`
+                              : `${book.totalCount} 已訂正`}
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400 dark:text-[#636366]" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -331,16 +641,18 @@ export function WrongQuestionsPage({
                   {practiceFeedback === 'correct' ? (
                     <>
                       <CheckCircle2 className="h-5 w-5 shrink-0" />
-                      太棒了！這次答對了！
+                      <span>答對了！</span>
                     </>
                   ) : (
                     <>
                       <XCircle className="h-5 w-5 shrink-0" />
-                      這次仍答錯，正確答案：
-                      {formatAnswerDisplay(practiceItem.correctAnswer, {
-                        subFields: practiceItem.subFields,
-                        type: practiceItem.questionType,
-                      })}
+                      <span>
+                        正確答案：
+                        {formatAnswerDisplay(practiceItem.correctAnswer, {
+                          subFields: practiceItem.subFields,
+                          type: practiceItem.questionType,
+                        })}
+                      </span>
                     </>
                   )}
                 </div>

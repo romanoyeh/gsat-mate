@@ -207,7 +207,11 @@ export function HomePage({
                   </h2>
                   <p className="text-sm text-neutral-500 dark:text-[#AEAEB2] tabular-nums">
                     {activeExam.status === 'graded' && activeExam.summary
-                      ? `${activeExam.summary.earnedPoints} / ${activeExam.summary.maxPoints} 分`
+                      ? activeExam.subject === 'science' &&
+                        activeExam.summary.scaledScore !== undefined &&
+                        activeExam.summary.maxPoints !== 128
+                        ? `${activeExam.summary.scaledScore} / 128 分（原 ${activeExam.summary.earnedPoints}/${activeExam.summary.maxPoints}）`
+                        : `${activeExam.summary.earnedPoints} / ${activeExam.summary.maxPoints} 分`
                       : `${prog.answered} / ${prog.total} 題`}
                   </p>
                 </div>

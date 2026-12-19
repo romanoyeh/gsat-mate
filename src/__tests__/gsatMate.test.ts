@@ -574,7 +574,96 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     const graded = await gradeAndPersistExam(exam.id)
     expect(graded?.questions[0].gradeResult?.verdict).toBe('correct')
   })
+
+  it('excludes missing-answer-key questions on 68-Q legacy Science exam and computes proportional 128-point score', async () => {
+    const { getTemplatesForSubject } = await import('../data/subjects')
+    const { saveExam } = await import('../db/database')
+
+    const legacyTemplate = getTemplatesForSubject('science').find(
+      (t) => t.id === 'science_legacy_68',
+    )
+    expect(legacyTemplate).toBeDefined()
+
+    const questions = legacyTemplate!.buildQuestions()
+    expect(questions).toHaveLength(68)
+
+    // Only 49 of 68 questions exist in current syllabus (Q1..Q49 have standard answers, Q50..Q68 have none)
+    // Student gets 39 right, 8 wrong, 2 unanswered among the 49 valid questions
+    for (let i = 0; i < 49; i += 1) {
+      questions[i].correctAnswer = { kind: 'single', choice: 'A' }
+      if (i < 39) {
+        questions[i].userAnswer = { kind: 'single', choice: 'A' }
+      } else if (i < 47) {
+        questions[i].userAnswer = { kind: 'single', choice: 'B' }
+      }
+      // i = 47, 48 left unanswered by student
+    }
+
+    const exam: ExamRecord = {
+      id: createUid('test_sci_68'),
+      subject: 'science',
+      title: '刷霸 第 3 回',
+      bookName: '刷霸',
+      roundNumber: 3,
+      examDate: '2026-12-19',
+      status: 'in_progress',
+      timerEnabled: true,
+      timerDurationSec: 110 * 60,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+
+    await saveExam(exam)
+    const graded = await gradeAndPersistExam(exam.id)
+
+    expect(graded?.summary?.totalQuestions).toBe(68)
+    expect(graded?.summary?.scoredQuestions).toBe(49)
+    expect(graded?.summary?.excludedQuestions).toBe(19)
+    expect(graded?.summary?.correctCount).toBe(39)
+    expect(graded?.summary?.wrongCount).toBe(8)
+    expect(graded?.summary?.unansweredCount).toBe(2)
+    expect(graded?.summary?.earnedPoints).toBe(78)
+    expect(graded?.summary?.maxPoints).toBe(98)
+    // Proportional 128-point score: (78 / (49 * 2)) * 128 = 101.877... -> 101.9
+    expect(graded?.summary?.scaledMaxPoints).toBe(128)
+    expect(graded?.summary?.scaledScore).toBe(101.9)
+
+    // Only the 10 real wrong/unanswered questions enter wrong bank (NOT the 19 out-of-syllabus ones)
+    const wrongs = await db.wrongQuestions.where('examId').equals(exam.id).toArray()
+    expect(wrongs).toHaveLength(10)
+    expect(wrongs[0].bookName).toBe('刷霸')
+    expect(wrongs[0].roundNumber).toBe(3)
+  })
+
+  it('infers workbook name and round number from both legacy titles and custom presets', async () => {
+    const { inferWorkbookMeta } = await import('../utils/gradingEngine')
+    const { getSettings, updateSettings } = await import('../db/database')
+
+    expect(inferWorkbookMeta('刷霸 8')).toEqual({
+      bookName: '刷霸',
+      roundNumber: 8,
+      roundLabel: '第 8 回',
+    })
+    expect(inferWorkbookMeta('刷霸 第 9 回')).toEqual({
+      bookName: '刷霸',
+      roundNumber: 9,
+      roundLabel: '第 9 回',
+    })
+    expect(inferWorkbookMeta('北區模擬考')).toEqual({
+      bookName: '北區模擬考',
+    })
+
+    await updateSettings({ customTitlePresets: ['刷霸', '大滿貫'] })
+    const saved = await getSettings()
+    expect(saved.customTitlePresets).toEqual(['刷霸', '大滿貫'])
+  })
 })
+
 
 
 

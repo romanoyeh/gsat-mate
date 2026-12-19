@@ -324,6 +324,14 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     ],
   },
   {
+    id: 'science_legacy_68',
+    subject: 'science',
+    name: '舊課綱／歷屆自然（68 題）',
+    description: '1–68 題・未填詳解自動排除，依比例換算滿分 128 分',
+    durationMin: 110,
+    buildQuestions: () => [...buildRangeQuestions(1, 68, 'single', 5, 2, '選擇題')],
+  },
+  {
     id: 'science_quick_20',
     subject: 'science',
     name: '自然練習（20 題）',

@@ -382,7 +382,11 @@ export function AnswerKeyPage({
       <ConfirmDialog
         open={confirmIncompleteOpen}
         title={`尚餘 ${missingCount} 題未填解答`}
-        description="確定先批改嗎？之後可隨時補填。"
+        description={
+          exam.subject === 'science'
+            ? '未填解答的題目會自動視為超綱／不存在（不計分），並依實際計分題數按比例換算為滿分 128 分。確定開始批改嗎？'
+            : '未填解答的題目將自動視為不計分（之後仍可補填解答重新批改）。確定開始批改嗎？'
+        }
         confirmLabel="立即批改"
         cancelLabel="繼續輸入"
         onConfirm={async () => {

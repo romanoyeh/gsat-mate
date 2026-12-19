@@ -5,9 +5,11 @@ import {
   ChevronUp,
   Clock,
   Minus,
+  Pencil,
   Plus,
   SlidersHorizontal,
   Trash2,
+  X,
 } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -18,6 +20,7 @@ import {
   SUBJECT_LIST,
   SUBJECTS,
 } from '../data/subjects'
+import { DEFAULT_TITLE_PRESETS, updateSettings } from '../db/database'
 import type {
   AppSettings,
   ExamRecord,
@@ -26,7 +29,7 @@ import type {
   QuestionType,
   SubjectId,
 } from '../types/exam'
-import { getGradableQuestions } from '../utils/gradingEngine'
+import { getGradableQuestions, inferWorkbookMeta } from '../utils/gradingEngine'
 import { getTodayDateString, triggerHaptic } from '../utils/haptics'
 
 interface CreateExamPageProps {
@@ -35,15 +38,28 @@ interface CreateExamPageProps {
   onCreated: (exam: ExamRecord) => Promise<void>
 }
 
-const TITLE_PRESETS = ['115 學測模擬考', '全國模擬考', '北區模擬考', '歷屆學測試題', '學校段考／週考']
 const DURATION_OPTIONS = [50, 80, 90, 100, 110]
 const OPTION_COUNT_CHOICES = [4, 5, 6, 10, 12]
+const QUICK_ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const
+
+function composeExamTitle(
+  bookName: string | null,
+  roundNumber: number | null,
+  subject: SubjectId,
+): string {
+  const base = bookName?.trim() || `${SUBJECTS[subject].name} 模擬考`
+  return roundNumber !== null ? `${base} 第 ${roundNumber} 回` : base
+}
 
 export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPageProps) {
   const [subject, setSubject] = useState<SubjectId>('mathA')
   const initialTemplates = getTemplatesForSubject('mathA')
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(initialTemplates[0].id)
+  const [selectedBook, setSelectedBook] = useState<string | null>(null)
+  const [roundNumber, setRoundNumber] = useState<number | null>(null)
   const [title, setTitle] = useState<string>(`115 學測 ${SUBJECTS.mathA.name} 模擬考`)
+  const [editingPresets, setEditingPresets] = useState<boolean>(false)
+  const [newPresetText, setNewPresetText] = useState<string>('')
   const [examDate, setExamDate] = useState<string>(getTodayDateString())
   const [timerEnabled, setTimerEnabled] = useState<boolean>(true)
   const [durationMin, setDurationMin] = useState<number>(SUBJECTS.mathA.defaultDurationMin)
@@ -63,6 +79,11 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
   const [batchPoints, setBatchPoints] = useState<number>(2)
   const [submitting, setSubmitting] = useState<boolean>(false)
 
+  const titlePresets =
+    settings.customTitlePresets && settings.customTitlePresets.length > 0
+      ? settings.customTitlePresets
+      : DEFAULT_TITLE_PRESETS
+
   const handleSelectSubject = (nextSubject: SubjectId) => {
     triggerHaptic(settings.hapticFeedback)
     setSubject(nextSubject)
@@ -71,7 +92,13 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
     setSelectedTemplateId(first.id)
     setQuestions(first.buildQuestions())
     setDurationMin(first.durationMin)
-    setTitle(`115 學測 ${SUBJECTS[nextSubject].name} 模擬考`)
+    if (selectedBook) {
+      setTitle(composeExamTitle(selectedBook, roundNumber, nextSubject))
+    } else if (roundNumber !== null) {
+      setTitle(composeExamTitle(null, roundNumber, nextSubject))
+    } else {
+      setTitle(`115 學測 ${SUBJECTS[nextSubject].name} 模擬考`)
+    }
     if (nextSubject === 'mathA' || nextSubject === 'mathB') {
       setBatchType('math_fill')
       setBatchPoints(5)
@@ -83,6 +110,46 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
       setBatchType('single')
       setBatchOptionCount(5)
       setBatchPoints(2)
+    }
+  }
+
+  const handleSelectBookPreset = (preset: string) => {
+    triggerHaptic(settings.hapticFeedback)
+    if (selectedBook === preset) {
+      setSelectedBook(null)
+      setTitle(composeExamTitle(null, roundNumber, subject))
+    } else {
+      setSelectedBook(preset)
+      setTitle(composeExamTitle(preset, roundNumber, subject))
+    }
+  }
+
+  const handleSelectRound = (nextRound: number | null) => {
+    triggerHaptic(settings.hapticFeedback)
+    setRoundNumber(nextRound)
+    const baseBook = selectedBook ?? inferWorkbookMeta(title).bookName
+    setTitle(composeExamTitle(baseBook, nextRound, subject))
+  }
+
+  const handleAddPreset = async () => {
+    const clean = newPresetText.trim()
+    if (!clean) return
+    triggerHaptic(settings.hapticFeedback)
+    const nextList = [clean, ...titlePresets.filter((p) => p !== clean)]
+    await updateSettings({ customTitlePresets: nextList })
+    setNewPresetText('')
+    setSelectedBook(clean)
+    setTitle(composeExamTitle(clean, roundNumber, subject))
+  }
+
+  const handleRemovePreset = async (preset: string) => {
+    triggerHaptic(settings.hapticFeedback)
+    const nextList = titlePresets.filter((p) => p !== preset)
+    await updateSettings({
+      customTitlePresets: nextList.length > 0 ? nextList : DEFAULT_TITLE_PRESETS,
+    })
+    if (selectedBook === preset) {
+      setSelectedBook(null)
     }
   }
 
@@ -172,10 +239,18 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
     setSubmitting(true)
     triggerHaptic(settings.hapticFeedback)
     const now = Date.now()
+    const finalTitle = title.trim() || `${SUBJECTS[subject].name} 模擬考`
+    const inferred = inferWorkbookMeta(
+      finalTitle,
+      selectedBook ?? undefined,
+      roundNumber ?? undefined,
+    )
     const exam: ExamRecord = {
       id: createUid('exam'),
       subject,
-      title: title.trim() || `${SUBJECTS[subject].name} 模擬考`,
+      title: finalTitle,
+      bookName: inferred.bookName,
+      roundNumber: inferred.roundNumber,
       examDate,
       status: 'in_progress',
       templateId: selectedTemplateId,
@@ -193,7 +268,6 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
   }
 
   const templates = getTemplatesForSubject(subject)
-  const subjectMeta = SUBJECTS[subject]
   const scoredCount = getGradableQuestions(questions).length
   const totalPoints = questions
     .filter((q) => q.includeInScore && q.type !== 'handwritten_skip')
@@ -290,34 +364,170 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
         </div>
       </section>
 
-      {/* Step 3: Exam Info */}
-      <section className="card-apple p-4 space-y-3.5">
-        <div className="space-y-2">
+      {/* Step 3: Exam Info (Custom Book Presets + 1-Tap Round Picker) */}
+      <section className="card-apple p-4 space-y-4">
+        {/* Book Name Presets + Customizer */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93]">
+              題本預選
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(settings.hapticFeedback)
+                setEditingPresets((v) => !v)
+              }}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+                editingPresets
+                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                  : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#AEAEB2]'
+              }`}
+            >
+              <Pencil className="h-3 w-3 shrink-0" />
+              <span>{editingPresets ? '完成' : '自訂'}</span>
+            </button>
+          </div>
+
           <div className="flex flex-wrap gap-1.5">
-            {TITLE_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => {
-                  triggerHaptic(settings.hapticFeedback)
-                  setTitle(`${preset}（${subjectMeta.shortName}）`)
+            {titlePresets.map((preset) => {
+              const active = selectedBook === preset
+              return (
+                <div
+                  key={preset}
+                  className={`inline-flex items-center rounded-full border transition-colors ${
+                    active && !editingPresets
+                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                      : 'border-transparent bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-800 dark:text-neutral-200'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      editingPresets ? void handleRemovePreset(preset) : handleSelectBookPreset(preset)
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold min-h-[38px]"
+                  >
+                    <span>{preset}</span>
+                    {editingPresets && (
+                      <X className="h-3.5 w-3.5 shrink-0 text-[#FF3B30] dark:text-[#FF453A]" />
+                    )}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+
+          {editingPresets && (
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="text"
+                aria-label="新增題本預選名稱"
+                value={newPresetText}
+                onChange={(e) => setNewPresetText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleAddPreset()
+                  }
                 }}
-                className="rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 min-h-[34px]"
+                placeholder="輸入常用題本（例：刷霸、大滿貫）"
+                className="min-w-0 flex-1 rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 text-sm font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={!newPresetText.trim()}
+                onClick={() => void handleAddPreset()}
+                className="tap-target shrink-0 inline-flex items-center gap-1 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40"
               >
-                {preset}
+                <Plus className="h-4 w-4 shrink-0" />
+                <span>新增</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 1-Tap Round Picker (Zero typing!) */}
+        <div className="space-y-2 pt-3 border-t border-black/6 dark:border-white/10">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93]">
+              回數
+            </span>
+            {roundNumber !== null ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="減少回數"
+                  onClick={() =>
+                    handleSelectRound(roundNumber > 1 ? roundNumber - 1 : null)
+                  }
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white"
+                >
+                  <Minus className="h-3.5 w-3.5 shrink-0" />
+                </button>
+                <span className="min-w-[54px] text-center text-xs font-extrabold text-[#007AFF] dark:text-[#64D2FF] tabular-nums">
+                  第 {roundNumber} 回
+                </span>
+                <button
+                  type="button"
+                  aria-label="增加回數"
+                  onClick={() => handleSelectRound(Math.min(50, roundNumber + 1))}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </div>
+            ) : (
+              <span className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
+                不指定
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleSelectRound(null)}
+              className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
+                roundNumber === null
+                  ? 'bg-black dark:bg-white text-white dark:text-black'
+                  : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-neutral-300'
+              }`}
+            >
+              無
+            </button>
+            {QUICK_ROUNDS.map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => handleSelectRound(num)}
+                className={`min-h-[42px] rounded-xl text-sm font-extrabold tabular-nums transition-colors ${
+                  roundNumber === num
+                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white'
+                }`}
+              >
+                {num}
               </button>
             ))}
           </div>
-          <input
-            id="exam-title-input"
-            type="text"
-            aria-label="考試名稱"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="考試名稱"
-            className="w-full rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
-          />
         </div>
+
+        {/* Editable Exam Title */}
+        <input
+          id="exam-title-input"
+          type="text"
+          aria-label="考試名稱"
+          value={title}
+          onChange={(e) => {
+            setTitle(e.target.value)
+            if (selectedBook && !e.target.value.startsWith(selectedBook)) {
+              setSelectedBook(null)
+            }
+          }}
+          placeholder="考試名稱"
+          className="w-full rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
+        />
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-2.5 overflow-hidden">

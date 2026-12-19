@@ -114,15 +114,45 @@ export function ExamResultPage({
 
           <div className="grid grid-cols-2 gap-4 items-center">
             <div>
-              <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">總得分</div>
-              <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
-                <span className="text-4xl font-extrabold text-black dark:text-white">
-                  {summary.earnedPoints}
-                </span>
-                <span className="text-base font-bold text-neutral-400 dark:text-[#8E8E93]">
-                  / {summary.maxPoints}
-                </span>
-              </div>
+              {exam.subject === 'science' &&
+              summary.scaledScore !== undefined &&
+              summary.scaledMaxPoints === 128 &&
+              summary.maxPoints !== 128 ? (
+                <>
+                  <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+                    比例換算（滿分 128）
+                  </div>
+                  <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+                    <span
+                      data-testid="science-scaled-score"
+                      className="text-4xl font-extrabold text-black dark:text-white"
+                    >
+                      {summary.scaledScore}
+                    </span>
+                    <span className="text-base font-bold text-neutral-400 dark:text-[#8E8E93]">
+                      / 128
+                    </span>
+                  </div>
+                  <div className="mt-1 text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                    原始 {summary.earnedPoints} / {summary.maxPoints} 分（實計{' '}
+                    {summary.scoredQuestions} 題）
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+                    總得分
+                  </div>
+                  <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+                    <span className="text-4xl font-extrabold text-black dark:text-white">
+                      {summary.earnedPoints}
+                    </span>
+                    <span className="text-base font-bold text-neutral-400 dark:text-[#8E8E93]">
+                      / {summary.maxPoints}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
             <div className="text-right">
               <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
@@ -139,6 +169,11 @@ export function ExamResultPage({
               >
                 {summary.accuracy}%
               </div>
+              {summary.excludedQuestions > 0 && (
+                <div className="mt-1 text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                  不計分 {summary.excludedQuestions} 題
+                </div>
+              )}
             </div>
           </div>
 
@@ -276,7 +311,7 @@ export function ExamResultPage({
               Icon: AlertCircle,
             },
             excluded: {
-              label: '紙本手寫（不計分）',
+              label: q.type === 'handwritten_skip' ? '紙本手寫（不計分）' : '無解答（不計分）',
               cls: 'bg-neutral-200/80 dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#AEAEB2]',
               Icon: MinusCircle,
             },

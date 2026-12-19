@@ -128,7 +128,11 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                     <span className="inline-flex items-center gap-1.5 font-bold text-[#248A3D] dark:text-[#30D158]">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>
-                        得分 {exam.summary.earnedPoints} / {exam.summary.maxPoints}
+                        {exam.subject === 'science' &&
+                        exam.summary.scaledScore !== undefined &&
+                        exam.summary.maxPoints !== 128
+                          ? `換算 ${exam.summary.scaledScore} / 128（原 ${exam.summary.earnedPoints}/${exam.summary.maxPoints}）`
+                          : `得分 ${exam.summary.earnedPoints} / ${exam.summary.maxPoints}`}
                       </span>
                     </span>
                     <span className="shrink-0 font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">

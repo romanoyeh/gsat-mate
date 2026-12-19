@@ -5,9 +5,43 @@ import type {
   MultiChoiceScoringMode,
   QuestionConfig,
   QuestionGradeResult,
+  SubjectId,
   WrongQuestionRecord,
 } from '../types/exam'
 import { compareMathAnswers, sanitizeMathString } from './mathEngine'
+
+export function inferWorkbookMeta(
+  title: string,
+  explicitBookName?: string,
+  explicitRoundNumber?: number,
+): { bookName: string; roundNumber?: number; roundLabel?: string } {
+  if (explicitBookName && explicitBookName.trim().length > 0) {
+    const cleanBook = explicitBookName.trim()
+    return {
+      bookName: cleanBook,
+      roundNumber: explicitRoundNumber,
+      roundLabel: explicitRoundNumber !== undefined ? `第 ${explicitRoundNumber} 回` : undefined,
+    }
+  }
+  const trimmed = title.trim()
+  const explicitRoundMatch = trimmed.match(/^(.+?)\s*第\s*(\d+)\s*回$/)
+  if (explicitRoundMatch) {
+    const book = explicitRoundMatch[1].trim()
+    const num = Number.parseInt(explicitRoundMatch[2], 10)
+    if (book.length > 0 && !Number.isNaN(num)) {
+      return { bookName: book, roundNumber: num, roundLabel: `第 ${num} 回` }
+    }
+  }
+  const trailingNumMatch = trimmed.match(/^(.+?)(?:\s+|[-_#]+)(\d{1,2})$/)
+  if (trailingNumMatch) {
+    const book = trailingNumMatch[1].trim()
+    const num = Number.parseInt(trailingNumMatch[2], 10)
+    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 50) {
+      return { bookName: book, roundNumber: num, roundLabel: `第 ${num} 回` }
+    }
+  }
+  return { bookName: trimmed || '未命名題本' }
+}
 
 export function isAnswerFilled(answer: AnswerValue | null | undefined): boolean {
   if (!answer) return false
@@ -97,6 +131,15 @@ export function gradeQuestion(
 
   // Respect existing manual override if user confirmed it
   if (question.gradeResult?.manualOverride) {
+    if (question.gradeResult.manualOverride === 'excluded') {
+      return {
+        ...question.gradeResult,
+        verdict: 'excluded',
+        earnedPoints: 0,
+        maxPoints: 0,
+        note: '人工標記：不計分（超綱／略過）',
+      }
+    }
     const isCorrect = question.gradeResult.manualOverride === 'correct'
     return {
       ...question.gradeResult,
@@ -107,22 +150,23 @@ export function gradeQuestion(
     }
   }
 
-  // Unanswered can NEVER be marked correct
+  // If no standard answer key was entered (e.g. out-of-syllabus question in older 68-Q Science papers),
+  // treat the question as non-existent and exclude it from denominator, accuracy, and wrong bank.
+  if (!isAnswerFilled(question.correctAnswer)) {
+    return {
+      verdict: 'excluded',
+      earnedPoints: 0,
+      maxPoints: 0,
+      note: '無標準答案（視為超綱／不存在，不計分）',
+    }
+  }
+
+  // Unanswered can NEVER be marked correct when a standard answer exists
   if (!isAnswerFilled(question.userAnswer)) {
     return {
       verdict: 'unanswered',
       earnedPoints: 0,
       maxPoints,
-    }
-  }
-
-  // If no standard answer entered yet
-  if (!isAnswerFilled(question.correctAnswer)) {
-    return {
-      verdict: 'needs_manual',
-      earnedPoints: 0,
-      maxPoints,
-      note: '尚未輸入標準答案',
     }
   }
 
@@ -294,7 +338,7 @@ export function gradeExam(exam: ExamRecord): ExamRecord {
     }
   })
 
-  const summary = computeExamSummary(gradedQuestions)
+  const summary = computeExamSummary(gradedQuestions, exam.subject)
 
   return {
     ...exam,
@@ -306,7 +350,10 @@ export function gradeExam(exam: ExamRecord): ExamRecord {
   }
 }
 
-export function computeExamSummary(questions: QuestionConfig[]): ExamSummary {
+export function computeExamSummary(
+  questions: QuestionConfig[],
+  subject?: SubjectId,
+): ExamSummary {
   let scoredQuestions = 0
   let excludedQuestions = 0
   let answeredCount = 0
@@ -319,7 +366,11 @@ export function computeExamSummary(questions: QuestionConfig[]): ExamSummary {
   let maxPoints = 0
 
   for (const q of questions) {
-    if (!q.includeInScore || q.type === 'handwritten_skip') {
+    if (
+      !q.includeInScore ||
+      q.type === 'handwritten_skip' ||
+      q.gradeResult?.verdict === 'excluded'
+    ) {
       excludedQuestions += 1
       continue
     }
@@ -352,8 +403,17 @@ export function computeExamSummary(questions: QuestionConfig[]): ExamSummary {
     }
   }
 
+  const roundedEarned = Math.round(earnedPoints * 100) / 100
+  const roundedMax = Math.round(maxPoints * 100) / 100
   const accuracy =
     scoredQuestions > 0 ? Math.round((correctCount / scoredQuestions) * 1000) / 10 : 0
+
+  // For GSAT Science (full score 128), compute proportional 128-point score: (earned / max) * 128
+  const isScienceScaled = subject === 'science' && roundedMax > 0
+  const scaledMaxPoints = isScienceScaled ? 128 : undefined
+  const scaledScore = isScienceScaled
+    ? Math.round((roundedEarned / roundedMax) * 128 * 10) / 10
+    : undefined
 
   return {
     totalQuestions: questions.length,
@@ -366,8 +426,10 @@ export function computeExamSummary(questions: QuestionConfig[]): ExamSummary {
     unansweredCount,
     needsManualCount,
     accuracy,
-    earnedPoints: Math.round(earnedPoints * 100) / 100,
-    maxPoints: Math.round(maxPoints * 100) / 100,
+    earnedPoints: roundedEarned,
+    maxPoints: roundedMax,
+    scaledScore,
+    scaledMaxPoints,
   }
 }
 
@@ -380,6 +442,7 @@ export function extractWrongQuestionsFromExam(
 ): WrongQuestionRecord[] {
   const now = Date.now()
   const records: WrongQuestionRecord[] = []
+  const workbook = inferWorkbookMeta(exam.title, exam.bookName, exam.roundNumber)
 
   for (const q of exam.questions) {
     if (!q.includeInScore || q.type === 'handwritten_skip') continue
@@ -393,6 +456,8 @@ export function extractWrongQuestionsFromExam(
         questionId: q.id,
         subject: exam.subject,
         examTitle: exam.title,
+        bookName: workbook.bookName,
+        roundNumber: workbook.roundNumber,
         examDate: exam.examDate,
         questionNumber: q.number,
         section: q.section,

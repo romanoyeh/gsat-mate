@@ -20,6 +20,14 @@ import {
   isAnswerFilled,
 } from '../utils/gradingEngine'
 
+export const DEFAULT_TITLE_PRESETS = [
+  '115 學測模擬考',
+  '全國模擬考',
+  '北區模擬考',
+  '歷屆試題',
+  '學校模考',
+]
+
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   themeMode: 'dark',
@@ -30,6 +38,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoAdvanceAnswerKey: true,
   hapticFeedback: true,
   oneHandedLayout: true,
+  customTitlePresets: DEFAULT_TITLE_PRESETS,
 }
 
 class GsatMateDatabase extends Dexie {
@@ -422,7 +431,7 @@ export async function gradeAndPersistExam(examId: string): Promise<ExamRecord | 
 export async function setManualGradeOverride(
   examId: string,
   questionId: string,
-  override: 'correct' | 'wrong',
+  override: 'correct' | 'wrong' | 'excluded',
 ): Promise<ExamRecord | undefined> {
   const exam = await db.exams.get(examId)
   if (!exam) return undefined

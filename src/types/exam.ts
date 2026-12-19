@@ -36,7 +36,7 @@ export interface QuestionGradeResult {
   verdict: GradeVerdict
   earnedPoints: number
   maxPoints: number
-  manualOverride?: 'correct' | 'wrong'
+  manualOverride?: 'correct' | 'wrong' | 'excluded'
   note?: string
   fieldResults?: Record<string, 'correct' | 'wrong' | 'unanswered' | 'needs_manual'>
 }
@@ -74,6 +74,8 @@ export interface ExamSummary {
   accuracy: number // 0 - 100
   earnedPoints: number
   maxPoints: number
+  scaledScore?: number // Proportional score on standard scale (e.g. Science out of 128)
+  scaledMaxPoints?: number // e.g. 128 for Science
 }
 
 export type OptionStyle = 'alpha' | 'numeric'
@@ -82,6 +84,8 @@ export interface ExamRecord {
   id: string
   subject: SubjectId
   title: string
+  bookName?: string // Workbook / series name for grouping wrong questions (e.g. "刷霸")
+  roundNumber?: number // Optional round number (e.g. 1, 2, 8)
   examDate: string // YYYY-MM-DD
   status: ExamStatus
   templateId?: string
@@ -111,6 +115,8 @@ export interface WrongQuestionRecord {
   questionId: string
   subject: SubjectId
   examTitle: string
+  bookName?: string
+  roundNumber?: number
   examDate: string
   questionNumber: string
   section?: string
@@ -137,6 +143,7 @@ export interface AppSettings {
   autoAdvanceAnswerKey: boolean
   hapticFeedback: boolean
   oneHandedLayout: boolean
+  customTitlePresets?: string[]
 }
 
 export interface BackupPayload {
