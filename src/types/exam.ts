@@ -37,6 +37,7 @@ export interface QuestionGradeResult {
   earnedPoints: number
   maxPoints: number
   manualOverride?: 'correct' | 'wrong' | 'excluded'
+  manualDeduction?: number // Custom points deducted on this single question (0..maxPoints)
   note?: string
   fieldResults?: Record<string, 'correct' | 'wrong' | 'unanswered' | 'needs_manual'>
 }

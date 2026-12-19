@@ -20,6 +20,7 @@ import {
   updateExamManualScores,
   updateQuestionConfigInExam,
   updateQuestionCorrectAnswer,
+  updateQuestionScoring,
   updateQuestionUserAnswer,
   updateWrongQuestion,
 } from '../db/database'
@@ -852,7 +853,67 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     expect(afterManual?.summary?.earnedPoints).toBe(24.5)
     expect(afterManual?.summary?.maxPoints).toBe(30)
   })
+
+  it('supports per-question custom deduction, point weight adjustment, wrong-bank sync, and reset to auto', async () => {
+    const q1 = createQuestion({ number: '25', type: 'multi', optionCount: 5, points: 4 })
+    q1.userAnswer = { kind: 'multi', choices: ['A', 'B'] }
+    q1.correctAnswer = { kind: 'multi', choices: ['A', 'C', 'D'] } // 0 pts auto (3 wrong options)
+
+    const exam: ExamRecord = {
+      id: createUid('exam'),
+      subject: 'chinese',
+      title: '115 國綜模考',
+      examDate: '2026-12-19',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 5400,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    await createExam(exam)
+    const initial = await gradeAndPersistExam(exam.id)
+    expect(initial?.questions[0].gradeResult?.verdict).toBe('wrong')
+    expect(initial?.summary?.earnedPoints).toBe(0)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(1)
+
+    // Custom deduction: deduct 1.5 out of 4 -> 2.5 earned (partial)
+    const afterPartial = await updateQuestionScoring(exam.id, q1.id, { manualDeduction: 1.5 })
+    expect(afterPartial?.questions[0].gradeResult?.verdict).toBe('partial')
+    expect(afterPartial?.questions[0].gradeResult?.earnedPoints).toBe(2.5)
+    expect(afterPartial?.questions[0].gradeResult?.manualDeduction).toBe(1.5)
+    expect(afterPartial?.summary?.earnedPoints).toBe(2.5)
+
+    // Persists through re-grade
+    const regraded = await gradeAndPersistExam(exam.id)
+    expect(regraded?.questions[0].gradeResult?.earnedPoints).toBe(2.5)
+    expect(regraded?.questions[0].gradeResult?.manualDeduction).toBe(1.5)
+
+    // Change weight to 5 with same deduction 1.5 -> 3.5 earned
+    const afterWeight = await updateQuestionScoring(exam.id, q1.id, { points: 5 })
+    expect(afterWeight?.questions[0].points).toBe(5)
+    expect(afterWeight?.questions[0].gradeResult?.earnedPoints).toBe(3.5)
+    expect(afterWeight?.summary?.maxPoints).toBe(5)
+
+    // Deduct 0 -> full marks & removed from wrong bank
+    const afterFull = await updateQuestionScoring(exam.id, q1.id, { manualDeduction: 0 })
+    expect(afterFull?.questions[0].gradeResult?.verdict).toBe('correct')
+    expect(afterFull?.questions[0].gradeResult?.earnedPoints).toBe(5)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(0)
+
+    // Reset to automatic grading -> back to wrong & re-added to wrong bank
+    const afterReset = await updateQuestionScoring(exam.id, q1.id, { manualDeduction: null })
+    expect(afterReset?.questions[0].gradeResult?.verdict).toBe('wrong')
+    expect(afterReset?.questions[0].gradeResult?.manualDeduction).toBeUndefined()
+    expect(afterReset?.summary?.earnedPoints).toBe(0)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(1)
+  })
 })
+
 
 
 

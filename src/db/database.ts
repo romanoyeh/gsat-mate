@@ -542,6 +542,7 @@ export async function setManualGradeOverride(
           earnedPoints: override === 'correct' ? q.points : 0,
           maxPoints: override === 'excluded' ? 0 : q.points,
           manualOverride: override,
+          manualDeduction: undefined,
           note:
             override === 'excluded'
               ? '人工標記：不計分（超綱／略過）'
@@ -550,6 +551,74 @@ export async function setManualGradeOverride(
                 : '人工確認：判定錯誤',
           fieldResults: q.gradeResult?.fieldResults,
         },
+      }
+    }),
+  }
+
+  await db.exams.put(patched)
+  return gradeAndPersistExam(examId)
+}
+
+export async function updateQuestionScoring(
+  examId: string,
+  questionId: string,
+  patch: {
+    points?: number
+    manualDeduction?: number | null // null = reset to automatic grading
+  },
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const patched: ExamRecord = {
+    ...exam,
+    questions: exam.questions.map((q) => {
+      if (q.id !== questionId) return q
+      const nextPoints =
+        patch.points !== undefined && Number.isFinite(patch.points)
+          ? Math.max(0.5, Math.min(100, Math.round(patch.points * 100) / 100))
+          : q.points
+
+      if (patch.manualDeduction === null) {
+        return {
+          ...q,
+          points: nextPoints,
+          gradeResult: q.gradeResult
+            ? {
+                ...q.gradeResult,
+                manualOverride:
+                  q.gradeResult.manualOverride === 'excluded' ? 'excluded' : undefined,
+                manualDeduction: undefined,
+              }
+            : undefined,
+        }
+      }
+
+      if (patch.manualDeduction !== undefined && Number.isFinite(patch.manualDeduction)) {
+        const clampedDeduction = Math.max(
+          0,
+          Math.min(nextPoints, Math.round(patch.manualDeduction * 100) / 100),
+        )
+        const earned = Math.round((nextPoints - clampedDeduction) * 100) / 100
+        const verdict =
+          clampedDeduction === 0 ? 'correct' : earned > 0 ? 'partial' : 'wrong'
+        return {
+          ...q,
+          points: nextPoints,
+          gradeResult: {
+            verdict,
+            earnedPoints: earned,
+            maxPoints: nextPoints,
+            manualDeduction: clampedDeduction,
+            fieldResults: q.gradeResult?.fieldResults,
+          },
+        }
+      }
+
+      // Only points changed
+      return {
+        ...q,
+        points: nextPoints,
       }
     }),
   }

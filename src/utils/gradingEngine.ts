@@ -130,17 +130,43 @@ export function gradeQuestion(
 
   const maxPoints = question.points
 
+  // Respect existing manual exclusion override
+  if (question.gradeResult?.manualOverride === 'excluded') {
+    return {
+      ...question.gradeResult,
+      verdict: 'excluded',
+      earnedPoints: 0,
+      maxPoints: 0,
+      note: '人工標記：不計分（超綱／略過）',
+    }
+  }
+
+  // Respect custom per-question deduction if user adjusted it
+  if (
+    question.gradeResult?.manualDeduction !== undefined &&
+    Number.isFinite(question.gradeResult.manualDeduction)
+  ) {
+    const deduction = Math.max(
+      0,
+      Math.min(maxPoints, Math.round(question.gradeResult.manualDeduction * 100) / 100),
+    )
+    const earned = Math.round((maxPoints - deduction) * 100) / 100
+    const verdict = deduction === 0 ? 'correct' : earned > 0 ? 'partial' : 'wrong'
+    return {
+      ...question.gradeResult,
+      verdict,
+      earnedPoints: earned,
+      maxPoints,
+      manualDeduction: deduction,
+      note:
+        deduction === 0
+          ? `手動調整：扣 0 分（實得 ${earned} / ${maxPoints} 分）`
+          : `手動調整：扣 ${deduction} 分（實得 ${earned} / ${maxPoints} 分）`,
+    }
+  }
+
   // Respect existing manual override if user confirmed it
   if (question.gradeResult?.manualOverride) {
-    if (question.gradeResult.manualOverride === 'excluded') {
-      return {
-        ...question.gradeResult,
-        verdict: 'excluded',
-        earnedPoints: 0,
-        maxPoints: 0,
-        note: '人工標記：不計分（超綱／略過）',
-      }
-    }
     const isCorrect = question.gradeResult.manualOverride === 'correct'
     return {
       ...question.gradeResult,
