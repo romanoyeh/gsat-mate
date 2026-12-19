@@ -193,21 +193,34 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
   }
 
   const updateQuestionAt = (id: string, patch: Partial<QuestionConfig>) => {
+    const defaultPts =
+      subject === 'mathA' || subject === 'mathB' ? 5 : subject === 'english' ? 1 : 2
     setQuestions((prev) =>
       prev.map((q) => {
         if (q.id !== id) return q
         const nextType = patch.type ?? q.type
+        const leavingHandwritten = q.type === 'handwritten_skip' && nextType !== 'handwritten_skip'
         const next: QuestionConfig = {
           ...q,
           ...patch,
           isMulti: nextType === 'multi',
           isNumericFill: nextType === 'math_fill',
+          points:
+            patch.points !== undefined
+              ? patch.points
+              : nextType === 'handwritten_skip'
+                ? 0
+                : leavingHandwritten && q.points <= 0
+                  ? defaultPts
+                  : q.points,
           includeInScore:
             patch.includeInScore !== undefined
               ? patch.includeInScore
               : nextType === 'handwritten_skip'
                 ? false
-                : q.includeInScore,
+                : leavingHandwritten
+                  ? true
+                  : q.includeInScore,
         }
         if (nextType === 'math_fill' && (!next.subFields || next.subFields.length === 0)) {
           next.subFields = [{ id: `${next.number}-1`, label: next.number }]

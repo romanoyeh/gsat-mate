@@ -38,7 +38,11 @@ export function StatisticsPage({
 
   const totalCorrect = filteredGraded.reduce((acc, e) => acc + (e.summary?.correctCount ?? 0), 0)
   const totalWrong = filteredGraded.reduce(
-    (acc, e) => acc + (e.summary?.wrongCount ?? 0) + (e.summary?.unansweredCount ?? 0),
+    (acc, e) =>
+      acc +
+      (e.summary?.wrongCount ?? 0) +
+      (e.summary?.partialCount ?? 0) +
+      (e.summary?.unansweredCount ?? 0),
     0,
   )
   const avgAccuracy =
@@ -62,7 +66,11 @@ export function StatisticsPage({
     const list = gradedExams.filter((e) => e.subject === meta.id)
     const correct = list.reduce((a, e) => a + (e.summary?.correctCount ?? 0), 0)
     const wrong = list.reduce(
-      (a, e) => a + (e.summary?.wrongCount ?? 0) + (e.summary?.unansweredCount ?? 0),
+      (a, e) =>
+        a +
+        (e.summary?.wrongCount ?? 0) +
+        (e.summary?.partialCount ?? 0) +
+        (e.summary?.unansweredCount ?? 0),
       0,
     )
     const avg =
@@ -263,7 +271,11 @@ export function StatisticsPage({
                     {exam.summary?.accuracy}%
                   </div>
                   <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
-                    {exam.summary?.earnedPoints}/{exam.summary?.maxPoints} 分
+                    {exam.subject === 'science' &&
+                    exam.summary?.scaledScore !== undefined &&
+                    exam.summary.maxPoints !== 128
+                      ? `換算 ${exam.summary.scaledScore}/128 分`
+                      : `${exam.summary?.earnedPoints}/${exam.summary?.maxPoints} 分`}
                   </div>
                 </div>
               </button>

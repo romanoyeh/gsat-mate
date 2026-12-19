@@ -73,13 +73,18 @@ export function WrongQuestionsPage({
     subject: SubjectId
     bookName: string
   } | null>(null)
-  const [practiceItem, setPracticeItem] = useState<WrongQuestionRecord | null>(null)
+  const [practiceItemId, setPracticeItemId] = useState<string | null>(null)
   const [practiceAnswer, setPracticeAnswer] = useState<AnswerValue | null>(null)
   const [practiceFeedback, setPracticeFeedback] = useState<'correct' | 'wrong' | null>(null)
 
   const activeRecords = useMemo(
     () => wrongQuestions.filter((w) => !w.removed),
     [wrongQuestions],
+  )
+
+  const practiceItem = useMemo(
+    () => (practiceItemId ? activeRecords.find((w) => w.id === practiceItemId) ?? null : null),
+    [practiceItemId, activeRecords],
   )
 
   const visibleRecords = useMemo(
@@ -215,7 +220,7 @@ export function WrongQuestionsPage({
 
   const openPractice = (item: WrongQuestionRecord) => {
     triggerHaptic(settings.hapticFeedback)
-    setPracticeItem(item)
+    setPracticeItemId(item.id)
     setPracticeAnswer(null)
     setPracticeFeedback(null)
   }
@@ -661,7 +666,7 @@ export function WrongQuestionsPage({
               <button
                 type="button"
                 aria-label="關閉練習視窗"
-                onClick={() => setPracticeItem(null)}
+                onClick={() => setPracticeItemId(null)}
                 className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-white"
               >
                 <X className="h-5 w-5 shrink-0" />
@@ -729,7 +734,7 @@ export function WrongQuestionsPage({
                     type="button"
                     onClick={async () => {
                       await updateWrongQuestion(practiceItem.id, { corrected: true })
-                      setPracticeItem(null)
+                      setPracticeItemId(null)
                     }}
                     className="tap-target shrink-0 rounded-xl bg-[#34C759] dark:bg-[#30D158] px-3 py-2 text-xs font-bold text-white dark:text-black"
                   >

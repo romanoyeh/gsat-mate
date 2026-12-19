@@ -230,6 +230,7 @@ export function App() {
             }
             return (
               <ExamTakingPage
+                key={exam.id}
                 exam={exam}
                 settings={settings}
                 onBack={() => navigate({ page: 'home' })}
@@ -257,9 +258,16 @@ export function App() {
             }
             return (
               <AnswerKeyPage
+                key={exam.id}
                 exam={exam}
                 settings={settings}
-                onBackToTake={() => navigate({ page: 'take', examId: exam.id })}
+                onBackToTake={() =>
+                  navigate(
+                    exam.status === 'graded'
+                      ? { page: 'result', examId: exam.id }
+                      : { page: 'take', examId: exam.id },
+                  )
+                }
                 onGradeExam={() => handleGradeExam(exam.id)}
               />
             )
@@ -284,6 +292,7 @@ export function App() {
             }
             return (
               <ExamResultPage
+                key={exam.id}
                 exam={exam}
                 settings={settings}
                 onBackHome={() => navigate({ page: 'home' })}

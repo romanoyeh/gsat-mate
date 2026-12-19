@@ -830,7 +830,9 @@ export function ExamResultPage({
                               aria-label={`第 ${q.number} 題扣分`}
                               value={currentDeduction}
                               onChange={(e) => {
-                                const parsed = Number(e.target.value)
+                                const raw = e.target.value.trim()
+                                if (raw === '') return
+                                const parsed = Number(raw)
                                 if (!Number.isFinite(parsed)) return
                                 void updateQuestionScoring(exam.id, q.id, {
                                   manualDeduction: parsed,

@@ -267,9 +267,18 @@ export async function updateQuestionCorrectAnswer(
   const questions = exam.questions.map((q) => {
     if (q.id !== questionId) return q
     const filled = isAnswerFilled(correctAnswer)
+    const clearedGradeResult =
+      q.gradeResult && q.gradeResult.manualOverride !== 'excluded'
+        ? {
+            ...q.gradeResult,
+            manualOverride: undefined,
+            manualDeduction: undefined,
+          }
+        : q.gradeResult
     return {
       ...q,
       correctAnswer: filled ? correctAnswer : null,
+      gradeResult: clearedGradeResult,
     }
   })
 
@@ -469,7 +478,8 @@ export async function appendQuestionToExam(examId: string): Promise<ExamRecord |
   const numericNumbers = exam.questions
     .map((q) => Number.parseInt(q.number, 10))
     .filter((n) => !Number.isNaN(n))
-  const nextNumber = numericNumbers.length > 0 ? Math.max(...numericNumbers) + 1 : 1
+  const maxNumeric = numericNumbers.length > 0 ? Math.max(...numericNumbers) : 0
+  const nextNumber = Math.max(exam.questions.length + 1, maxNumeric + 1)
   const last = exam.questions[exam.questions.length - 1]
   const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
   const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2

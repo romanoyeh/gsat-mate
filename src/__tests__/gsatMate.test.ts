@@ -911,8 +911,38 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     expect(afterReset?.questions[0].gradeResult?.manualDeduction).toBeUndefined()
     expect(afterReset?.summary?.earnedPoints).toBe(0)
     expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(1)
+
+    // Editing the standard answer key clears stale manualDeduction so the new key takes effect
+    await updateQuestionScoring(exam.id, q1.id, { manualDeduction: 0 })
+    await updateQuestionCorrectAnswer(exam.id, q1.id, { kind: 'multi', choices: ['A', 'E'] })
+    const afterKeyFix = await gradeAndPersistExam(exam.id)
+    expect(afterKeyFix?.questions[0].gradeResult?.manualDeduction).toBeUndefined()
+    expect(afterKeyFix?.questions[0].gradeResult?.verdict).toBe('wrong')
+
+    // Legacy Math (1..13, A..G = 20 questions) appends question #21 matching UI button
+    const legacyMathTmpl = EXAM_TEMPLATES.find((t) => t.id === 'mathA_legacy_20')!
+    const legacyMathExam: ExamRecord = {
+      id: createUid('exam'),
+      subject: 'mathA',
+      title: '108 學測數學',
+      examDate: '2026-12-19',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'ceec_partial',
+      mathEquivalentMode: true,
+      questions: legacyMathTmpl.buildQuestions(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    await createExam(legacyMathExam)
+    const appended = await appendQuestionToExam(legacyMathExam.id)
+    expect(appended?.questions[appended.questions.length - 1].number).toBe('21')
   })
 })
+
 
 
 
