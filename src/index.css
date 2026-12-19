@@ -60,6 +60,8 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", "Helvetica Neue", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
   overscroll-behavior: none;
 }
 
@@ -78,6 +80,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  touch-action: manipulation;
 }
 
 .app-scroll-pane {
@@ -87,6 +90,7 @@ body {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
+  touch-action: pan-x pan-y;
 }
 
 .safe-pt {
@@ -117,6 +121,12 @@ button {
 
 button:active:not(:disabled) {
   transform: scale(0.98);
+}
+
+input,
+select,
+textarea {
+  font-size: max(16px, 1rem);
 }
 
 input[type="date"],
