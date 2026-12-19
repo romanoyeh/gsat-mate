@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Edit3,
+  Flag,
   HelpCircle,
   Home,
   MinusCircle,
@@ -26,7 +27,7 @@ interface ExamResultPageProps {
   onGoWrongBank: () => void
 }
 
-type ResultFilter = 'all' | 'wrong' | 'manual'
+type ResultFilter = 'all' | 'wrong' | 'flagged' | 'manual'
 
 export function ExamResultPage({
   exam,
@@ -39,6 +40,10 @@ export function ExamResultPage({
   const summary = exam.summary
   const subjectMeta = SUBJECTS[exam.subject]
   const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
+  const flaggedCount = exam.questions.filter((q) => q.flagged).length
+  const wrongTotalCount =
+    (summary?.wrongCount ?? 0) + (summary?.unansweredCount ?? 0) + (summary?.partialCount ?? 0)
+  const manualCount = summary?.needsManualCount ?? 0
 
   const handleToggleScoringMode = async () => {
     triggerHaptic(settings.hapticFeedback)
@@ -63,6 +68,9 @@ export function ExamResultPage({
     const v = q.gradeResult?.verdict
     if (filter === 'wrong') {
       return v === 'wrong' || v === 'unanswered' || v === 'partial'
+    }
+    if (filter === 'flagged') {
+      return q.flagged
     }
     if (filter === 'manual') {
       return v === 'needs_manual'
@@ -252,35 +260,67 @@ export function ExamResultPage({
       )}
 
       {/* Filter Tabs */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className={`grid gap-2 ${manualCount > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
         {(
           [
-            { id: 'all', label: `全部 (${exam.questions.length})` },
-            {
-              id: 'wrong',
-              label: `錯題與未答 (${(summary?.wrongCount ?? 0) + (summary?.unansweredCount ?? 0) + (summary?.partialCount ?? 0)})`,
-            },
-            { id: 'manual', label: `待確認 (${summary?.needsManualCount ?? 0})` },
+            { id: 'all' as const, label: `全部 (${exam.questions.length})`, isFlag: false },
+            { id: 'wrong' as const, label: `錯題 (${wrongTotalCount})`, isFlag: false },
+            { id: 'flagged' as const, label: `標記 (${flaggedCount})`, isFlag: true },
+            ...(manualCount > 0
+              ? [{ id: 'manual' as const, label: `待確認 (${manualCount})`, isFlag: false }]
+              : []),
           ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setFilter(tab.id)}
-            className={`tap-target rounded-2xl px-2 py-2.5 text-xs font-bold border transition-colors ${
-              filter === tab.id
-                ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        ).map((tab) => {
+          const isActive = filter === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                triggerHaptic(settings.hapticFeedback)
+                setFilter(tab.id)
+              }}
+              className={`tap-target inline-flex items-center justify-center gap-1 rounded-2xl px-2 py-2.5 text-xs font-bold border transition-colors ${
+                isActive
+                  ? tab.isFlag
+                    ? 'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500] dark:bg-[#FF9F0A] text-white dark:text-black'
+                    : 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+                  : tab.isFlag && flaggedCount > 0
+                    ? 'border-[#FF9500]/40 dark:border-[#FF9F0A]/40 bg-[#FF9500]/10 dark:bg-[#FF9F0A]/14 text-[#C26900] dark:text-[#FF9F0A]'
+                    : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]'
+              }`}
+            >
+              {tab.isFlag && (
+                <Flag className={`h-3.5 w-3.5 shrink-0 ${isActive || flaggedCount > 0 ? 'fill-current' : ''}`} />
+              )}
+              <span>{tab.label}</span>
+            </button>
+          )
+        })}
       </div>
 
       {/* Question-by-Question Grading List */}
       <section className="space-y-2.5" aria-label="逐題批改明細">
-        {visibleQuestions.map((q) => {
+        {visibleQuestions.length === 0 ? (
+          <div className="card-apple p-8 text-center space-y-2">
+            {filter === 'flagged' ? (
+              <>
+                <Flag className="h-8 w-8 mx-auto text-neutral-400 dark:text-[#8E8E93]" />
+                <p className="text-base font-bold text-black dark:text-white">
+                  這份考卷沒有標記待檢查的題目
+                </p>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="h-8 w-8 mx-auto text-[#34C759] dark:text-[#30D158]" />
+                <p className="text-base font-bold text-black dark:text-white">
+                  這個分類目前沒有題目
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
+        visibleQuestions.map((q) => {
           const res = q.gradeResult
           const verdict = res?.verdict ?? 'unanswered'
 
@@ -320,12 +360,23 @@ export function ExamResultPage({
           const BadgeIcon = badgeMap.Icon
 
           return (
-            <article key={q.id} className="card-apple p-4 space-y-3">
+            <article
+              key={q.id}
+              className={`card-apple p-4 space-y-3 ${
+                q.flagged ? 'ring-1 ring-[#FF9500]/50 dark:ring-[#FF9F0A]/45' : ''
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
                   <span className="text-lg font-extrabold text-black dark:text-white tabular-nums shrink-0">
                     第 {q.number} 題
                   </span>
+                  {q.flagged && (
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 px-2 py-0.5 text-[11px] font-bold text-[#C26900] dark:text-[#FF9F0A]">
+                      <Flag className="h-3 w-3 fill-current shrink-0" />
+                      <span>當時標記</span>
+                    </span>
+                  )}
                   {q.section && (
                     <span className="truncate text-xs text-neutral-500 dark:text-[#8E8E93]">
                       {q.section}
@@ -395,7 +446,8 @@ export function ExamResultPage({
               )}
             </article>
           )
-        })}
+        })
+        )}
       </section>
         </div>
       </div>

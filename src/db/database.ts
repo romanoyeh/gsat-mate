@@ -501,8 +501,19 @@ export async function syncAndRegradeExistingExams(forceAll = false): Promise<num
 
       const existingWrongs = await db.wrongQuestions.where('examId').equals(baseExam.id).toArray()
       const wrongsNeedBookMeta = existingWrongs.some((w) => !w.bookName)
+      const flaggedQIds = new Set(baseExam.questions.filter((q) => q.flagged).map((q) => q.id))
+      const wrongsNeedFlagSync = existingWrongs.some(
+        (w) => Boolean(w.flagged) !== flaggedQIds.has(w.questionId),
+      )
 
-      if (forceAll || needsBookMeta || hasLegacyBlankKey || needsScienceScale || wrongsNeedBookMeta) {
+      if (
+        forceAll ||
+        needsBookMeta ||
+        hasLegacyBlankKey ||
+        needsScienceScale ||
+        wrongsNeedBookMeta ||
+        wrongsNeedFlagSync
+      ) {
         const regraded = gradeExam(baseExam)
         // Preserve original updatedAt so home/history sort order stays unchanged
         const finalExam: ExamRecord = {

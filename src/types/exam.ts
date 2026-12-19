@@ -125,6 +125,7 @@ export interface WrongQuestionRecord {
   subFields?: MathSubField[]
   userAnswer: AnswerValue | null
   correctAnswer: AnswerValue | null
+  flagged?: boolean
   corrected: boolean
   removed: boolean
   practiceHistory: PracticeAttempt[]

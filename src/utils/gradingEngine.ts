@@ -466,6 +466,7 @@ export function extractWrongQuestionsFromExam(
         subFields: q.subFields,
         userAnswer: q.userAnswer,
         correctAnswer: q.correctAnswer,
+        flagged: Boolean(q.flagged),
         corrected: existing?.corrected ?? false,
         removed: existing?.removed ?? false,
         practiceHistory: existing?.practiceHistory ?? [],
