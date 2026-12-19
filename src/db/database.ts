@@ -10,11 +10,13 @@ import type {
   AppSettings,
   BackupPayload,
   ExamRecord,
+  ManualScoreItem,
   OptionStyle,
   QuestionConfig,
   WrongQuestionRecord,
 } from '../types/exam'
 import {
+  computeExamSummary,
   extractWrongQuestionsFromExam,
   gradeExam,
   inferWorkbookMeta,
@@ -462,6 +464,28 @@ export async function setManualGradeOverride(
 
   await db.exams.put(patched)
   return gradeAndPersistExam(examId)
+}
+
+export async function updateExamManualScores(
+  examId: string,
+  manualScores: ManualScoreItem[],
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const summary =
+    exam.status === 'graded'
+      ? computeExamSummary(exam.questions, exam.subject, manualScores)
+      : exam.summary
+
+  const updated: ExamRecord = {
+    ...exam,
+    manualScores,
+    summary,
+    updatedAt: Date.now(),
+  }
+  await db.exams.put(updated)
+  return updated
 }
 
 /**

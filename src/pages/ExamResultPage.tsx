@@ -9,13 +9,26 @@ import {
   HelpCircle,
   Home,
   MinusCircle,
+  PenLine,
+  Plus,
+  Trash2,
   X,
   XCircle,
 } from 'lucide-react'
 import { useState } from 'react'
-import { SUBJECTS } from '../data/subjects'
-import { gradeAndPersistExam, saveExam, setManualGradeOverride } from '../db/database'
-import type { AppSettings, ExamRecord, MultiChoiceScoringMode } from '../types/exam'
+import { createUid, getDefaultManualScores, SUBJECTS } from '../data/subjects'
+import {
+  gradeAndPersistExam,
+  saveExam,
+  setManualGradeOverride,
+  updateExamManualScores,
+} from '../db/database'
+import type {
+  AppSettings,
+  ExamRecord,
+  ManualScoreItem,
+  MultiChoiceScoringMode,
+} from '../types/exam'
 import { formatAnswerDisplay } from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
 
@@ -37,6 +50,9 @@ export function ExamResultPage({
   onGoWrongBank,
 }: ExamResultPageProps) {
   const [filter, setFilter] = useState<ResultFilter>('all')
+  const [addingManual, setAddingManual] = useState(false)
+  const [newManualLabel, setNewManualLabel] = useState('')
+  const [newManualMax, setNewManualMax] = useState(10)
   const summary = exam.summary
   const subjectMeta = SUBJECTS[exam.subject]
   const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
@@ -44,6 +60,96 @@ export function ExamResultPage({
   const wrongTotalCount =
     (summary?.wrongCount ?? 0) + (summary?.unansweredCount ?? 0) + (summary?.partialCount ?? 0)
   const manualCount = summary?.needsManualCount ?? 0
+
+  const manualItems: ManualScoreItem[] =
+    exam.manualScores ?? getDefaultManualScores(exam.subject, exam.templateId)
+
+  const persistManualItems = async (next: ManualScoreItem[]) => {
+    await updateExamManualScores(exam.id, next)
+  }
+
+  const handleStepManualScore = async (itemId: string, delta: number) => {
+    triggerHaptic(settings.hapticFeedback)
+    const next = manualItems.map((item) => {
+      if (item.id !== itemId) return item
+      const base = item.earnedPoints ?? 0
+      const updated = Math.max(0, Math.min(item.maxPoints, Math.round((base + delta) * 10) / 10))
+      return { ...item, earnedPoints: updated }
+    })
+    await persistManualItems(next)
+  }
+
+  const handleInputManualScore = async (itemId: string, raw: string) => {
+    const trimmed = raw.trim()
+    const next = manualItems.map((item) => {
+      if (item.id !== itemId) return item
+      if (trimmed === '') return { ...item, earnedPoints: null }
+      const parsed = Number(trimmed)
+      if (!Number.isFinite(parsed)) return item
+      const clamped = Math.max(0, Math.min(item.maxPoints, Math.round(parsed * 10) / 10))
+      return { ...item, earnedPoints: clamped }
+    })
+    await persistManualItems(next)
+  }
+
+  const handleClearManualScore = async (itemId: string) => {
+    triggerHaptic(settings.hapticFeedback)
+    const next = manualItems.map((item) =>
+      item.id === itemId ? { ...item, earnedPoints: null } : item,
+    )
+    await persistManualItems(next)
+  }
+
+  const handleAdjustManualMax = async (itemId: string, delta: number) => {
+    triggerHaptic(settings.hapticFeedback)
+    const next = manualItems.map((item) => {
+      if (item.id !== itemId) return item
+      const nextMax = Math.max(1, Math.min(100, item.maxPoints + delta))
+      const nextEarned =
+        item.earnedPoints !== null ? Math.min(nextMax, item.earnedPoints) : null
+      return { ...item, maxPoints: nextMax, earnedPoints: nextEarned }
+    })
+    await persistManualItems(next)
+  }
+
+  const handleAddManualItem = async () => {
+    const label = newManualLabel.trim() || '手寫／非選擇題'
+    triggerHaptic(settings.hapticFeedback)
+    const next: ManualScoreItem[] = [
+      ...manualItems,
+      {
+        id: createUid('man'),
+        label,
+        maxPoints: Math.max(1, Math.min(100, newManualMax)),
+        earnedPoints: null,
+        includeInTotal: true,
+      },
+    ]
+    await persistManualItems(next)
+    setNewManualLabel('')
+    setNewManualMax(10)
+    setAddingManual(false)
+  }
+
+  const handleRemoveManualItem = async (itemId: string) => {
+    triggerHaptic(settings.hapticFeedback)
+    const next = manualItems.filter((item) => item.id !== itemId)
+    await persistManualItems(next)
+  }
+
+  // Separate-session 國寫 (50 pts) combined score: 國綜 (scaled to 50) + 國寫 (50) = 100
+  const chineseWritingItem =
+    exam.subject === 'chinese'
+      ? manualItems.find((i) => i.includeInTotal === false && i.earnedPoints !== null)
+      : undefined
+  const chineseCombinedScore =
+    chineseWritingItem &&
+    chineseWritingItem.earnedPoints !== null &&
+    summary &&
+    summary.maxPoints > 0
+      ? Math.round(((summary.earnedPoints / summary.maxPoints) * 50 + chineseWritingItem.earnedPoints) * 10) /
+        10
+      : null
 
   const handleToggleScoringMode = async () => {
     triggerHaptic(settings.hapticFeedback)
@@ -161,6 +267,12 @@ export function ExamResultPage({
                   </div>
                 </>
               )}
+              {(summary.manualMaxPoints ?? 0) > 0 && (
+                <div className="mt-1 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] tabular-nums">
+                  選擇 {summary.objectiveEarnedPoints ?? 0}/{summary.objectiveMaxPoints ?? 0} ＋ 手寫{' '}
+                  {summary.manualEarnedPoints ?? 0}/{summary.manualMaxPoints}
+                </div>
+              )}
             </div>
             <div className="text-right">
               <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
@@ -184,6 +296,17 @@ export function ExamResultPage({
               )}
             </div>
           </div>
+
+          {chineseCombinedScore !== null && (
+            <div className="rounded-2xl bg-orange-500/12 dark:bg-orange-500/18 border border-orange-500/25 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
+              <span className="text-orange-800 dark:text-orange-300">
+                國文合算（國綜×0.5 ＋ 國寫）
+              </span>
+              <span className="text-base font-extrabold text-orange-900 dark:text-orange-200 tabular-nums">
+                {chineseCombinedScore} / 100
+              </span>
+            </div>
+          )}
 
           {/* Metrics Grid */}
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 pt-3 border-t border-black/6 dark:border-white/10 text-center">
@@ -250,6 +373,188 @@ export function ExamResultPage({
           </div>
         </section>
       )}
+
+      {/* Manual Score Input Card (Handwritten / Essay / Translation) */}
+      <section className="card-apple p-4 space-y-3" aria-label="手寫與作文翻譯分數">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <PenLine className="h-4 w-4 text-[#007AFF] dark:text-[#0A84FF] shrink-0" />
+            <h2 className="text-sm font-extrabold text-black dark:text-white truncate">
+              手寫／作文／翻譯分數
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(settings.hapticFeedback)
+              setAddingManual((v) => !v)
+            }}
+            className="tap-target shrink-0 inline-flex items-center gap-1 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" />
+            <span>新增項目</span>
+          </button>
+        </div>
+
+        {addingManual && (
+          <div className="rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 space-y-2.5">
+            <input
+              type="text"
+              value={newManualLabel}
+              onChange={(e) => setNewManualLabel(e.target.value)}
+              placeholder="項目名稱（例如：手寫題、翻譯、作文）"
+              className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] px-3 py-2.5 text-sm font-semibold text-black dark:text-white outline-none"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">滿分</span>
+                <button
+                  type="button"
+                  onClick={() => setNewManualMax((m) => Math.max(1, m - 1))}
+                  className="tap-target h-10 w-10 rounded-xl bg-white dark:bg-[#1C1C1E] font-extrabold text-black dark:text-white"
+                >
+                  −
+                </button>
+                <span className="w-10 text-center text-sm font-extrabold tabular-nums text-black dark:text-white">
+                  {newManualMax}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setNewManualMax((m) => Math.min(100, m + 1))}
+                  className="tap-target h-10 w-10 rounded-xl bg-white dark:bg-[#1C1C1E] font-extrabold text-black dark:text-white"
+                >
+                  ＋
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddManualItem}
+                className="tap-target rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2 text-xs font-bold text-white"
+              >
+                加入
+              </button>
+            </div>
+          </div>
+        )}
+
+        {manualItems.length === 0 ? (
+          <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+            此範本無預設手寫配分；若這份考卷有非選擇題，點右上角「新增項目」即可輸入得分。
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {manualItems.map((item) => {
+              const hasValue = item.earnedPoints !== null
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-black dark:text-white truncate">
+                        {item.label}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500 dark:text-[#8E8E93]">
+                        <span className="tabular-nums">滿分 {item.maxPoints} 分</span>
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustManualMax(item.id, -1)}
+                          aria-label="減少滿分"
+                          className="rounded-md bg-black/6 dark:bg-white/10 px-1.5 py-0.5 text-[11px] font-bold"
+                        >
+                          −1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustManualMax(item.id, 1)}
+                          aria-label="增加滿分"
+                          className="rounded-md bg-black/6 dark:bg-white/10 px-1.5 py-0.5 text-[11px] font-bold"
+                        >
+                          +1
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {hasValue ? (
+                        <button
+                          type="button"
+                          onClick={() => handleClearManualScore(item.id)}
+                          className="rounded-full bg-black/8 dark:bg-white/12 px-2.5 py-1 text-[11px] font-bold text-neutral-600 dark:text-[#AEAEB2]"
+                        >
+                          清除
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-neutral-400 dark:text-[#8E8E93]">
+                          未輸入不計分
+                        </span>
+                      )}
+                      {item.id.startsWith('man_') && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveManualItem(item.id)}
+                          aria-label="刪除項目"
+                          className="rounded-full p-1 text-neutral-400 hover:text-[#FF3B30]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Large single-hand stepper + direct decimal input */}
+                  <div className="grid grid-cols-5 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleStepManualScore(item.id, -1)}
+                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                    >
+                      −1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStepManualScore(item.id, -0.5)}
+                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                    >
+                      −0.5
+                    </button>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.5"
+                      min={0}
+                      max={item.maxPoints}
+                      aria-label={`${item.label}得分`}
+                      value={item.earnedPoints === null ? '' : item.earnedPoints}
+                      onChange={(e) => void handleInputManualScore(item.id, e.target.value)}
+                      placeholder="未填"
+                      className={`w-full min-w-0 rounded-xl border text-center font-extrabold tabular-nums outline-none ${
+                        hasValue
+                          ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                          : 'border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleStepManualScore(item.id, 0.5)}
+                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                    >
+                      +0.5
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStepManualScore(item.id, 1)}
+                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                    >
+                      +1
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Manual Confirmation Banner */}
       {summary && summary.needsManualCount > 0 && (

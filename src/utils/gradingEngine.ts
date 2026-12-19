@@ -2,6 +2,7 @@ import type {
   AnswerValue,
   ExamRecord,
   ExamSummary,
+  ManualScoreItem,
   MultiChoiceScoringMode,
   QuestionConfig,
   QuestionGradeResult,
@@ -338,7 +339,7 @@ export function gradeExam(exam: ExamRecord): ExamRecord {
     }
   })
 
-  const summary = computeExamSummary(gradedQuestions, exam.subject)
+  const summary = computeExamSummary(gradedQuestions, exam.subject, exam.manualScores)
 
   return {
     ...exam,
@@ -353,6 +354,7 @@ export function gradeExam(exam: ExamRecord): ExamRecord {
 export function computeExamSummary(
   questions: QuestionConfig[],
   subject?: SubjectId,
+  manualScores?: ManualScoreItem[],
 ): ExamSummary {
   let scoredQuestions = 0
   let excludedQuestions = 0
@@ -362,8 +364,8 @@ export function computeExamSummary(
   let wrongCount = 0
   let unansweredCount = 0
   let needsManualCount = 0
-  let earnedPoints = 0
-  let maxPoints = 0
+  let objectiveEarned = 0
+  let objectiveMax = 0
 
   for (const q of questions) {
     if (
@@ -375,13 +377,13 @@ export function computeExamSummary(
       continue
     }
     scoredQuestions += 1
-    maxPoints += q.points
+    objectiveMax += q.points
     if (isAnswerFilled(q.userAnswer)) {
       answeredCount += 1
     }
     const res = q.gradeResult
     if (!res) continue
-    earnedPoints += res.earnedPoints
+    objectiveEarned += res.earnedPoints
     switch (res.verdict) {
       case 'correct':
         correctCount += 1
@@ -403,8 +405,23 @@ export function computeExamSummary(
     }
   }
 
-  const roundedEarned = Math.round(earnedPoints * 100) / 100
-  const roundedMax = Math.round(maxPoints * 100) / 100
+  let manualEarned = 0
+  let manualMax = 0
+  for (const item of manualScores ?? []) {
+    if (item.includeInTotal === false) continue
+    if (item.earnedPoints === null || !Number.isFinite(item.earnedPoints)) continue
+    const safeMax = Math.max(0, Number(item.maxPoints) || 0)
+    const clampedEarned = Math.max(0, Math.min(safeMax, item.earnedPoints))
+    manualEarned += clampedEarned
+    manualMax += safeMax
+  }
+
+  const roundedObjEarned = Math.round(objectiveEarned * 100) / 100
+  const roundedObjMax = Math.round(objectiveMax * 100) / 100
+  const roundedManualEarned = Math.round(manualEarned * 100) / 100
+  const roundedManualMax = Math.round(manualMax * 100) / 100
+  const roundedEarned = Math.round((roundedObjEarned + roundedManualEarned) * 100) / 100
+  const roundedMax = Math.round((roundedObjMax + roundedManualMax) * 100) / 100
   const accuracy =
     scoredQuestions > 0 ? Math.round((correctCount / scoredQuestions) * 1000) / 10 : 0
 
@@ -428,6 +445,10 @@ export function computeExamSummary(
     accuracy,
     earnedPoints: roundedEarned,
     maxPoints: roundedMax,
+    objectiveEarnedPoints: roundedObjEarned,
+    objectiveMaxPoints: roundedObjMax,
+    manualEarnedPoints: roundedManualEarned,
+    manualMaxPoints: roundedManualMax,
     scaledScore,
     scaledMaxPoints,
   }

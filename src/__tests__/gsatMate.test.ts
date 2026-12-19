@@ -1,6 +1,12 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createQuestion, createUid, EXAM_TEMPLATES, getOptionLabels } from '../data/subjects'
+import {
+  createQuestion,
+  createUid,
+  EXAM_TEMPLATES,
+  getDefaultManualScores,
+  getOptionLabels,
+} from '../data/subjects'
 import {
   appendQuestionToExam,
   clearAllData,
@@ -11,6 +17,7 @@ import {
   importDataFromJson,
   seedSampleVerificationData,
   setManualGradeOverride,
+  updateExamManualScores,
   updateQuestionConfigInExam,
   updateQuestionCorrectAnswer,
   updateQuestionUserAnswer,
@@ -774,7 +781,79 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     expect(wrongs[0].bookName).toBe('刷霸')
     expect(wrongs[0].roundNumber).toBe(2)
   })
+
+  it('verifies 10-year GSAT template point totals and manual handwritten/essay/translation score calculation', async () => {
+    const objSum = (id: string) => {
+      const t = EXAM_TEMPLATES.find((tmpl) => tmpl.id === id)!
+      expect(t).toBeDefined()
+      return t
+        .buildQuestions()
+        .filter((q) => q.includeInScore && q.type !== 'handwritten_skip')
+        .reduce((s, q) => s + q.points, 0)
+    }
+    const manSum = (subject: ExamRecord['subject'], id: string) =>
+      getDefaultManualScores(subject, id)
+        .filter((m) => m.includeInTotal !== false)
+        .reduce((s, m) => s + m.maxPoints, 0)
+
+    // 111-115 & 106-110 official full-score checks
+    expect(objSum('chinese_115_official') + manSum('chinese', 'chinese_115_official')).toBe(100)
+    expect(objSum('chinese_legacy_42')).toBe(100)
+    expect(objSum('english_115_official') + manSum('english', 'english_115_official')).toBe(100)
+    expect(objSum('english_legacy_56') + manSum('english', 'english_legacy_56')).toBe(100)
+    expect(objSum('mathA_115_official') + manSum('mathA', 'mathA_115_official')).toBe(100)
+    expect(objSum('mathB_115_official') + manSum('mathB', 'mathB_115_official')).toBe(100)
+    expect(objSum('mathA_legacy_20')).toBe(100)
+    expect(objSum('mathB_legacy_20')).toBe(100)
+
+    // Manual score entry on graded English exam
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'A' }
+
+    const exam: ExamRecord = {
+      id: createUid('exam'),
+      subject: 'english',
+      title: '115 英文模考',
+      examDate: '2026-12-19',
+      status: 'in_progress',
+      templateId: 'english_115_official',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'ceec_partial',
+      mathEquivalentMode: true,
+      questions: [q1],
+      manualScores: getDefaultManualScores('english', 'english_115_official'),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    await createExam(exam)
+    const graded = await gradeAndPersistExam(exam.id)
+    // Unentered manual scores (null) must NOT inflate maxPoints
+    expect(graded?.summary?.earnedPoints).toBe(2)
+    expect(graded?.summary?.maxPoints).toBe(2)
+    expect(graded?.summary?.manualMaxPoints).toBe(0)
+
+    // Enter 中譯英 6.5/8 and 英文作文 16/20, leave 混合非選 null
+    const updatedManual = getDefaultManualScores('english', 'english_115_official').map((m) =>
+      m.id === 'en_translation'
+        ? { ...m, earnedPoints: 6.5 }
+        : m.id === 'en_essay'
+          ? { ...m, earnedPoints: 16 }
+          : m,
+    )
+    const afterManual = await updateExamManualScores(exam.id, updatedManual)
+    expect(afterManual?.summary?.objectiveEarnedPoints).toBe(2)
+    expect(afterManual?.summary?.objectiveMaxPoints).toBe(2)
+    expect(afterManual?.summary?.manualEarnedPoints).toBe(22.5)
+    expect(afterManual?.summary?.manualMaxPoints).toBe(28)
+    expect(afterManual?.summary?.earnedPoints).toBe(24.5)
+    expect(afterManual?.summary?.maxPoints).toBe(30)
+  })
 })
+
 
 
 

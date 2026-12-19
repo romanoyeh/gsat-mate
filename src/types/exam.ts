@@ -61,6 +61,14 @@ export interface QuestionConfig {
   gradeResult?: QuestionGradeResult
 }
 
+export interface ManualScoreItem {
+  id: string
+  label: string // e.g. "混合題非選", "中譯英", "英文作文", "國寫（作文）"
+  maxPoints: number
+  earnedPoints: number | null // null = 尚未輸入（不計入總分與分母）
+  includeInTotal?: boolean // default true; false for separate-session scores like 國寫 (50 分)
+}
+
 export interface ExamSummary {
   totalQuestions: number
   scoredQuestions: number
@@ -74,6 +82,10 @@ export interface ExamSummary {
   accuracy: number // 0 - 100
   earnedPoints: number
   maxPoints: number
+  objectiveEarnedPoints?: number
+  objectiveMaxPoints?: number
+  manualEarnedPoints?: number
+  manualMaxPoints?: number
   scaledScore?: number // Proportional score on standard scale (e.g. Science out of 128)
   scaledMaxPoints?: number // e.g. 128 for Science
 }
@@ -97,6 +109,7 @@ export interface ExamRecord {
   multiChoiceScoringMode: MultiChoiceScoringMode
   mathEquivalentMode: boolean
   questions: QuestionConfig[]
+  manualScores?: ManualScoreItem[]
   summary?: ExamSummary
   createdAt: number
   updatedAt: number

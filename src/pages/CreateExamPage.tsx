@@ -16,6 +16,7 @@ import {
   buildMathSubFields,
   createQuestion,
   createUid,
+  getDefaultManualScores,
   getTemplatesForSubject,
   SUBJECT_LIST,
   SUBJECTS,
@@ -261,6 +262,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
       multiChoiceScoringMode,
       mathEquivalentMode,
       questions,
+      manualScores: getDefaultManualScores(subject, selectedTemplateId),
       createdAt: now,
       updatedAt: now,
     }
