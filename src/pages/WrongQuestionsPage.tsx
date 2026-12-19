@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Flag,
+  Pencil,
   RotateCcw,
   Trash2,
   X,
@@ -13,8 +14,9 @@ import {
 import { useMemo, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
+import { RenameDialog } from '../components/RenameDialog'
 import { getOptionStyleForSubject, SUBJECT_LIST, SUBJECTS } from '../data/subjects'
-import { updateWrongQuestion } from '../db/database'
+import { renameWorkbook, updateWrongQuestion } from '../db/database'
 import type {
   AnswerValue,
   AppSettings,
@@ -67,6 +69,10 @@ export function WrongQuestionsPage({
   const [selectedBookKey, setSelectedBookKey] = useState<string | null>(null)
   const [selectedExamId, setSelectedExamId] = useState<string>('all')
   const [flaggedOnly, setFlaggedOnly] = useState<boolean>(false)
+  const [renameBookTarget, setRenameBookTarget] = useState<{
+    subject: SubjectId
+    bookName: string
+  } | null>(null)
   const [practiceItem, setPracticeItem] = useState<WrongQuestionRecord | null>(null)
   const [practiceAnswer, setPracticeAnswer] = useState<AnswerValue | null>(null)
   const [practiceFeedback, setPracticeFeedback] = useState<'correct' | 'wrong' | null>(null)
@@ -291,6 +297,20 @@ export function WrongQuestionsPage({
                   <h1 className="truncate text-xl font-extrabold tracking-tight text-black dark:text-white">
                     {selectedBook.bookName}
                   </h1>
+                  <button
+                    type="button"
+                    aria-label="重新命名題本"
+                    onClick={() => {
+                      triggerHaptic(settings.hapticFeedback)
+                      setRenameBookTarget({
+                        subject: selectedBook.subject,
+                        bookName: selectedBook.bookName,
+                      })
+                    }}
+                    className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-black/6 dark:bg-white/10 text-neutral-600 dark:text-[#AEAEB2]"
+                  >
+                    <Pencil className="h-3.5 w-3.5 shrink-0" />
+                  </button>
                 </div>
                 <p className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
                   {selectedBook.examCount > 1 ? `共 ${selectedBook.examCount} 回・` : ''}
@@ -730,6 +750,26 @@ export function WrongQuestionsPage({
           </div>
         </div>
       )}
+
+      <RenameDialog
+        open={Boolean(renameBookTarget)}
+        title="重新命名整個題本"
+        label="題本名稱（會同步套用到所有回數）"
+        initialValue={renameBookTarget?.bookName ?? ''}
+        helperText="所有同科目、同題本的回數與錯題紀錄會一併更新；若名稱與其他題本相同，會自動合併。"
+        onConfirm={async (nextBookName) => {
+          if (renameBookTarget) {
+            await renameWorkbook(
+              renameBookTarget.subject,
+              renameBookTarget.bookName,
+              nextBookName,
+            )
+            setSelectedBookKey(`${renameBookTarget.subject}::${nextBookName}`)
+          }
+          setRenameBookTarget(null)
+        }}
+        onCancel={() => setRenameBookTarget(null)}
+      />
     </div>
   )
 }

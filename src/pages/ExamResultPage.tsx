@@ -9,6 +9,7 @@ import {
   HelpCircle,
   Home,
   MinusCircle,
+  Pencil,
   PenLine,
   Plus,
   Trash2,
@@ -16,9 +17,11 @@ import {
   XCircle,
 } from 'lucide-react'
 import { useState } from 'react'
+import { RenameDialog } from '../components/RenameDialog'
 import { createUid, getDefaultManualScores, SUBJECTS } from '../data/subjects'
 import {
   gradeAndPersistExam,
+  renameExam,
   saveExam,
   setManualGradeOverride,
   updateExamManualScores,
@@ -50,6 +53,7 @@ export function ExamResultPage({
   onGoWrongBank,
 }: ExamResultPageProps) {
   const [filter, setFilter] = useState<ResultFilter>('all')
+  const [renameOpen, setRenameOpen] = useState(false)
   const [addingManual, setAddingManual] = useState(false)
   const [newManualLabel, setNewManualLabel] = useState('')
   const [newManualMax, setNewManualMax] = useState(10)
@@ -198,12 +202,21 @@ export function ExamResultPage({
         >
           <ArrowLeft className="h-5 w-5 shrink-0" />
         </button>
-        <div className="min-w-0 flex-1 text-center">
-          <div className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">批改報告</div>
-          <h1 className="truncate text-base font-extrabold text-black dark:text-white">
-            {exam.title}
-          </h1>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(settings.hapticFeedback)
+            setRenameOpen(true)
+          }}
+          aria-label="重新命名題本"
+          className="min-w-0 flex-1 flex flex-col items-center justify-center rounded-xl px-2 py-1 hover:bg-black/5 dark:hover:bg-white/5"
+        >
+          <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">批改報告</span>
+          <span className="inline-flex max-w-full items-center gap-1 text-base font-extrabold text-black dark:text-white">
+            <span className="truncate">{exam.title}</span>
+            <Pencil className="h-3.5 w-3.5 shrink-0 text-neutral-400 dark:text-[#8E8E93]" />
+          </span>
+        </button>
         <button
           type="button"
           onClick={onEditAnswerKey}
@@ -778,6 +791,19 @@ export function ExamResultPage({
           </button>
         </div>
       </div>
+
+      <RenameDialog
+        open={renameOpen}
+        title="重新命名模考／題本"
+        label="名稱（例如：刷霸 8）"
+        initialValue={exam.title}
+        helperText="錯題本會自動同步更新名稱與歸類。"
+        onConfirm={async (nextTitle) => {
+          await renameExam(exam.id, nextTitle)
+          setRenameOpen(false)
+        }}
+        onCancel={() => setRenameOpen(false)}
+      />
     </div>
   )
 }

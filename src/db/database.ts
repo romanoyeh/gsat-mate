@@ -104,6 +104,98 @@ export async function deleteExam(examId: string): Promise<void> {
   })
 }
 
+export async function renameExam(
+  examId: string,
+  newTitleRaw: string,
+): Promise<ExamRecord | undefined> {
+  const newTitle = newTitleRaw.trim()
+  if (!newTitle) return undefined
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+
+  const inferred = inferWorkbookMeta(newTitle)
+  const updated: ExamRecord = {
+    ...exam,
+    title: newTitle,
+    bookName: inferred.bookName,
+    roundNumber: inferred.roundNumber,
+    updatedAt: Date.now(),
+  }
+
+  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+    await db.exams.put(updated)
+    const wrongs = await db.wrongQuestions.where('examId').equals(examId).toArray()
+    if (wrongs.length > 0) {
+      await db.wrongQuestions.bulkPut(
+        wrongs.map((w) => ({
+          ...w,
+          examTitle: newTitle,
+          bookName: inferred.bookName,
+          roundNumber: inferred.roundNumber,
+          updatedAt: Date.now(),
+        })),
+      )
+    }
+  })
+
+  return updated
+}
+
+export async function renameWorkbook(
+  subject: ExamRecord['subject'],
+  oldBookName: string,
+  newBookNameRaw: string,
+): Promise<number> {
+  const newBookName = newBookNameRaw.trim()
+  if (!newBookName || newBookName === oldBookName) return 0
+
+  let count = 0
+  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+    const allExams = await db.exams.where('subject').equals(subject).toArray()
+    const matchingExams = allExams.filter((e) => {
+      const meta = inferWorkbookMeta(e.title, e.bookName, e.roundNumber)
+      return meta.bookName === oldBookName
+    })
+
+    const nextExamTitles = new Map<string, string>()
+    for (const exam of matchingExams) {
+      const nextTitle = exam.title.startsWith(oldBookName)
+        ? `${newBookName}${exam.title.slice(oldBookName.length)}`
+        : exam.title
+      nextExamTitles.set(exam.id, nextTitle)
+      await db.exams.put({
+        ...exam,
+        title: nextTitle,
+        bookName: newBookName,
+        updatedAt: Date.now(),
+      })
+      count += 1
+    }
+
+    const allWrongs = await db.wrongQuestions.where('subject').equals(subject).toArray()
+    const matchingWrongs = allWrongs.filter((w) => {
+      const meta = inferWorkbookMeta(w.examTitle, w.bookName, w.roundNumber)
+      return meta.bookName === oldBookName
+    })
+    if (matchingWrongs.length > 0) {
+      await db.wrongQuestions.bulkPut(
+        matchingWrongs.map((w) => ({
+          ...w,
+          bookName: newBookName,
+          examTitle:
+            nextExamTitles.get(w.examId) ??
+            (w.examTitle.startsWith(oldBookName)
+              ? `${newBookName}${w.examTitle.slice(oldBookName.length)}`
+              : w.examTitle),
+          updatedAt: Date.now(),
+        })),
+      )
+    }
+  })
+
+  return count
+}
+
 export async function updateQuestionUserAnswer(
   examId: string,
   questionId: string,

@@ -1,8 +1,9 @@
-import { ArrowLeft, CheckCircle2, Clock, Edit3, FilePlus2, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Clock, Edit3, FilePlus2, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { RenameDialog } from '../components/RenameDialog'
 import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
-import { deleteExam } from '../db/database'
+import { deleteExam, renameExam } from '../db/database'
 import type { ExamRecord, SubjectId } from '../types/exam'
 import { getGradableQuestions, isAnswerFilled } from '../utils/gradingEngine'
 import type { AppRoute } from './HomePage'
@@ -15,6 +16,7 @@ interface HistoryPageProps {
 export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
   const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>('all')
   const [deleteTarget, setDeleteTarget] = useState<ExamRecord | null>(null)
+  const [renameTarget, setRenameTarget] = useState<ExamRecord | null>(null)
 
   const filtered = exams.filter((e) => subjectFilter === 'all' || e.subject === subjectFilter)
 
@@ -113,14 +115,24 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                     </h2>
                   </div>
 
-                  <button
-                    type="button"
-                    aria-label={`刪除 ${exam.title}`}
-                    onClick={() => setDeleteTarget(exam)}
-                    className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93] hover:text-[#FF3B30] dark:hover:text-[#FF453A]"
-                  >
-                    <Trash2 className="h-4 w-4 shrink-0" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={`重新命名 ${exam.title}`}
+                      onClick={() => setRenameTarget(exam)}
+                      className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#AEAEB2]"
+                    >
+                      <Pencil className="h-4 w-4 shrink-0" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`刪除 ${exam.title}`}
+                      onClick={() => setDeleteTarget(exam)}
+                      className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93] hover:text-[#FF3B30] dark:hover:text-[#FF453A]"
+                    >
+                      <Trash2 className="h-4 w-4 shrink-0" />
+                    </button>
+                  </div>
                 </div>
 
                 {exam.status === 'graded' && exam.summary ? (
@@ -203,6 +215,21 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           setDeleteTarget(null)
         }}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <RenameDialog
+        open={Boolean(renameTarget)}
+        title="重新命名模考／題本"
+        label="名稱（例如：刷霸 8）"
+        initialValue={renameTarget?.title ?? ''}
+        helperText="錯題本會自動同步更新名稱與歸類。"
+        onConfirm={async (nextTitle) => {
+          if (renameTarget) {
+            await renameExam(renameTarget.id, nextTitle)
+          }
+          setRenameTarget(null)
+        }}
+        onCancel={() => setRenameTarget(null)}
       />
     </div>
   )
