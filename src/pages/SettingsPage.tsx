@@ -5,6 +5,7 @@ import {
   Download,
   MonitorSmartphone,
   Moon,
+  RefreshCw,
   Sparkles,
   Sun,
   Trash2,
@@ -18,6 +19,7 @@ import {
   exportAllDataAsJson,
   importDataFromJson,
   seedSampleVerificationData,
+  syncAndRegradeExistingExams,
   updateSettings,
 } from '../db/database'
 import type { AppSettings, FontScale, MathInputMode, ThemeMode } from '../types/exam'
@@ -389,6 +391,19 @@ export function SettingsPage({
             <span>清除資料</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={async () => {
+            triggerHaptic(settings.hapticFeedback)
+            const count = await syncAndRegradeExistingExams(true)
+            showToast('ok', `已套用新規則更新 ${count} 份舊紀錄`)
+          }}
+          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-xs font-bold text-[#007AFF] dark:text-[#64D2FF]"
+        >
+          <RefreshCw className="h-4 w-4 shrink-0" />
+          <span>套用新規則重算全部舊紀錄</span>
+        </button>
       </section>
 
       <ConfirmDialog

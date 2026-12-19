@@ -8,6 +8,7 @@ import {
   gradeAndPersistExam,
   requestPersistentStorage,
   seedSampleVerificationData,
+  syncAndRegradeExistingExams,
   updateSettings,
 } from './db/database'
 import { AnswerKeyPage } from './pages/AnswerKeyPage'
@@ -107,9 +108,10 @@ export function App() {
     document.documentElement.dataset.fontScale = settings.fontScale
   }, [settings.fontScale])
 
-  // Request persistent storage & listen for SW offline-ready custom event
+  // Request persistent storage, auto-upgrade legacy exams & listen for SW offline-ready
   useEffect(() => {
     void requestPersistentStorage()
+    void syncAndRegradeExistingExams()
     const onOfflineReady = () => {
       setPwaBanner('離線就緒')
       window.setTimeout(() => setPwaBanner(null), 2600)

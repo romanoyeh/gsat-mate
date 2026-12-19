@@ -17,6 +17,7 @@ import type {
 import {
   extractWrongQuestionsFromExam,
   gradeExam,
+  inferWorkbookMeta,
   isAnswerFilled,
 } from '../utils/gradingEngine'
 
@@ -445,9 +446,14 @@ export async function setManualGradeOverride(
         gradeResult: {
           verdict: override,
           earnedPoints: override === 'correct' ? q.points : 0,
-          maxPoints: q.points,
+          maxPoints: override === 'excluded' ? 0 : q.points,
           manualOverride: override,
-          note: override === 'correct' ? '人工確認：判定正確' : '人工確認：判定錯誤',
+          note:
+            override === 'excluded'
+              ? '人工標記：不計分（超綱／略過）'
+              : override === 'correct'
+                ? '人工確認：判定正確'
+                : '人工確認：判定錯誤',
           fieldResults: q.gradeResult?.fieldResults,
         },
       }
@@ -456,6 +462,78 @@ export async function setManualGradeOverride(
 
   await db.exams.put(patched)
   return gradeAndPersistExam(examId)
+}
+
+/**
+ * Automatically upgrades existing/legacy exams in IndexedDB to the latest grading & workbook rules:
+ * - Infers and backfills bookName & roundNumber (e.g. "刷霸 8" -> bookName "刷霸", round 8)
+ * - Re-grades already-graded exams so questions with no standard answer key are excluded,
+ *   ghost wrong questions are removed, Science exams get proportional 128-point scaledScore,
+ *   and all existing user answers, manual overrides, corrected flags & practice histories are preserved.
+ */
+export async function syncAndRegradeExistingExams(forceAll = false): Promise<number> {
+  const exams = await db.exams.toArray()
+  let updatedCount = 0
+
+  for (const exam of exams) {
+    const inferred = inferWorkbookMeta(exam.title, exam.bookName, exam.roundNumber)
+    const needsBookMeta =
+      exam.bookName !== inferred.bookName ||
+      (inferred.roundNumber !== undefined && exam.roundNumber !== inferred.roundNumber)
+
+    const baseExam: ExamRecord = needsBookMeta
+      ? { ...exam, bookName: inferred.bookName, roundNumber: inferred.roundNumber }
+      : exam
+
+    if (baseExam.status === 'graded') {
+      const hasLegacyBlankKey = baseExam.questions.some(
+        (q) =>
+          q.includeInScore &&
+          q.type !== 'handwritten_skip' &&
+          !q.gradeResult?.manualOverride &&
+          !isAnswerFilled(q.correctAnswer) &&
+          q.gradeResult?.verdict !== 'excluded',
+      )
+      const needsScienceScale =
+        baseExam.subject === 'science' &&
+        (baseExam.summary?.maxPoints ?? 0) > 0 &&
+        (baseExam.summary?.scaledMaxPoints !== 128 || baseExam.summary?.scaledScore === undefined)
+
+      const existingWrongs = await db.wrongQuestions.where('examId').equals(baseExam.id).toArray()
+      const wrongsNeedBookMeta = existingWrongs.some((w) => !w.bookName)
+
+      if (forceAll || needsBookMeta || hasLegacyBlankKey || needsScienceScale || wrongsNeedBookMeta) {
+        const regraded = gradeExam(baseExam)
+        // Preserve original updatedAt so home/history sort order stays unchanged
+        const finalExam: ExamRecord = {
+          ...regraded,
+          updatedAt: exam.updatedAt,
+          gradedAt: exam.gradedAt ?? regraded.gradedAt,
+        }
+
+        await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+          await db.exams.put(finalExam)
+          const existingMap = new Map(existingWrongs.map((w) => [w.id, w]))
+          const nextWrongs = extractWrongQuestionsFromExam(finalExam, existingMap)
+          const nextIds = new Set(nextWrongs.map((w) => w.id))
+          for (const old of existingWrongs) {
+            if (!nextIds.has(old.id)) {
+              await db.wrongQuestions.delete(old.id)
+            }
+          }
+          if (nextWrongs.length > 0) {
+            await db.wrongQuestions.bulkPut(nextWrongs)
+          }
+        })
+        updatedCount += 1
+      }
+    } else if (needsBookMeta) {
+      await db.exams.put(baseExam)
+      updatedCount += 1
+    }
+  }
+
+  return updatedCount
 }
 
 export async function updateWrongQuestion(
@@ -529,6 +607,8 @@ export async function importDataFromJson(
       await db.settings.put(settings)
     }
   })
+
+  await syncAndRegradeExistingExams()
 
   return { examsImported: exams.length, wrongsImported: wrongs.length }
 }

@@ -662,7 +662,120 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     const saved = await getSettings()
     expect(saved.customTitlePresets).toEqual(['刷霸', '大滿貫'])
   })
+
+  it('auto-upgrades already-graded legacy Science exams with new exclusion, 128-pt scaling, and workbook metadata while preserving corrected flags', async () => {
+    const { saveExam, syncAndRegradeExistingExams } = await import('../db/database')
+
+    // Simulate an old pre-upgrade graded 4-question Science exam where Q3 & Q4 had NO standard answer
+    // and were previously saved as "unanswered" + dumped into wrongQuestions, with no scaledScore
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 5, points: 2 })
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'A' }
+    q1.gradeResult = { verdict: 'correct', earnedPoints: 2, maxPoints: 2 }
+
+    const q2 = createQuestion({ number: '2', type: 'single', optionCount: 5, points: 2 })
+    q2.userAnswer = { kind: 'single', choice: 'B' }
+    q2.correctAnswer = { kind: 'single', choice: 'C' }
+    q2.gradeResult = { verdict: 'wrong', earnedPoints: 0, maxPoints: 2 }
+
+    const q3 = createQuestion({ number: '3', type: 'single', optionCount: 5, points: 2 })
+    q3.gradeResult = { verdict: 'unanswered', earnedPoints: 0, maxPoints: 2 }
+
+    const legacyExam: ExamRecord = {
+      id: createUid('legacy_sci'),
+      subject: 'science',
+      title: '刷霸 2',
+      examDate: '2026-12-10',
+      status: 'graded',
+      timerEnabled: true,
+      timerDurationSec: 6600,
+      elapsedSec: 3000,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1, q2, q3],
+      summary: {
+        totalQuestions: 3,
+        scoredQuestions: 3,
+        excludedQuestions: 0,
+        answeredCount: 2,
+        correctCount: 1,
+        partialCount: 0,
+        wrongCount: 1,
+        unansweredCount: 1,
+        needsManualCount: 0,
+        accuracy: 33.3,
+        earnedPoints: 2,
+        maxPoints: 6,
+      },
+      createdAt: 1000,
+      updatedAt: 2000,
+      gradedAt: 2000,
+    }
+
+    await saveExam(legacyExam)
+    await db.wrongQuestions.bulkPut([
+      {
+        id: `${legacyExam.id}_${q2.id}`,
+        examId: legacyExam.id,
+        questionId: q2.id,
+        subject: 'science',
+        examTitle: '刷霸 2',
+        examDate: '2026-12-10',
+        questionNumber: '2',
+        questionType: 'single',
+        optionCount: 5,
+        userAnswer: q2.userAnswer,
+        correctAnswer: q2.correctAnswer,
+        corrected: true, // User already corrected Q2!
+        removed: false,
+        practiceHistory: [],
+        createdAt: 2000,
+        updatedAt: 2000,
+      },
+      {
+        id: `${legacyExam.id}_${q3.id}`,
+        examId: legacyExam.id,
+        questionId: q3.id,
+        subject: 'science',
+        examTitle: '刷霸 2',
+        examDate: '2026-12-10',
+        questionNumber: '3',
+        questionType: 'single',
+        optionCount: 5,
+        userAnswer: null,
+        correctAnswer: null,
+        corrected: false,
+        removed: false,
+        practiceHistory: [],
+        createdAt: 2000,
+        updatedAt: 2000,
+      },
+    ])
+
+    const updatedCount = await syncAndRegradeExistingExams()
+    expect(updatedCount).toBeGreaterThanOrEqual(1)
+
+    const upgraded = await db.exams.get(legacyExam.id)
+    expect(upgraded?.bookName).toBe('刷霸')
+    expect(upgraded?.roundNumber).toBe(2)
+    expect(upgraded?.summary?.scoredQuestions).toBe(2)
+    expect(upgraded?.summary?.excludedQuestions).toBe(1)
+    expect(upgraded?.summary?.earnedPoints).toBe(2)
+    expect(upgraded?.summary?.maxPoints).toBe(4)
+    expect(upgraded?.summary?.scaledScore).toBe(64)
+    expect(upgraded?.summary?.scaledMaxPoints).toBe(128)
+
+    // Ghost wrong Q3 removed, real wrong Q2 kept with corrected=true and bookName='刷霸'
+    const wrongs = await db.wrongQuestions.where('examId').equals(legacyExam.id).toArray()
+    expect(wrongs).toHaveLength(1)
+    expect(wrongs[0].questionNumber).toBe('2')
+    expect(wrongs[0].corrected).toBe(true)
+    expect(wrongs[0].bookName).toBe('刷霸')
+    expect(wrongs[0].roundNumber).toBe(2)
+  })
 })
+
 
 
 
