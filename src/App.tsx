@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { BarChart3, BookOpenCheck, History, Home, Settings } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   createExam,
   db,
@@ -118,11 +118,13 @@ export function App() {
     return () => window.removeEventListener('gsat-pwa-offline-ready', onOfflineReady)
   }, [])
 
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+
   // Sync with browser hash navigation
   useEffect(() => {
     const onHashChange = () => {
       setRoute(parseHashToRoute(window.location.hash))
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+      scrollRef.current?.scrollTo({ top: 0 })
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
@@ -134,7 +136,7 @@ export function App() {
       window.location.hash = nextHash
     }
     setRoute(next)
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    scrollRef.current?.scrollTo({ top: 0 })
   }, [])
 
   const handleToggleQuickTheme = async () => {
@@ -168,9 +170,9 @@ export function App() {
   const activeWrongBadge = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#F2F2F7] text-[#111113] dark:bg-black dark:text-white">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-[#F2F2F7] text-[#111113] dark:bg-black dark:text-white">
       {pwaBanner && (
-        <div className="mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
+        <div className="shrink-0 mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
           <div
             role="status"
             className="rounded-xl bg-[#34C759]/15 dark:bg-[#30D158]/18 px-3.5 py-2 text-center text-xs font-bold text-[#248A3D] dark:text-[#30D158]"
@@ -180,7 +182,14 @@ export function App() {
         </div>
       )}
 
-      <div className="flex-1">
+      <div
+        ref={scrollRef}
+        className={
+          showBottomNav
+            ? 'app-scroll-pane'
+            : 'flex-1 min-h-0 flex flex-col overflow-hidden'
+        }
+      >
         {route.page === 'home' && (
           <HomePage
             exams={exams}
@@ -315,7 +324,7 @@ export function App() {
       {showBottomNav && (
         <nav
           aria-label="主導覽列"
-          className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-2 pt-1 safe-bottom-nav"
+          className="ios-glass-bar shrink-0 w-full z-30 px-2 pt-1 safe-bottom-nav"
         >
           <div className="mx-auto max-w-xl grid grid-cols-5">
             {(

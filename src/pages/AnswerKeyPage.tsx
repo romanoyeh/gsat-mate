@@ -120,9 +120,10 @@ export function AnswerKeyPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl min-h-dvh flex flex-col">
-      {/* Clean Sticky Header */}
-      <header className="ios-glass-header sticky top-0 z-20 px-4 pb-2.5 pt-3 safe-pt space-y-2.5">
+    <div className="h-full w-full flex flex-col overflow-hidden">
+      {/* Pinned Top Header */}
+      <header className="ios-glass-header shrink-0 z-20 px-4 pb-2.5 pt-3 safe-pt">
+        <div className="mx-auto w-full max-w-xl space-y-2.5">
         <div className="flex items-center justify-between gap-2.5">
           <button
             type="button"
@@ -173,9 +174,11 @@ export function AnswerKeyPage({
             {showGrid ? '收合' : '跳題'}
           </button>
         </div>
+        </div>
       </header>
 
-      <main className="flex-1 px-4 pt-4 pb-44 space-y-4">
+      <main className="app-scroll-pane">
+        <div className="mx-auto w-full max-w-xl px-4 pt-4 pb-6 space-y-4">
         {showGrid && (
           <div className="card-apple p-3.5">
             <div className="grid grid-cols-5 gap-2">
@@ -325,9 +328,10 @@ export function AnswerKeyPage({
               </button>
             )}
         </div>
+        </div>
       </main>
 
-      <footer className="ios-glass-bar fixed inset-x-0 bottom-0 z-20 px-4 pt-2 safe-bottom-nav">
+      <footer className="ios-glass-bar shrink-0 w-full z-20 px-4 pt-2 safe-bottom-nav">
         <div className="mx-auto max-w-xl space-y-2">
           <div className="grid grid-cols-2 gap-2.5">
             <button

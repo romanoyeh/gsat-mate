@@ -148,7 +148,7 @@ export function SettingsPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-4 safe-pt space-y-4">
+    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-4 safe-pt space-y-4">
       <header className="flex items-center gap-3">
         <button
           type="button"

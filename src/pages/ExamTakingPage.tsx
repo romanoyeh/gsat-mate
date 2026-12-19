@@ -267,9 +267,10 @@ export function ExamTakingPage({
           : '手寫'
 
   return (
-    <div className="mx-auto w-full max-w-xl min-h-dvh flex flex-col">
-      {/* Clean Sticky Header */}
-      <header className="ios-glass-header sticky top-0 z-20 px-4 pb-2.5 pt-3 safe-pt space-y-2.5">
+    <div className="h-full w-full flex flex-col overflow-hidden">
+      {/* Pinned Top Header */}
+      <header className="ios-glass-header shrink-0 z-20 px-4 pb-2.5 pt-3 safe-pt">
+        <div className="mx-auto w-full max-w-xl space-y-2.5">
         <div className="flex items-center justify-between gap-2.5">
           <button
             type="button"
@@ -397,10 +398,12 @@ export function ExamTakingPage({
             style={{ width: `${progressPct}%` }}
           />
         </div>
+        </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pt-4 pb-32">
+      <main className="app-scroll-pane">
+        <div className="mx-auto w-full max-w-xl px-4 pt-4 pb-6">
         {viewMode === 'single' ? (
           <div className="card-apple p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -575,11 +578,12 @@ export function ExamTakingPage({
             </button>
           </div>
         )}
+        </div>
       </main>
 
       {/* Clean Bottom Navigation Bar */}
       {viewMode === 'single' && (
-        <footer className="ios-glass-bar fixed inset-x-0 bottom-0 z-20 px-4 pt-2 safe-bottom-nav">
+        <footer className="ios-glass-bar shrink-0 w-full z-20 px-4 pt-2 safe-bottom-nav">
           <div className="mx-auto max-w-xl grid grid-cols-3 gap-2.5">
             <button
               type="button"

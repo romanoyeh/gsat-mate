@@ -133,7 +133,7 @@ export function HomePage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-5 safe-pt space-y-4">
+    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-5 safe-pt space-y-4">
       {/* Clean Minimal Header */}
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-[30px] leading-none font-extrabold tracking-tight text-black dark:text-white">

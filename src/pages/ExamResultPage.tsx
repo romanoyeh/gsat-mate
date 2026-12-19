@@ -71,7 +71,9 @@ export function ExamResultPage({
   })
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-3 safe-pt space-y-5">
+    <div className="h-full w-full flex flex-col overflow-hidden">
+      <div className="app-scroll-pane">
+        <div className="mx-auto w-full max-w-xl px-4 pb-6 pt-3 safe-pt space-y-5">
       {/* Header */}
       <header className="flex items-center justify-between gap-2">
         <button
@@ -360,9 +362,11 @@ export function ExamResultPage({
           )
         })}
       </section>
+        </div>
+      </div>
 
       {/* Bottom Action Bar */}
-      <div className="ios-glass-bar fixed inset-x-0 bottom-0 z-20 px-4 pt-2 safe-bottom-nav">
+      <div className="ios-glass-bar shrink-0 w-full z-20 px-4 pt-2 safe-bottom-nav">
         <div className="mx-auto max-w-xl grid grid-cols-2 gap-2.5">
           <button
             type="button"

@@ -75,7 +75,7 @@ export function StatisticsPage({
   })
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-3 safe-pt space-y-5">
+    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-5">
       <header className="flex items-center gap-3">
         <button
           type="button"

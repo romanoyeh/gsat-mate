@@ -19,7 +19,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
   const filtered = exams.filter((e) => subjectFilter === 'all' || e.subject === subjectFilter)
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-3 safe-pt space-y-5">
+    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-5">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button

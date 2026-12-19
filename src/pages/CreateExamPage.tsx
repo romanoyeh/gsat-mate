@@ -201,7 +201,9 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
   const isMathSubject = subject === 'mathA' || subject === 'mathB'
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-32 pt-3 safe-pt space-y-5">
+    <div className="h-full w-full flex flex-col overflow-hidden">
+      <div className="app-scroll-pane">
+        <div className="mx-auto w-full max-w-xl px-4 pb-6 pt-3 safe-pt space-y-5">
       {/* Top Bar */}
       <header className="flex items-center gap-3">
         <button
@@ -662,9 +664,11 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
           </div>
         )}
       </section>
+        </div>
+      </div>
 
-      {/* Sticky Bottom Launch Bar */}
-      <div className="ios-glass-bar fixed inset-x-0 bottom-0 z-30 px-4 pt-2 safe-bottom-nav">
+      {/* Bottom Launch Bar */}
+      <div className="ios-glass-bar shrink-0 w-full z-30 px-4 pt-2 safe-bottom-nav">
         <div className="mx-auto max-w-xl flex items-center gap-3">
           <div className="hidden sm:block text-xs text-neutral-500 dark:text-[#8E8E93]">
             <div className="font-bold text-black dark:text-white">計分 {scoredCount} 題</div>
