@@ -312,7 +312,7 @@ export function ExamResultPage({
                 </>
               )}
               {(summary.manualMaxPoints ?? 0) > 0 && (
-                <div className="mt-1 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] tabular-nums">
+                <div className="mt-1 text-xs font-semibold text-white tabular-nums">
                   選擇 {summary.objectiveEarnedPoints ?? 0}/{summary.objectiveMaxPoints ?? 0} ＋ 手寫{' '}
                   {summary.manualEarnedPoints ?? 0}/{summary.manualMaxPoints}
                 </div>
@@ -327,7 +327,7 @@ export function ExamResultPage({
                   summary.accuracy >= 80
                     ? 'text-[#248A3D] dark:text-[#30D158]'
                     : summary.accuracy >= 60
-                      ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                      ? 'text-white'
                       : 'text-[#C26900] dark:text-[#FF9F0A]'
                 }`}
               >
@@ -422,7 +422,7 @@ export function ExamResultPage({
       <section className="card-apple p-4 space-y-3" aria-label="手寫與作文翻譯分數">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <PenLine className="h-4 w-4 text-[#007AFF] dark:text-[#0A84FF] shrink-0" />
+            <PenLine className="h-4 w-4 text-white shrink-0" />
             <h2 className="text-sm font-extrabold text-black dark:text-white truncate">
               手寫／作文／翻譯分數
             </h2>
@@ -472,7 +472,7 @@ export function ExamResultPage({
                       setNewManualMax(Math.max(1, Math.min(128, Math.round(parsed * 10) / 10)))
                     }
                   }}
-                  className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                  className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-white"
                 />
                 <button
                   type="button"
@@ -485,7 +485,7 @@ export function ExamResultPage({
               <button
                 type="button"
                 onClick={handleAddManualItem}
-                className="tap-target rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2 text-xs font-bold text-white"
+                className="tap-target rounded-xl bg-white px-4 py-2 text-xs font-bold text-black"
               >
                 加入
               </button>
@@ -579,7 +579,7 @@ export function ExamResultPage({
                             return copy
                           })
                         }
-                        className="w-full min-w-0 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-center font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                        className="w-full min-w-0 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-center font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-white"
                       />
                       <button
                         type="button"
@@ -635,7 +635,7 @@ export function ExamResultPage({
                         placeholder="未填"
                         className={`w-full min-w-0 rounded-xl border text-center font-extrabold tabular-nums outline-none ${
                           hasValue
-                            ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                            ? 'border-white bg-white/14 text-white'
                             : 'border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
                         }`}
                       />
@@ -664,8 +664,8 @@ export function ExamResultPage({
 
       {/* Manual Confirmation Banner */}
       {summary && summary.needsManualCount > 0 && (
-        <div className="rounded-2xl border border-[#0A84FF]/35 bg-[#007AFF]/10 dark:bg-[#0A84FF]/16 px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-black dark:text-white">
-          <AlertCircle className="h-5 w-5 text-[#007AFF] dark:text-[#64D2FF] shrink-0" />
+        <div className="rounded-2xl border border-white/30 bg-white/10 px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-black dark:text-white">
+          <AlertCircle className="h-5 w-5 text-white shrink-0" />
           <span>有 {summary.needsManualCount} 題待人工確認</span>
         </div>
       )}
@@ -758,7 +758,7 @@ export function ExamResultPage({
             },
             needs_manual: {
               label: '需人工確認',
-              cls: 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]',
+              cls: 'bg-white/15 text-white',
               Icon: AlertCircle,
             },
             excluded: {
@@ -858,7 +858,7 @@ export function ExamResultPage({
                         }}
                         className={`tap-target shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
                           isEditing || hasCustomDeduction
-                            ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                            ? 'border-white bg-white/14 text-white'
                             : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                         }`}
                       >
@@ -875,7 +875,7 @@ export function ExamResultPage({
                             <span className="text-neutral-600 dark:text-[#AEAEB2]">
                               本題扣分（0 ～ {maxPts} 分）
                             </span>
-                            <span className="text-[#007AFF] dark:text-[#64D2FF] tabular-nums">
+                            <span className="text-white tabular-nums">
                               實得 {earnedPts} 分
                             </span>
                           </div>
@@ -927,7 +927,7 @@ export function ExamResultPage({
                                   manualDeduction: parsed,
                                 })
                               }}
-                              className="w-full min-w-0 rounded-xl border border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-center font-extrabold tabular-nums text-[#007AFF] dark:text-[#64D2FF] outline-none"
+                              className="w-full min-w-0 rounded-xl border border-white bg-white/12 text-center font-extrabold tabular-nums text-white outline-none"
                             />
                             <button
                               type="button"
@@ -1146,7 +1146,7 @@ export function ExamResultPage({
           <button
             type="button"
             onClick={onGoWrongBank}
-            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] py-3.5 text-base font-bold text-white"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-base font-bold text-black"
           >
             <BookOpenCheck className="h-5 w-5 shrink-0" />
             <span>錯題紀錄</span>

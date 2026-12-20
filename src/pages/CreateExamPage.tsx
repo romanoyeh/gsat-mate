@@ -359,7 +359,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 onClick={() => handleSelectSubject(s.id)}
                 className={`tap-target rounded-[20px] p-3.5 text-left border-2 transition-colors ${
                   active
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18'
+                    ? 'border-white bg-white/12'
                     : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E]'
                 }`}
               >
@@ -368,7 +368,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     {s.name}
                   </span>
                   {active && (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#007AFF] dark:bg-[#0A84FF] text-white">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-black">
                       <Check className="h-3.5 w-3.5 shrink-0 stroke-[3]" />
                     </span>
                   )}
@@ -394,14 +394,14 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 onClick={() => handleSelectTemplate(tmpl.id)}
                 className={`tap-target w-full rounded-[20px] p-4 text-left border-2 transition-colors ${
                   active
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-white dark:bg-[#1C1C1E]'
+                    ? 'border-white bg-[#1C1C1E]'
                     : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-base font-bold text-black dark:text-white">{tmpl.name}</div>
                   {active && (
-                    <span className="shrink-0 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-2.5 py-0.5 text-xs font-bold text-white">
+                    <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-black">
                       已選
                     </span>
                   )}
@@ -431,7 +431,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
               }}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
                 editingPresets
-                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                  ? 'bg-white text-black'
                   : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#AEAEB2]'
               }`}
             >
@@ -448,7 +448,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   key={preset}
                   className={`inline-flex items-center rounded-full border transition-colors ${
                     active && !editingPresets
-                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                      ? 'border-white bg-white text-black'
                       : 'border-transparent bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-800 dark:text-neutral-200'
                   }`}
                 >
@@ -483,13 +483,13 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   }
                 }}
                 placeholder="輸入常用題本（例：刷霸、大滿貫）"
-                className="min-w-0 flex-1 rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 text-sm font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
+                className="min-w-0 flex-1 rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 text-sm font-semibold text-black dark:text-white focus:border-white focus:outline-none"
               />
               <button
                 type="button"
                 disabled={!newPresetText.trim()}
                 onClick={() => void handleAddPreset()}
-                className="tap-target shrink-0 inline-flex items-center gap-1 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40"
+                className="tap-target shrink-0 inline-flex items-center gap-1 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-black disabled:opacity-40"
               >
                 <Plus className="h-4 w-4 shrink-0" />
                 <span>新增</span>
@@ -516,7 +516,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 >
                   <Minus className="h-3.5 w-3.5 shrink-0" />
                 </button>
-                <span className="min-w-[54px] text-center text-xs font-extrabold text-[#007AFF] dark:text-[#64D2FF] tabular-nums">
+                <span className="min-w-[54px] text-center text-xs font-extrabold text-white tabular-nums">
                   第 {roundNumber} 回
                 </span>
                 <button
@@ -554,7 +554,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 onClick={() => handleSelectRound(num)}
                 className={`min-h-[42px] rounded-xl text-sm font-extrabold tabular-nums transition-colors ${
                   roundNumber === num
-                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                    ? 'bg-white text-black'
                     : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white'
                 }`}
               >
@@ -577,7 +577,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
             }
           }}
           placeholder="考試名稱"
-          className="w-full rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:outline-none"
+          className="w-full rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-white focus:outline-none"
         />
 
         <div className="space-y-2.5">
@@ -606,7 +606,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
             }}
             className={`tap-target w-full rounded-2xl border px-4 py-3 text-sm font-bold flex items-center justify-between gap-2 ${
               timerEnabled
-                ? 'border-[#0A84FF]/40 bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
+                ? 'border-white/50 bg-white/14 text-white'
                 : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
             }`}
           >
@@ -630,7 +630,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 }}
                 className={`tap-target flex-1 rounded-xl px-2 py-2 text-xs font-bold ${
                   durationMin === min
-                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                    ? 'bg-white text-black'
                     : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
@@ -721,7 +721,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     onClick={() => setBatchType(t.id)}
                     className={`tap-target rounded-xl px-3 py-2 text-xs font-bold border ${
                       batchType === t.id
-                        ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
+                        ? 'border-white bg-white/14 text-white'
                         : 'border-black/6 dark:border-white/8 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                     }`}
                   >
@@ -753,7 +753,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     value={batchStartNumber}
                     onChange={(e) => setBatchStartNumber(e.target.value)}
                     placeholder={String(defaultNextNumber)}
-                    className="h-9 w-16 rounded-lg border border-black/10 dark:border-white/12 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-1.5 text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                    className="h-9 w-16 rounded-lg border border-black/10 dark:border-white/12 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-1.5 text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-white"
                   />
                   <button
                     type="button"
@@ -800,7 +800,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                         onClick={() => setBatchOptionCount(n)}
                         className={`h-9 px-2.5 rounded-lg font-bold ${
                           batchOptionCount === n
-                            ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                            ? 'bg-white text-black'
                             : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                         }`}
                       >
@@ -918,7 +918,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                               onClick={() => updateQuestionAt(q.id, { optionCount: cnt })}
                               className={`h-8 px-2 rounded-lg font-bold ${
                                 q.optionCount === cnt
-                                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                                  ? 'bg-white text-black'
                                   : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-neutral-300'
                               }`}
                             >
@@ -996,7 +996,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
             id="create-exam-submit"
             disabled={scoredCount === 0 || submitting}
             onClick={handleCreate}
-            className="tap-target ios-hero-blue flex-1 rounded-2xl px-6 py-4 text-lg font-bold text-white disabled:opacity-40 transition-all"
+            className="tap-target ios-hero-blue flex-1 rounded-2xl px-6 py-4 text-lg font-extrabold text-black disabled:opacity-40 transition-all"
           >
             {submitting ? '建立中…' : `建立並開始作答（${scoredCount} 題）`}
           </button>

@@ -173,7 +173,7 @@ export function MathKeypad({
                 }}
                 className={`tap-target flex flex-col items-center justify-center rounded-2xl border-2 px-3 py-2.5 transition-colors ${
                   isActive
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                    ? 'border-white bg-white/14 text-white'
                     : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
@@ -278,7 +278,7 @@ export function MathKeypad({
                   }}
                   className={`tap-target rounded-xl px-3.5 py-1.5 text-base font-bold border ${
                     fractionParts.sign === s.val
-                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                      ? 'border-white bg-white text-black'
                       : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-neutral-700 dark:text-white'
                   }`}
                 >
@@ -290,7 +290,7 @@ export function MathKeypad({
 
           <div className="flex items-center justify-center gap-4 py-1">
             {fractionParts.sign && (
-              <span className="text-3xl font-bold text-[#007AFF] dark:text-[#0A84FF]">
+              <span className="text-3xl font-bold text-white">
                 {fractionParts.sign}
               </span>
             )}
@@ -303,7 +303,7 @@ export function MathKeypad({
                 }}
                 className={`tap-target w-full rounded-xl border-2 px-4 py-2.5 text-center text-2xl font-bold tabular-nums transition-colors ${
                   fractionFocus === 'num'
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-black dark:text-white'
+                    ? 'border-white bg-white/14 text-white'
                     : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
@@ -322,7 +322,7 @@ export function MathKeypad({
                 }}
                 className={`tap-target w-full rounded-xl border-2 px-4 py-2.5 text-center text-2xl font-bold tabular-nums transition-colors ${
                   fractionFocus === 'den'
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-black dark:text-white'
+                    ? 'border-white bg-white/14 text-white'
                     : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
                 }`}
               >
@@ -384,7 +384,7 @@ export function MathKeypad({
                     <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2]">
                       劃記第 {colIdx + 1} 格
                     </span>
-                    <span className="text-xs font-bold text-[#007AFF] dark:text-[#0A84FF]">
+                    <span className="text-xs font-bold text-white">
                       {selectedToken ? `已劃記：${selectedToken}` : '未劃記'}
                     </span>
                   </div>
@@ -473,7 +473,7 @@ export function MathKeypad({
               type="button"
               onClick={() => appendToken('/')}
               aria-label="分數斜線"
-              className="tap-target min-h-[56px] rounded-2xl bg-[#007AFF]/12 dark:bg-[#0A84FF]/22 text-base font-bold text-[#007AFF] dark:text-[#64D2FF]"
+              className="tap-target min-h-[56px] rounded-2xl bg-white/14 text-base font-bold text-white"
             >
               {inputMode === 'fraction' ? '切分母' : '/ 分數'}
             </button>

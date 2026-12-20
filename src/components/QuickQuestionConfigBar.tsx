@@ -78,12 +78,10 @@ export function QuickQuestionConfigBar({
               }}
               className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                 active
-                  ? btn.id === 'multi'
-                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                    : btn.id === 'handwritten_skip'
-                      ? 'bg-neutral-700 dark:bg-[#636366] text-white'
-                      : 'bg-black dark:bg-white text-white dark:text-black'
-                  : 'bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                  ? btn.id === 'handwritten_skip'
+                    ? 'bg-zinc-600 text-white'
+                    : 'bg-white text-black'
+                  : 'bg-[#111111] text-zinc-300 border border-white/8'
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -109,8 +107,8 @@ export function QuickQuestionConfigBar({
                 }}
                 className={`min-h-[38px] flex-1 min-w-[56px] rounded-xl px-2 py-1.5 text-xs font-bold transition-colors ${
                   active
-                    ? 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/28 text-[#007AFF] dark:text-[#64D2FF]'
-                    : 'bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-neutral-300'
+                    ? 'bg-white text-black'
+                    : 'bg-[#111111] text-zinc-400 border border-white/8'
                 }`}
               >
                 {opt.label}

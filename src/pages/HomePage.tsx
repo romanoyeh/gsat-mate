@@ -4,11 +4,9 @@ import {
   ChevronRight,
   FilePlus2,
   History,
-  Moon,
   Play,
   Settings,
   Sparkles,
-  Sun,
   WifiOff,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -30,8 +28,6 @@ export type AppRoute =
 interface HomePageProps {
   exams: ExamRecord[]
   wrongQuestions: WrongQuestionRecord[]
-  resolvedTheme: 'light' | 'dark'
-  onToggleTheme: () => Promise<void>
   onNavigate: (route: AppRoute) => void
   onLoadDemoData: () => Promise<void>
 }
@@ -92,8 +88,6 @@ function ActivityRing({
 export function HomePage({
   exams,
   wrongQuestions,
-  resolvedTheme,
-  onToggleTheme,
   onNavigate,
   onLoadDemoData,
 }: HomePageProps) {
@@ -136,32 +130,16 @@ export function HomePage({
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-5 safe-pt space-y-4">
       {/* Clean Minimal Header */}
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-[30px] leading-none font-extrabold tracking-tight text-black dark:text-white">
+        <h1 className="text-[30px] leading-none font-extrabold tracking-tight text-white">
           GSAT Mate
         </h1>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {!isOnline && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/15 px-3 py-1.5 text-xs font-bold text-[#C26900] dark:text-[#FF9F0A]">
-              <WifiOff className="h-3.5 w-3.5 shrink-0" />
-              <span>離線</span>
-            </span>
-          )}
-
-          <button
-            type="button"
-            id="home-theme-toggle"
-            aria-label={resolvedTheme === 'dark' ? '切換淺色' : '切換深色'}
-            onClick={() => void onToggleTheme()}
-            className="ios-btn-circle tap-target flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-[#FF9F0A]"
-          >
-            {resolvedTheme === 'dark' ? (
-              <Sun className="h-5 w-5" />
-            ) : (
-              <Moon className="h-5 w-5 text-[#007AFF]" />
-            )}
-          </button>
-        </div>
+        {!isOnline && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9F0A]/18 px-3 py-1.5 text-xs font-bold text-[#FF9F0A]">
+            <WifiOff className="h-3.5 w-3.5 shrink-0" />
+            <span>離線</span>
+          </span>
+        )}
       </header>
 
       {/* Primary Hero CTA */}
@@ -169,15 +147,15 @@ export function HomePage({
         type="button"
         id="home-start-new-exam"
         onClick={() => onNavigate({ page: 'create' })}
-        className="tap-target ios-hero-blue w-full rounded-[20px] px-5 py-4 text-left text-white transition-opacity hover:opacity-95 flex items-center justify-between gap-4"
+        className="tap-target ios-hero-blue w-full rounded-[20px] px-5 py-4 text-left text-black transition-opacity hover:opacity-95 flex items-center justify-between gap-4"
       >
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/18">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black/10">
             <FilePlus2 className="h-6 w-6" />
           </div>
-          <span className="text-lg font-bold tracking-tight">開始新模考</span>
+          <span className="text-lg font-extrabold tracking-tight">開始新模考</span>
         </div>
-        <ChevronRight className="h-5 w-5 shrink-0 opacity-85" />
+        <ChevronRight className="h-5 w-5 shrink-0 opacity-70" />
       </button>
 
       {/* Continue Last Exam Card */}
@@ -186,7 +164,7 @@ export function HomePage({
           const prog = getExamProgress(activeExam)
           const ringPercent =
             activeExam.status === 'graded' ? (activeExam.summary?.accuracy ?? 0) : prog.pct
-          const ringColor = activeExam.status === 'graded' ? '#30D158' : '#0A84FF'
+          const ringColor = activeExam.status === 'graded' ? '#30D158' : '#FFFFFF'
 
           return (
             <section className="card-apple p-4 space-y-4">
@@ -266,14 +244,14 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#007AFF]/14 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#0A84FF]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
               <History className="h-5 w-5" />
             </div>
-            <span className="text-2xl font-extrabold text-black dark:text-white tabular-nums">
+            <span className="text-2xl font-extrabold text-white tabular-nums">
               {exams.length}
             </span>
           </div>
-          <div className="mt-3 text-base font-bold text-black dark:text-white">歷史模考</div>
+          <div className="mt-3 text-base font-bold text-white">歷史模考</div>
         </button>
 
         <button
@@ -283,20 +261,18 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF3B30]/14 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF453A]/18 text-[#FF453A]">
               <BookOpenCheck className="h-5 w-5" />
             </div>
             <span
               className={`text-2xl font-extrabold tabular-nums ${
-                activeWrongCount > 0
-                  ? 'text-[#FF3B30] dark:text-[#FF453A]'
-                  : 'text-black dark:text-white'
+                activeWrongCount > 0 ? 'text-[#FF453A]' : 'text-white'
               }`}
             >
               {activeWrongCount}
             </span>
           </div>
-          <div className="mt-3 text-base font-bold text-black dark:text-white">錯題紀錄</div>
+          <div className="mt-3 text-base font-bold text-white">錯題紀錄</div>
         </button>
 
         <button
@@ -306,14 +282,14 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34C759]/14 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#30D158]/18 text-[#30D158]">
               <BarChart3 className="h-5 w-5" />
             </div>
-            <span className="text-xl font-extrabold text-black dark:text-white tabular-nums">
+            <span className="text-xl font-extrabold text-white tabular-nums">
               {avgAccuracy !== null ? `${avgAccuracy}%` : '—'}
             </span>
           </div>
-          <div className="mt-3 text-base font-bold text-black dark:text-white">成績統計</div>
+          <div className="mt-3 text-base font-bold text-white">成績統計</div>
         </button>
 
         <button
@@ -323,11 +299,11 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/6 dark:bg-[#2C2C2E] text-neutral-700 dark:text-[#EBEBF5]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-zinc-200">
               <Settings className="h-5 w-5" />
             </div>
           </div>
-          <div className="mt-3 text-base font-bold text-black dark:text-white">設定</div>
+          <div className="mt-3 text-base font-bold text-white">設定</div>
         </button>
       </section>
 
@@ -342,9 +318,9 @@ export function HomePage({
               await onLoadDemoData()
               setSeeding(false)
             }}
-            className="card-apple tap-target inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-black dark:text-white"
+            className="card-apple tap-target inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white"
           >
-            <Sparkles className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
+            <Sparkles className="h-4 w-4 shrink-0 text-white" />
             <span>{seeding ? '載入中…' : '載入示範資料'}</span>
           </button>
         </div>
@@ -372,17 +348,17 @@ export function HomePage({
                   <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                     {meta.shortName}
                   </span>
-                  <span className="truncate text-sm font-bold text-black dark:text-white">
+                  <span className="truncate text-sm font-bold text-white">
                     {exam.title}
                   </span>
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
                   {exam.status === 'graded' && exam.summary ? (
-                    <span className="text-base font-extrabold text-[#248A3D] dark:text-[#30D158]">
+                    <span className="text-base font-extrabold text-[#30D158]">
                       {exam.summary.accuracy}%
                     </span>
                   ) : (
-                    <span className="text-xs font-bold text-[#007AFF] dark:text-[#0A84FF]">
+                    <span className="text-xs font-bold text-zinc-300">
                       作答中
                     </span>
                   )}

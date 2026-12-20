@@ -3,11 +3,8 @@ import {
   CheckCircle2,
   Database,
   Download,
-  MonitorSmartphone,
-  Moon,
   RefreshCw,
   Sparkles,
-  Sun,
   Trash2,
   Type,
   Upload,
@@ -22,7 +19,7 @@ import {
   syncAndRegradeExistingExams,
   updateSettings,
 } from '../db/database'
-import type { AppSettings, FontScale, MathInputMode, ThemeMode } from '../types/exam'
+import type { AppSettings, FontScale, MathInputMode } from '../types/exam'
 import { getTodayDateString, triggerHaptic } from '../utils/haptics'
 
 interface SettingsPageProps {
@@ -177,50 +174,11 @@ export function SettingsPage({
         </div>
       )}
 
-      {/* Appearance */}
-      <section className="card-apple p-4 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
-          <Moon className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
-          <span>外觀</span>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {(
-            [
-              { id: 'dark', label: '深色', icon: Moon },
-              { id: 'light', label: '淺色', icon: Sun },
-              { id: 'system', label: '系統', icon: MonitorSmartphone },
-            ] as { id: ThemeMode; label: string; icon: typeof Moon }[]
-          ).map((opt) => {
-            const Icon = opt.icon
-            const active = settings.themeMode === opt.id
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                data-testid={`theme-${opt.id}`}
-                onClick={() => {
-                  triggerHaptic(settings.hapticFeedback)
-                  void updateSettings({ themeMode: opt.id })
-                }}
-                className={`tap-target flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-sm font-bold border-2 transition-colors ${
-                  active
-                    ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF]'
-                    : 'border-transparent bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-300'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{opt.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
-
       {/* Font & Defaults */}
       <section className="card-apple p-4 space-y-4">
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
-            <Type className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
+          <div className="flex items-center gap-2 text-sm font-bold text-white">
+            <Type className="h-4 w-4 shrink-0 text-white" />
             <span>字體</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -240,8 +198,8 @@ export function SettingsPage({
                 }}
                 className={`tap-target rounded-2xl py-2.5 text-sm font-bold ${
                   settings.fontScale === opt.id
-                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
+                    ? 'bg-white text-black'
+                    : 'bg-[#1C1C1E] text-zinc-200 border border-white/8'
                 }`}
               >
                 {opt.label}
@@ -347,7 +305,7 @@ export function SettingsPage({
             type="button"
             id="settings-export-json"
             onClick={handleExport}
-            className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] px-4 py-3 text-sm font-bold text-white"
+            className="tap-target flex items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-bold text-black"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span>匯出 JSON</span>
@@ -357,7 +315,7 @@ export function SettingsPage({
             type="button"
             id="settings-import-json"
             onClick={() => fileInputRef.current?.click()}
-            className="tap-target flex items-center justify-center gap-2 rounded-full bg-black dark:bg-white px-4 py-3 text-sm font-bold text-white dark:text-black"
+            className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#1C1C1E] border border-white/15 px-4 py-3 text-sm font-bold text-white"
           >
             <Upload className="h-4 w-4 shrink-0" />
             <span>匯入 JSON</span>
@@ -375,7 +333,7 @@ export function SettingsPage({
           <button
             type="button"
             onClick={handleLoadDemo}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-xs font-bold text-black dark:text-white"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#1C1C1E] border border-white/10 px-4 py-3 text-xs font-bold text-white"
           >
             <Sparkles className="h-4 w-4 shrink-0" />
             <span>示範資料</span>
@@ -385,7 +343,7 @@ export function SettingsPage({
             type="button"
             id="settings-clear-all"
             onClick={() => setClearConfirmOpen(true)}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#FF3B30]/14 dark:bg-[#FF453A]/20 px-4 py-3 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#FF453A]/18 px-4 py-3 text-xs font-bold text-[#FF453A]"
           >
             <Trash2 className="h-4 w-4 shrink-0" />
             <span>清除資料</span>
@@ -399,7 +357,7 @@ export function SettingsPage({
             const count = await syncAndRegradeExistingExams(true)
             showToast('ok', `已套用新規則更新 ${count} 份舊紀錄`)
           }}
-          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-xs font-bold text-[#007AFF] dark:text-[#64D2FF]"
+          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#1C1C1E] border border-white/12 px-4 py-3 text-xs font-bold text-white"
         >
           <RefreshCw className="h-4 w-4 shrink-0" />
           <span>套用新規則重算全部舊紀錄</span>

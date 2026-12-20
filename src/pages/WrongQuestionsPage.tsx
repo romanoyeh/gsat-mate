@@ -383,7 +383,7 @@ export function WrongQuestionsPage({
                       }}
                       className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold border ${
                         selectedExamId === opt.examId
-                          ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                          ? 'border-white bg-white text-black'
                           : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
                       }`}
                     >
@@ -495,7 +495,7 @@ export function WrongQuestionsPage({
                       <button
                         type="button"
                         onClick={() => openPractice(item)}
-                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] px-2 py-2.5 text-xs font-bold text-white whitespace-nowrap"
+                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-white px-2 py-2.5 text-xs font-bold text-black whitespace-nowrap"
                       >
                         <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                         <span>重練</span>
@@ -564,7 +564,7 @@ export function WrongQuestionsPage({
                   }}
                   className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
                     subjectFilter === s.id
-                      ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                      ? 'border-white bg-white text-black'
                       : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
                   }`}
                 >
@@ -658,7 +658,7 @@ export function WrongQuestionsPage({
             <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 shadow-2xl space-y-4 safe-pb">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#007AFF] dark:text-[#0A84FF]">
+                  <div className="text-xs font-bold text-white">
                     錯題重練
                   </div>
                   <h2 className="text-lg font-extrabold text-black dark:text-white">

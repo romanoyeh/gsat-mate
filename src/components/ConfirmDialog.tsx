@@ -51,14 +51,14 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-[28px] bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl border border-black/5 dark:border-white/10 safe-pb">
+      <div className="w-full max-w-md rounded-[28px] bg-[#111111] p-6 shadow-2xl border border-white/14 safe-pb">
         <h2
           id="confirm-dialog-title"
-          className="text-xl font-bold tracking-tight text-black dark:text-white"
+          className="text-xl font-bold tracking-tight text-white"
         >
           {step === 2 ? '最後一次確認' : title}
         </h2>
-        <p className="mt-2 text-base leading-relaxed text-neutral-600 dark:text-[#EBEBF5]/75">
+        <p className="mt-2 text-base leading-relaxed text-zinc-400">
           {step === 2 ? secondConfirmPrompt : description}
         </p>
 
@@ -66,10 +66,10 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={handlePrimary}
-            className={`tap-target w-full rounded-2xl px-5 py-3.5 text-base font-bold text-white transition-colors ${
+            className={`tap-target w-full rounded-2xl px-5 py-3.5 text-base font-bold transition-colors ${
               danger
-                ? 'bg-[#FF3B30] dark:bg-[#FF453A] hover:opacity-90'
-                : 'bg-[#007AFF] dark:bg-[#0A84FF] hover:opacity-90'
+                ? 'bg-[#FF453A] text-white hover:opacity-90'
+                : 'bg-white text-black hover:opacity-90'
             }`}
           >
             {step === 2 ? `確定執行：${confirmLabel}` : confirmLabel}
@@ -77,7 +77,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={handleCancel}
-            className="tap-target w-full rounded-2xl bg-neutral-100 dark:bg-[#2C2C2E] px-5 py-3.5 text-base font-semibold text-neutral-800 dark:text-white hover:bg-neutral-200 dark:hover:bg-[#3A3A3C] transition-colors"
+            className="tap-target w-full rounded-2xl bg-[#1C1C1E] border border-white/10 px-5 py-3.5 text-base font-semibold text-white hover:bg-[#2C2C2E] transition-colors"
           >
             {cancelLabel}
           </button>

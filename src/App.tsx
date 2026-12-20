@@ -9,7 +9,6 @@ import {
   requestPersistentStorage,
   seedSampleVerificationData,
   syncAndRegradeExistingExams,
-  updateSettings,
 } from './db/database'
 import { AnswerKeyPage } from './pages/AnswerKeyPage'
 import { CreateExamPage } from './pages/CreateExamPage'
@@ -66,11 +65,6 @@ export function App() {
     parseHashToRoute(typeof window !== 'undefined' ? window.location.hash : ''),
   )
   const [pwaBanner, setPwaBanner] = useState<string | null>(null)
-  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-      : true,
-  )
 
   const exams =
     useLiveQuery(() => db.exams.orderBy('updatedAt').reverse().toArray(), []) ?? []
@@ -79,29 +73,16 @@ export function App() {
   const settingsRecord = useLiveQuery(() => db.settings.get('default'), [])
   const settings = settingsRecord ? { ...DEFAULT_SETTINGS, ...settingsRecord } : DEFAULT_SETTINGS
 
-  const resolvedTheme: 'light' | 'dark' =
-    settings.themeMode === 'system'
-      ? systemPrefersDark
-        ? 'dark'
-        : 'light'
-      : settings.themeMode
+  const resolvedTheme = 'dark' as const
 
-  // Listen to OS color scheme changes
+  // Always enforce pure-black dark mode & iPhone status bar theme-color
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-
-  // Apply theme & dynamic iPhone status bar theme-color
-  useEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme
+    document.documentElement.dataset.theme = 'dark'
     const metaTheme = document.querySelector('meta[name="theme-color"]')
     if (metaTheme) {
-      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#000000' : '#F2F2F7')
+      metaTheme.setAttribute('content', '#000000')
     }
-  }, [resolvedTheme])
+  }, [])
 
   // Apply dynamic font scale globally
   useEffect(() => {
@@ -141,11 +122,6 @@ export function App() {
     scrollRef.current?.scrollTo({ top: 0 })
   }, [])
 
-  const handleToggleQuickTheme = async () => {
-    const nextMode = resolvedTheme === 'dark' ? 'light' : 'dark'
-    await updateSettings({ themeMode: nextMode })
-  }
-
   const handleCreatedExam = async (exam: ExamRecord) => {
     await createExam(exam)
     navigate({ page: 'take', examId: exam.id })
@@ -172,12 +148,12 @@ export function App() {
   const activeWrongBadge = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden bg-[#F2F2F7] text-[#111113] dark:bg-black dark:text-white">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-black text-white">
       {pwaBanner && (
         <div className="shrink-0 mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
           <div
             role="status"
-            className="rounded-xl bg-[#34C759]/15 dark:bg-[#30D158]/18 px-3.5 py-2 text-center text-xs font-bold text-[#248A3D] dark:text-[#30D158]"
+            className="rounded-xl bg-[#30D158]/18 px-3.5 py-2 text-center text-xs font-bold text-[#30D158]"
           >
             ✓ {pwaBanner}
           </div>
@@ -196,8 +172,6 @@ export function App() {
           <HomePage
             exams={exams}
             wrongQuestions={wrongQuestions}
-            resolvedTheme={resolvedTheme}
-            onToggleTheme={handleToggleQuickTheme}
             onNavigate={navigate}
             onLoadDemoData={handleLoadDemo}
           />
@@ -217,11 +191,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-neutral-500 dark:text-neutral-400">找不到模考</p>
+                  <p className="text-zinc-400">找不到模考</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
                     返回首頁
                   </button>
@@ -245,11 +219,11 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-neutral-500 dark:text-neutral-400">找不到模考</p>
+                  <p className="text-zinc-400">找不到模考</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
                     返回首頁
                   </button>
@@ -283,7 +257,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
-                    className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+                    className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
                     返回首頁
                   </button>
@@ -355,9 +329,7 @@ export function App() {
                   type="button"
                   onClick={() => navigate({ page: tab.page })}
                   className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                    active
-                      ? 'text-[#007AFF] dark:text-[#0A84FF]'
-                      : 'text-neutral-500 dark:text-[#8E8E93]'
+                    active ? 'text-white' : 'text-[#71717A]'
                   }`}
                 >
                   <span className="inline-flex items-center justify-center h-6 w-6">

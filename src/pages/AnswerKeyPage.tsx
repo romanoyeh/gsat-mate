@@ -117,7 +117,7 @@ export function AnswerKeyPage({
         <button
           type="button"
           onClick={onBackToTake}
-          className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 font-bold text-white"
+          className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
         >
           返回答案卡
         </button>
@@ -155,7 +155,7 @@ export function AnswerKeyPage({
             aria-label="即時比對"
             className={`tap-target shrink-0 flex h-11 w-11 items-center justify-center rounded-full border ${
               liveCompare
-                ? 'border-[#0A84FF]/35 bg-[#007AFF]/14 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]'
+                ? 'border-white/40 bg-white/14 text-white'
                 : 'border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-neutral-500 dark:text-[#8E8E93]'
             }`}
           >
@@ -175,7 +175,7 @@ export function AnswerKeyPage({
           <button
             type="button"
             onClick={() => setShowGrid((v) => !v)}
-            className="shrink-0 font-bold text-[#007AFF] dark:text-[#0A84FF]"
+            className="shrink-0 font-bold text-white"
           >
             {showGrid ? '收合' : '跳題'}
           </button>
@@ -208,7 +208,7 @@ export function AnswerKeyPage({
                     <span className="inline-flex items-center gap-0.5 text-sm font-extrabold">
                       <span>{q.number}</span>
                       {q.type === 'multi' && (
-                        <span className="text-[10px] text-[#007AFF] dark:text-[#64D2FF]">多</span>
+                        <span className="text-[10px] text-white">多</span>
                       )}
                     </span>
                     <span className="truncate max-w-full px-1 text-[10px] opacity-85">
@@ -285,7 +285,7 @@ export function AnswerKeyPage({
                       : liveResult.verdict === 'partial'
                         ? 'bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 text-[#C26900] dark:text-[#FF9F0A]'
                         : liveResult.verdict === 'needs_manual'
-                          ? 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]'
+                          ? 'bg-white/15 text-white'
                           : 'bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
                   }`}
                 >

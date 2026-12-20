@@ -2,33 +2,21 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-:root {
-  --bg-canvas: #F2F2F7;
-  --bg-card: #FFFFFF;
-  --bg-surface: #E9E9EE;
-  --bg-bar: rgba(255, 255, 255, 0.92);
-  --bg-header: rgba(242, 242, 247, 0.92);
-  --text-primary: #111113;
-  --text-secondary: #3C3C43;
-  --text-muted: #8E8E93;
-  --border-hairline: rgba(0, 0, 0, 0.07);
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  color-scheme: light;
-  font-size: 16px;
-}
-
+:root,
 html[data-theme="dark"] {
   --bg-canvas: #000000;
-  --bg-card: #1C1C1E;
-  --bg-surface: #2C2C2E;
-  --bg-bar: rgba(20, 20, 22, 0.94);
-  --bg-header: rgba(0, 0, 0, 0.9);
+  --bg-card: #111111;
+  --bg-surface: #1C1C1E;
+  --bg-bar: rgba(0, 0, 0, 0.95);
+  --bg-header: rgba(0, 0, 0, 0.92);
   --text-primary: #FFFFFF;
-  --text-secondary: #EBEBF5;
-  --text-muted: #8E8E93;
-  --border-hairline: rgba(255, 255, 255, 0.09);
+  --text-secondary: #D4D4D8;
+  --text-muted: #71717A;
+  --border-hairline: rgba(255, 255, 255, 0.12);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
+  font-size: 16px;
 }
 
 html[data-font-scale="normal"] {
@@ -177,13 +165,10 @@ select {
   border-top: 1px solid var(--border-hairline);
 }
 
-/* Clean iOS primary button */
+/* Swiss monochrome primary CTA */
 .ios-hero-blue {
-  background-color: #007AFF;
-}
-
-html[data-theme="dark"] .ios-hero-blue {
-  background-color: #0A84FF;
+  background-color: #FFFFFF;
+  color: #000000;
 }
 
 .tabular-nums {

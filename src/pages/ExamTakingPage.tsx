@@ -280,7 +280,7 @@ export function ExamTakingPage({
         <button
           type="button"
           onClick={onBack}
-          className="tap-target rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-6 py-3 text-white font-bold"
+          className="tap-target rounded-2xl bg-white px-6 py-3 text-black font-bold"
         >
           返回首頁
         </button>
@@ -425,7 +425,7 @@ export function ExamTakingPage({
 
         <div className="h-1 w-full overflow-hidden rounded-full bg-black/8 dark:bg-white/10">
           <div
-            className="h-full rounded-full bg-[#007AFF] dark:bg-[#0A84FF] transition-all duration-200"
+            className="h-full rounded-full bg-white transition-all duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -527,8 +527,8 @@ export function ExamTakingPage({
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-neutral-400 inline-block" />
                   未答
                 </span>
-                <span className="inline-flex items-center gap-1 text-[#007AFF] dark:text-[#0A84FF]">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] inline-block" />
+                <span className="inline-flex items-center gap-1 text-white">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white inline-block" />
                   已答
                 </span>
                 <span className="inline-flex items-center gap-1 text-[#FF9500] dark:text-[#FF9F0A]">
@@ -585,7 +585,7 @@ export function ExamTakingPage({
                     'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500]/15 dark:bg-[#FF9F0A]/20 text-[#9A5200] dark:text-[#FFD60A]'
                 } else if (filled) {
                   tileStyle =
-                    'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                    'border-white bg-white text-black'
                 }
 
                 return (
@@ -618,8 +618,8 @@ export function ExamTakingPage({
                         <span
                           className={`rounded px-1 text-[9px] font-extrabold leading-tight ${
                             filled && !q.flagged
-                              ? 'bg-white/25 text-white'
-                              : 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/25 text-[#007AFF] dark:text-[#64D2FF]'
+                              ? 'bg-black/15 text-black'
+                              : 'bg-white/15 text-white'
                           }`}
                         >
                           多
@@ -629,9 +629,9 @@ export function ExamTakingPage({
                     <span
                       className={`max-w-full truncate px-1 text-[11px] font-bold leading-tight ${
                         sheetDeleteMode
-                          ? 'text-[#FF3B30] dark:text-[#FF453A]'
+                          ? 'text-[#FF453A]'
                           : filled && !q.flagged && !isHandwritten
-                            ? 'text-white/90'
+                            ? 'text-black/75'
                             : 'opacity-75'
                       }`}
                     >
@@ -665,7 +665,7 @@ export function ExamTakingPage({
                   value={customNewQNum}
                   onChange={(e) => setCustomNewQNum(e.target.value)}
                   placeholder={String(defaultNextQNum)}
-                  className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-1.5 text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                  className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-1.5 text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-white"
                 />
                 <button
                   type="button"
@@ -745,7 +745,7 @@ export function ExamTakingPage({
                   triggerHaptic(settings.hapticFeedback)
                   goToIndex(safeIndex + 1)
                 }}
-                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-3 py-3.5 text-base font-bold text-white"
+                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-white px-3 py-3.5 text-base font-bold text-black"
               >
                 <span>下一題</span>
                 <ChevronRight className="h-5 w-5 shrink-0" />
