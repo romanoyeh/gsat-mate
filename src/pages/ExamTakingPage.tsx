@@ -6,6 +6,7 @@ import {
   Flag,
   LayoutGrid,
   ListChecks,
+  Minus,
   Pause,
   PenLine,
   Play,
@@ -208,11 +209,22 @@ export function ExamTakingPage({
     flashSaved('已切換')
   }
 
+  const [customNewQNum, setCustomNewQNum] = useState<string>('')
+  const defaultNextQNum = (() => {
+    const nums = exam.questions
+      .map((q) => Number.parseInt(q.number, 10))
+      .filter((n) => !Number.isNaN(n))
+    const maxNum = nums.length > 0 ? Math.max(...nums) : 0
+    return Math.max(exam.questions.length + 1, maxNum + 1)
+  })()
+
   const handleAppendQuestion = async () => {
     triggerHaptic(settings.hapticFeedback)
-    const updated = await appendQuestionToExam(exam.id)
+    const targetNum = customNewQNum.trim() || String(defaultNextQNum)
+    const updated = await appendQuestionToExam(exam.id, targetNum)
     if (updated) {
-      flashSaved(`+${updated.questions[updated.questions.length - 1].number}`)
+      setCustomNewQNum('')
+      flashSaved(`+第${targetNum}題`)
     }
   }
 
@@ -559,14 +571,54 @@ export function ExamTakingPage({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={handleAppendQuestion}
-              className="tap-target w-full rounded-2xl border border-dashed border-neutral-400/50 bg-white dark:bg-[#1C1C1E] px-4 py-3 text-sm font-bold text-neutral-700 dark:text-neutral-200 flex items-center justify-center gap-1.5"
-            >
-              <Plus className="h-4 w-4 shrink-0" />
-              <span>新增第 {exam.questions.length + 1} 題</span>
-            </button>
+            <div className="card-apple p-3 flex items-center gap-2">
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  aria-label="減少新增題號"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    const cur = Number.parseInt(customNewQNum || String(defaultNextQNum), 10)
+                    const next = Number.isNaN(cur)
+                      ? Math.max(1, defaultNextQNum - 1)
+                      : Math.max(1, cur - 1)
+                    setCustomNewQNum(String(next))
+                  }}
+                  className="h-10 w-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
+                >
+                  <Minus className="h-4 w-4 shrink-0" />
+                </button>
+                <input
+                  type="text"
+                  aria-label="自訂新增題號"
+                  value={customNewQNum}
+                  onChange={(e) => setCustomNewQNum(e.target.value)}
+                  placeholder={String(defaultNextQNum)}
+                  className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-1.5 text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                />
+                <button
+                  type="button"
+                  aria-label="增加新增題號"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    const cur = Number.parseInt(customNewQNum || String(defaultNextQNum), 10)
+                    const next = Number.isNaN(cur) ? defaultNextQNum + 1 : cur + 1
+                    setCustomNewQNum(String(next))
+                  }}
+                  className="h-10 w-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
+                >
+                  <Plus className="h-4 w-4 shrink-0" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleAppendQuestion}
+                className="tap-target flex-1 rounded-xl bg-black dark:bg-white px-3 py-2.5 text-sm font-bold text-white dark:text-black flex items-center justify-center gap-1"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                <span>新增第 {customNewQNum.trim() || defaultNextQNum} 題</span>
+              </button>
+            </div>
 
             <button
               type="button"

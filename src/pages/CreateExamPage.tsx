@@ -75,10 +75,43 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
   )
   const [showEditor, setShowEditor] = useState<boolean>(false)
   const [batchType, setBatchType] = useState<QuestionType>('single')
-  const [batchCount, setBatchCount] = useState<number>(5)
+  const [batchStartNumber, setBatchStartNumber] = useState<string>('')
+  const [batchCount, setBatchCount] = useState<number>(1)
   const [batchOptionCount, setBatchOptionCount] = useState<number>(4)
   const [batchPoints, setBatchPoints] = useState<number>(2)
   const [submitting, setSubmitting] = useState<boolean>(false)
+
+  const defaultNextNumber = (() => {
+    const numericNumbers = questions
+      .map((q) => Number.parseInt(q.number, 10))
+      .filter((n) => !Number.isNaN(n))
+    const maxNumeric = numericNumbers.length > 0 ? Math.max(...numericNumbers) : 0
+    return Math.max(questions.length + 1, maxNumeric + 1)
+  })()
+
+  const effectiveStartLabel = batchStartNumber.trim() || String(defaultNextNumber)
+
+  const buildBatchNumberSequence = (startRaw: string, count: number): string[] => {
+    const clean = startRaw.trim() || String(defaultNextNumber)
+    if (count <= 1) return [clean]
+
+    // Pure integer: "32" -> ["32", "33", ...]
+    if (/^\d+$/.test(clean)) {
+      const base = Number.parseInt(clean, 10)
+      return Array.from({ length: count }, (_, i) => String(base + i))
+    }
+
+    // Sub-question pattern: "32-1" -> ["32-1", "32-2", ...]
+    const subMatch = clean.match(/^(.+-)(\d+)$/)
+    if (subMatch) {
+      const prefix = subMatch[1]
+      const base = Number.parseInt(subMatch[2], 10)
+      return Array.from({ length: count }, (_, i) => `${prefix}${base + i}`)
+    }
+
+    // Fallback: "A" -> ["A-1", "A-2", ...]
+    return Array.from({ length: count }, (_, i) => `${clean}-${i + 1}`)
+  }
 
   const titlePresets =
     settings.customTitlePresets && settings.customTitlePresets.length > 0
@@ -92,6 +125,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
     const first = templates[0]
     setSelectedTemplateId(first.id)
     setQuestions(first.buildQuestions())
+    setBatchStartNumber('')
     setDurationMin(first.durationMin)
     if (selectedBook) {
       setTitle(composeExamTitle(selectedBook, roundNumber, nextSubject))
@@ -160,36 +194,38 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
     if (!tmpl) return
     setSelectedTemplateId(tmpl.id)
     setQuestions(tmpl.buildQuestions())
+    setBatchStartNumber('')
     setDurationMin(tmpl.durationMin)
   }
 
   const handleBatchAdd = () => {
     triggerHaptic(settings.hapticFeedback)
-    const numericNumbers = questions
-      .map((q) => Number.parseInt(q.number, 10))
-      .filter((n) => !Number.isNaN(n))
-    const startNum = numericNumbers.length > 0 ? Math.max(...numericNumbers) + 1 : 1
-    const added: QuestionConfig[] = []
-    for (let i = 0; i < batchCount; i += 1) {
-      const numStr = String(startNum + i)
-      added.push(
-        createQuestion({
-          number: numStr,
-          type: batchType,
-          optionCount: batchOptionCount,
-          points: batchType === 'handwritten_skip' ? 0 : batchPoints,
-          section:
-            batchType === 'single'
-              ? '自訂單選題'
-              : batchType === 'multi'
-                ? '自訂多選題'
-                : batchType === 'math_fill'
-                  ? '自訂選填題'
-                  : '紙本手寫題（略過）',
-        }),
-      )
-    }
-    setQuestions((prev) => [...prev, ...added])
+    const numbers = buildBatchNumberSequence(effectiveStartLabel, batchCount)
+    const added: QuestionConfig[] = numbers.map((numStr) =>
+      createQuestion({
+        number: numStr,
+        type: batchType,
+        optionCount: batchOptionCount,
+        points: batchType === 'handwritten_skip' ? 0 : batchPoints,
+        section:
+          batchType === 'single'
+            ? '自訂單選題'
+            : batchType === 'multi'
+              ? '自訂多選題'
+              : batchType === 'math_fill'
+                ? '自訂選填題'
+                : '紙本手寫題（略過）',
+      }),
+    )
+    const hadCustomStart = batchStartNumber.trim().length > 0
+    setQuestions((prev) => {
+      const merged = [...prev, ...added]
+      if (hadCustomStart) {
+        merged.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }))
+      }
+      return merged
+    })
+    setBatchStartNumber('')
   }
 
   const updateQuestionAt = (id: string, patch: Partial<QuestionConfig>) => {
@@ -696,6 +732,44 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <div className="flex items-center gap-1.5">
+                  <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">
+                    {batchCount > 1 ? '起始題號' : '題號'}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="減少題號"
+                    onClick={() => {
+                      const cur = Number.parseInt(effectiveStartLabel, 10)
+                      const next = Number.isNaN(cur) ? Math.max(1, defaultNextNumber - 1) : Math.max(1, cur - 1)
+                      setBatchStartNumber(String(next))
+                    }}
+                    className="h-9 w-9 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <input
+                    type="text"
+                    aria-label="自訂新增題號"
+                    value={batchStartNumber}
+                    onChange={(e) => setBatchStartNumber(e.target.value)}
+                    placeholder={String(defaultNextNumber)}
+                    className="h-9 w-16 rounded-lg border border-black/10 dark:border-white/12 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-1.5 text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                  />
+                  <button
+                    type="button"
+                    aria-label="增加題號"
+                    onClick={() => {
+                      const cur = Number.parseInt(effectiveStartLabel, 10)
+                      const next = Number.isNaN(cur) ? defaultNextNumber + 1 : cur + 1
+                      setBatchStartNumber(String(next))
+                    }}
+                    className="h-9 w-9 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
                   <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">題數</span>
                   <button
                     type="button"
@@ -766,11 +840,19 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   onClick={handleBatchAdd}
                   className="tap-target flex-1 rounded-xl bg-black dark:bg-white py-2.5 text-sm font-bold text-white dark:text-black"
                 >
-                  ＋ 加入 {batchCount} 題
+                  {(() => {
+                    const seq = buildBatchNumberSequence(effectiveStartLabel, batchCount)
+                    return seq.length === 1
+                      ? `＋ 加入第 ${seq[0]} 題`
+                      : `＋ 加入第 ${seq[0]}～${seq[seq.length - 1]} 題（${seq.length} 題）`
+                  })()}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setQuestions([])}
+                  onClick={() => {
+                    setQuestions([])
+                    setBatchStartNumber('')
+                  }}
                   className="tap-target rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 px-3.5 py-2.5 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
                 >
                   清空重配
@@ -787,9 +869,19 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="shrink-0 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1 text-sm font-extrabold text-black dark:text-white tabular-nums">
-                        第 {q.number} 題
-                      </span>
+                      <label className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-1 text-xs font-extrabold text-neutral-600 dark:text-[#AEAEB2]">
+                        <span>第</span>
+                        <input
+                          type="text"
+                          aria-label={`題號 ${q.number}`}
+                          value={q.number}
+                          onChange={(e) =>
+                            updateQuestionAt(q.id, { number: e.target.value })
+                          }
+                          className="w-11 bg-transparent text-center text-sm font-extrabold text-black dark:text-white tabular-nums outline-none"
+                        />
+                        <span>題</span>
+                      </label>
                       <select
                         aria-label={`第 ${q.number} 題題型`}
                         value={q.type}

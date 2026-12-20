@@ -471,7 +471,10 @@ export async function updateQuestionConfigInExam(
   return updated
 }
 
-export async function appendQuestionToExam(examId: string): Promise<ExamRecord | undefined> {
+export async function appendQuestionToExam(
+  examId: string,
+  customNumber?: string,
+): Promise<ExamRecord | undefined> {
   const exam = await db.exams.get(examId)
   if (!exam) return undefined
 
@@ -479,23 +482,31 @@ export async function appendQuestionToExam(examId: string): Promise<ExamRecord |
     .map((q) => Number.parseInt(q.number, 10))
     .filter((n) => !Number.isNaN(n))
   const maxNumeric = numericNumbers.length > 0 ? Math.max(...numericNumbers) : 0
-  const nextNumber = Math.max(exam.questions.length + 1, maxNumeric + 1)
+  const defaultNext = Math.max(exam.questions.length + 1, maxNumeric + 1)
+  const finalNumber = customNumber?.trim() || String(defaultNext)
   const last = exam.questions[exam.questions.length - 1]
   const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
   const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
   const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
 
   const newQ = createQuestion({
-    number: String(nextNumber),
+    number: finalNumber,
     type: last && last.type !== 'handwritten_skip' ? last.type : 'single',
     optionCount: last && last.optionCount >= 2 ? last.optionCount : defaultOptionCount,
     points: last && last.points > 0 ? last.points : defaultPoints,
     section: last?.section || '新增題目',
   })
 
+  const nextQuestions = [...exam.questions, newQ]
+  if (customNumber?.trim()) {
+    nextQuestions.sort((a, b) =>
+      a.number.localeCompare(b.number, undefined, { numeric: true }),
+    )
+  }
+
   const updated: ExamRecord = {
     ...exam,
-    questions: [...exam.questions, newQ],
+    questions: nextQuestions,
     updatedAt: Date.now(),
   }
   await db.exams.put(updated)
