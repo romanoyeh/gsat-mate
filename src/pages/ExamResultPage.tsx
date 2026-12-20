@@ -65,6 +65,7 @@ export function ExamResultPage({
   const [addingManual, setAddingManual] = useState(false)
   const [newManualLabel, setNewManualLabel] = useState('')
   const [newManualMax, setNewManualMax] = useState(10)
+  const [maxDrafts, setMaxDrafts] = useState<Record<string, string>>({})
   const summary = exam.summary
   const subjectMeta = SUBJECTS[exam.subject]
   const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
@@ -114,12 +115,34 @@ export function ExamResultPage({
 
   const handleAdjustManualMax = async (itemId: string, delta: number) => {
     triggerHaptic(settings.hapticFeedback)
+    setMaxDrafts((prev) => {
+      if (!(itemId in prev)) return prev
+      const copy = { ...prev }
+      delete copy[itemId]
+      return copy
+    })
     const next = manualItems.map((item) => {
       if (item.id !== itemId) return item
-      const nextMax = Math.max(1, Math.min(100, item.maxPoints + delta))
+      const nextMax = Math.max(1, Math.min(128, Math.round((item.maxPoints + delta) * 10) / 10))
       const nextEarned =
         item.earnedPoints !== null ? Math.min(nextMax, item.earnedPoints) : null
       return { ...item, maxPoints: nextMax, earnedPoints: nextEarned }
+    })
+    await persistManualItems(next)
+  }
+
+  const handleInputManualMax = async (itemId: string, raw: string) => {
+    setMaxDrafts((prev) => ({ ...prev, [itemId]: raw }))
+    const trimmed = raw.trim()
+    if (trimmed === '') return
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed) || parsed <= 0) return
+    const clampedMax = Math.max(0.5, Math.min(128, Math.round(parsed * 10) / 10))
+    const next = manualItems.map((item) => {
+      if (item.id !== itemId) return item
+      const nextEarned =
+        item.earnedPoints !== null ? Math.min(clampedMax, item.earnedPoints) : null
+      return { ...item, maxPoints: clampedMax, earnedPoints: nextEarned }
     })
     await persistManualItems(next)
   }
@@ -132,7 +155,7 @@ export function ExamResultPage({
       {
         id: createUid('man'),
         label,
-        maxPoints: Math.max(1, Math.min(100, newManualMax)),
+        maxPoints: Math.max(1, Math.min(128, Math.round(newManualMax * 10) / 10)),
         earnedPoints: null,
         includeInTotal: true,
       },
@@ -428,7 +451,7 @@ export function ExamResultPage({
             />
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">滿分</span>
+                <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">總分</span>
                 <button
                   type="button"
                   onClick={() => setNewManualMax((m) => Math.max(1, m - 1))}
@@ -436,12 +459,24 @@ export function ExamResultPage({
                 >
                   −
                 </button>
-                <span className="w-10 text-center text-sm font-extrabold tabular-nums text-black dark:text-white">
-                  {newManualMax}
-                </span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  max={128}
+                  aria-label="新增項目總分"
+                  value={newManualMax}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value)
+                    if (Number.isFinite(parsed) && parsed > 0) {
+                      setNewManualMax(Math.max(1, Math.min(128, Math.round(parsed * 10) / 10)))
+                    }
+                  }}
+                  className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                />
                 <button
                   type="button"
-                  onClick={() => setNewManualMax((m) => Math.min(100, m + 1))}
+                  onClick={() => setNewManualMax((m) => Math.min(128, m + 1))}
                   className="tap-target h-10 w-10 rounded-xl bg-white dark:bg-[#1C1C1E] font-extrabold text-black dark:text-white"
                 >
                   ＋
@@ -476,25 +511,6 @@ export function ExamResultPage({
                       <div className="text-sm font-extrabold text-black dark:text-white truncate">
                         {item.label}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500 dark:text-[#8E8E93]">
-                        <span className="tabular-nums">滿分 {item.maxPoints} 分</span>
-                        <button
-                          type="button"
-                          onClick={() => handleAdjustManualMax(item.id, -1)}
-                          aria-label="減少滿分"
-                          className="rounded-md bg-black/6 dark:bg-white/10 px-1.5 py-0.5 text-[11px] font-bold"
-                        >
-                          −1
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAdjustManualMax(item.id, 1)}
-                          aria-label="增加滿分"
-                          className="rounded-md bg-black/6 dark:bg-white/10 px-1.5 py-0.5 text-[11px] font-bold"
-                        >
-                          +1
-                        </button>
-                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {hasValue ? (
@@ -523,52 +539,121 @@ export function ExamResultPage({
                     </div>
                   </div>
 
-                  {/* Large single-hand stepper + direct decimal input */}
-                  <div className="grid grid-cols-5 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleStepManualScore(item.id, -1)}
-                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
-                    >
-                      −1
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStepManualScore(item.id, -0.5)}
-                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
-                    >
-                      −0.5
-                    </button>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="0.5"
-                      min={0}
-                      max={item.maxPoints}
-                      aria-label={`${item.label}得分`}
-                      value={item.earnedPoints === null ? '' : item.earnedPoints}
-                      onChange={(e) => void handleInputManualScore(item.id, e.target.value)}
-                      placeholder="未填"
-                      className={`w-full min-w-0 rounded-xl border text-center font-extrabold tabular-nums outline-none ${
-                        hasValue
-                          ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
-                          : 'border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleStepManualScore(item.id, 0.5)}
-                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
-                    >
-                      +0.5
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStepManualScore(item.id, 1)}
-                      className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
-                    >
-                      +1
-                    </button>
+                  {/* Editable Max Points (總分) row */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-neutral-500 dark:text-[#8E8E93]">
+                      <span>滿分（總分）</span>
+                      <span className="tabular-nums">{item.maxPoints} 分</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustManualMax(item.id, -5)}
+                        aria-label={`${item.label}總分減 5`}
+                        className="tap-target rounded-xl bg-white/75 dark:bg-[#1C1C1E]/80 border border-black/8 dark:border-white/10 text-xs font-extrabold text-neutral-700 dark:text-neutral-200"
+                      >
+                        −5
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustManualMax(item.id, -1)}
+                        aria-label={`${item.label}總分減 1`}
+                        className="tap-target rounded-xl bg-white/75 dark:bg-[#1C1C1E]/80 border border-black/8 dark:border-white/10 text-xs font-extrabold text-neutral-700 dark:text-neutral-200"
+                      >
+                        −1
+                      </button>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        step="1"
+                        min={0.5}
+                        max={128}
+                        aria-label={`${item.label}總分`}
+                        value={maxDrafts[item.id] ?? String(item.maxPoints)}
+                        onChange={(e) => void handleInputManualMax(item.id, e.target.value)}
+                        onBlur={() =>
+                          setMaxDrafts((prev) => {
+                            if (!(item.id in prev)) return prev
+                            const copy = { ...prev }
+                            delete copy[item.id]
+                            return copy
+                          })
+                        }
+                        className="w-full min-w-0 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-center font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustManualMax(item.id, 1)}
+                        aria-label={`${item.label}總分加 1`}
+                        className="tap-target rounded-xl bg-white/75 dark:bg-[#1C1C1E]/80 border border-black/8 dark:border-white/10 text-xs font-extrabold text-neutral-700 dark:text-neutral-200"
+                      >
+                        +1
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustManualMax(item.id, 5)}
+                        aria-label={`${item.label}總分加 5`}
+                        className="tap-target rounded-xl bg-white/75 dark:bg-[#1C1C1E]/80 border border-black/8 dark:border-white/10 text-xs font-extrabold text-neutral-700 dark:text-neutral-200"
+                      >
+                        +5
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Large single-hand stepper + direct decimal input for earned score */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-neutral-500 dark:text-[#8E8E93]">
+                      <span>實得成績</span>
+                      <span className="tabular-nums">
+                        {hasValue ? `${item.earnedPoints} / ${item.maxPoints} 分` : '尚未輸入'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleStepManualScore(item.id, -1)}
+                        className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                      >
+                        −1
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStepManualScore(item.id, -0.5)}
+                        className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                      >
+                        −0.5
+                      </button>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        step="0.5"
+                        min={0}
+                        max={item.maxPoints}
+                        aria-label={`${item.label}得分`}
+                        value={item.earnedPoints === null ? '' : item.earnedPoints}
+                        onChange={(e) => void handleInputManualScore(item.id, e.target.value)}
+                        placeholder="未填"
+                        className={`w-full min-w-0 rounded-xl border text-center font-extrabold tabular-nums outline-none ${
+                          hasValue
+                            ? 'border-[#007AFF] dark:border-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 text-[#007AFF] dark:text-[#64D2FF]'
+                            : 'border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleStepManualScore(item.id, 0.5)}
+                        className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                      >
+                        +0.5
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStepManualScore(item.id, 1)}
+                        className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                      >
+                        +1
+                      </button>
+                    </div>
                   </div>
                 </div>
               )
