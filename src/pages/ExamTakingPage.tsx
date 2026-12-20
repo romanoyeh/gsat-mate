@@ -329,7 +329,7 @@ export function ExamTakingPage({
                 <span className="text-[#FF9500] dark:text-[#FF9F0A]">⚑ {flaggedCount}</span>
               )}
               {justSavedText && (
-                <span className="text-[#248A3D] dark:text-[#30D158] font-bold">
+                <span className="text-[#409CFF] font-bold">
                   {justSavedText}
                 </span>
               )}
@@ -340,7 +340,7 @@ export function ExamTakingPage({
             type="button"
             id="exam-go-answer-key"
             onClick={handleFinishToAnswerKey}
-            className="tap-target shrink-0 rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-3.5 py-2 text-xs font-bold text-white dark:text-black"
+            className="tap-target shrink-0 rounded-2xl bg-[#0A84FF] px-3.5 py-2 text-xs font-bold text-white"
           >
             對答案
           </button>
@@ -694,7 +694,7 @@ export function ExamTakingPage({
             <button
               type="button"
               onClick={handleFinishToAnswerKey}
-              className="tap-target w-full rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-5 py-4 text-base font-bold text-white dark:text-black flex items-center justify-center gap-2"
+              className="tap-target w-full rounded-2xl bg-[#0A84FF] px-5 py-4 text-base font-bold text-white flex items-center justify-center gap-2"
             >
               <ListChecks className="h-5 w-5 shrink-0" />
               <span>輸入解答</span>
@@ -755,7 +755,7 @@ export function ExamTakingPage({
                 type="button"
                 id="exam-finish-btn"
                 onClick={handleFinishToAnswerKey}
-                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-3 py-3.5 text-base font-bold text-white dark:text-black"
+                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#0A84FF] px-3 py-3.5 text-base font-bold text-white"
               >
                 <span>對答案</span>
                 <ChevronRight className="h-5 w-5 shrink-0" />

@@ -665,7 +665,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 onClick={() => setMathEquivalentMode((v) => !v)}
                 className={`tap-target rounded-xl px-3.5 py-2 text-xs font-bold ${
                   mathEquivalentMode
-                    ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
+                    ? 'bg-[#0A84FF]/18 text-[#409CFF]'
                     : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
                 }`}
               >

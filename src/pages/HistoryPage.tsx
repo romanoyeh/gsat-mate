@@ -378,7 +378,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
                     {isGraded && exam.summary ? (
                       <div className="text-right">
-                        <div className="text-sm font-extrabold text-[#248A3D] dark:text-[#30D158] leading-tight">
+                        <div className="text-sm font-extrabold text-[#409CFF] leading-tight">
                           {scoreLabel}
                         </div>
                         <div className="text-[11px] font-semibold text-neutral-400 dark:text-[#8E8E93]">
@@ -453,7 +453,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 }}
                 className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
               >
-                <Edit3 className="h-4 w-4 shrink-0 text-[#248A3D] dark:text-[#30D158]" />
+                <Edit3 className="h-4 w-4 shrink-0 text-[#409CFF]" />
                 <span>{actionTarget.status === 'graded' ? '修改標準答案' : '輸入標準答案'}</span>
               </button>
 

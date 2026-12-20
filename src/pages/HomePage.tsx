@@ -164,7 +164,7 @@ export function HomePage({
           const prog = getExamProgress(activeExam)
           const ringPercent =
             activeExam.status === 'graded' ? (activeExam.summary?.accuracy ?? 0) : prog.pct
-          const ringColor = activeExam.status === 'graded' ? '#30D158' : '#FFFFFF'
+          const ringColor = activeExam.status === 'graded' ? '#0A84FF' : '#FFFFFF'
 
           return (
             <section className="card-apple p-4 space-y-4">
@@ -224,7 +224,7 @@ export function HomePage({
                     <button
                       type="button"
                       onClick={() => onNavigate({ page: 'answerKey', examId: activeExam.id })}
-                      className="tap-target rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-4 py-3 text-base font-bold text-white dark:text-black"
+                      className="tap-target rounded-2xl bg-[#0A84FF] px-4 py-3 text-base font-bold text-white"
                     >
                       對答案
                     </button>
@@ -282,7 +282,7 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#30D158]/18 text-[#30D158]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0A84FF]/18 text-[#409CFF]">
               <BarChart3 className="h-5 w-5" />
             </div>
             <span className="text-xl font-extrabold text-white tabular-nums">
@@ -354,7 +354,7 @@ export function HomePage({
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
                   {exam.status === 'graded' && exam.summary ? (
-                    <span className="text-base font-extrabold text-[#30D158]">
+                    <span className="text-base font-extrabold text-[#409CFF]">
                       {exam.summary.accuracy}%
                     </span>
                   ) : (

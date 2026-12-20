@@ -144,7 +144,7 @@ export function AnswerKeyPage({
             <div className="truncate text-sm font-extrabold text-black dark:text-white">
               {subjectMeta.shortName} • 標準答案
             </div>
-            <div className="text-xs font-bold text-[#248A3D] dark:text-[#30D158] tabular-nums">
+            <div className="text-xs font-bold text-[#409CFF] tabular-nums">
               {enteredCount} / {gradableQuestions.length}
             </div>
           </div>
@@ -166,7 +166,7 @@ export function AnswerKeyPage({
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/8 dark:bg-white/10">
             <div
-              className="h-full rounded-full bg-[#34C759] dark:bg-[#30D158] transition-all duration-200"
+              className="h-full rounded-full bg-[#0A84FF] transition-all duration-200"
               style={{
                 width: `${Math.round((enteredCount / Math.max(1, gradableQuestions.length)) * 100)}%`,
               }}
@@ -201,7 +201,7 @@ export function AnswerKeyPage({
                     }}
                     className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2 px-1 text-xs font-bold ${
                       hasKey
-                        ? 'border-[#34C759] dark:border-[#30D158] bg-[#34C759]/12 dark:bg-[#30D158]/18 text-[#248A3D] dark:text-[#30D158]'
+                        ? 'border-[#0A84FF] bg-[#0A84FF]/16 text-[#409CFF]'
                         : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-neutral-300'
                     } ${isCur ? 'ring-2 ring-black dark:ring-white' : ''}`}
                   >
@@ -227,7 +227,7 @@ export function AnswerKeyPage({
               <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">
                 {current.number}
               </h2>
-              <span className="rounded-lg bg-[#34C759]/15 dark:bg-[#30D158]/20 px-2.5 py-0.5 text-xs font-bold text-[#248A3D] dark:text-[#30D158]">
+              <span className="rounded-lg bg-[#0A84FF]/18 px-2.5 py-0.5 text-xs font-bold text-[#409CFF]">
                 解答
               </span>
             </div>
@@ -281,7 +281,7 @@ export function AnswerKeyPage({
                 <span
                   className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     liveResult.verdict === 'correct'
-                      ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
+                      ? 'bg-[#0A84FF]/18 text-[#409CFF]'
                       : liveResult.verdict === 'partial'
                         ? 'bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 text-[#C26900] dark:text-[#FF9F0A]'
                         : liveResult.verdict === 'needs_manual'
@@ -386,7 +386,7 @@ export function AnswerKeyPage({
             id="start-grading-btn"
             disabled={grading}
             onClick={handleStartGradingClick}
-            className="tap-target w-full rounded-2xl bg-[#34C759] dark:bg-[#30D158] px-6 py-4 text-lg font-extrabold text-white dark:text-black flex items-center justify-center gap-2"
+            className="tap-target w-full rounded-2xl bg-[#0A84FF] px-6 py-4 text-lg font-extrabold text-white flex items-center justify-center gap-2"
           >
             <Sparkles className="h-5 w-5 shrink-0" />
             <span>

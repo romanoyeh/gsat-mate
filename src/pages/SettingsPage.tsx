@@ -46,7 +46,7 @@ function IosToggleSwitch({
       aria-label={label}
       onClick={onChange}
       className={`relative inline-flex h-[32px] w-[54px] shrink-0 items-center rounded-full transition-colors duration-200 ${
-        checked ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-neutral-300 dark:bg-[#39393D]'
+        checked ? 'bg-[#0A84FF]' : 'bg-neutral-300 dark:bg-[#39393D]'
       }`}
     >
       <span
@@ -165,7 +165,7 @@ export function SettingsPage({
           role="status"
           className={`rounded-2xl p-3.5 text-sm font-bold flex items-center gap-2 ${
             statusMessage.type === 'ok'
-              ? 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]'
+              ? 'bg-[#0A84FF]/18 text-[#409CFF]'
               : 'bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
           }`}
         >
@@ -288,7 +288,7 @@ export function SettingsPage({
       <section className="card-apple p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
-            <Database className="h-4 w-4 shrink-0 text-[#248A3D] dark:text-[#30D158]" />
+            <Database className="h-4 w-4 shrink-0 text-[#409CFF]" />
             <span>備份與資料</span>
           </div>
           <span

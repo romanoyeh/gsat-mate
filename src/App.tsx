@@ -153,7 +153,7 @@ export function App() {
         <div className="shrink-0 mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
           <div
             role="status"
-            className="rounded-xl bg-[#30D158]/18 px-3.5 py-2 text-center text-xs font-bold text-[#30D158]"
+            className="rounded-xl bg-[#0A84FF]/18 px-3.5 py-2 text-center text-xs font-bold text-[#409CFF]"
           >
             ✓ {pwaBanner}
           </div>

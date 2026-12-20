@@ -137,7 +137,7 @@ export function StatisticsPage({
         </div>
         <div className="card-apple p-4 text-center">
           <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">答對</div>
-          <div className="mt-1 text-2xl font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">
+          <div className="mt-1 text-2xl font-extrabold text-[#409CFF] tabular-nums">
             {totalCorrect}
           </div>
         </div>
@@ -229,7 +229,7 @@ export function StatisticsPage({
                   <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">{count} 次模考</span>
                 </div>
                 <div className="mt-1.5 text-xs text-neutral-600 dark:text-[#AEAEB2] tabular-nums">
-                  答對 <strong className="text-[#248A3D] dark:text-[#30D158]">{correct}</strong> 題
+                  答對 <strong className="text-[#409CFF]">{correct}</strong> 題
                   ・ 錯題 <strong className="text-[#FF3B30] dark:text-[#FF453A]">{wrong}</strong> 題
                 </div>
               </div>
@@ -267,7 +267,7 @@ export function StatisticsPage({
                   </div>
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
-                  <div className="text-base font-extrabold text-[#248A3D] dark:text-[#30D158]">
+                  <div className="text-base font-extrabold text-[#409CFF]">
                     {exam.summary?.accuracy}%
                   </div>
                   <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">

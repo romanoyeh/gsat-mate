@@ -325,7 +325,7 @@ export function ExamResultPage({
               <div
                 className={`mt-0.5 text-4xl font-extrabold tabular-nums ${
                   summary.accuracy >= 80
-                    ? 'text-[#248A3D] dark:text-[#30D158]'
+                    ? 'text-[#409CFF]'
                     : summary.accuracy >= 60
                       ? 'text-white'
                       : 'text-[#C26900] dark:text-[#FF9F0A]'
@@ -370,11 +370,11 @@ export function ExamResultPage({
                 已作答
               </div>
             </div>
-            <div className="rounded-2xl bg-[#34C759]/12 dark:bg-[#30D158]/16 p-2.5">
-              <div className="text-lg font-extrabold text-[#248A3D] dark:text-[#30D158] tabular-nums">
+            <div className="rounded-2xl bg-[#0A84FF]/16 p-2.5">
+              <div className="text-lg font-extrabold text-[#409CFF] tabular-nums">
                 {summary.correctCount}
               </div>
-              <div className="text-[11px] font-semibold text-[#248A3D] dark:text-[#30D158]">
+              <div className="text-[11px] font-semibold text-[#409CFF]">
                 答對
               </div>
             </div>
@@ -723,7 +723,7 @@ export function ExamResultPage({
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-8 w-8 mx-auto text-[#34C759] dark:text-[#30D158]" />
+                <CheckCircle2 className="h-8 w-8 mx-auto text-[#409CFF]" />
                 <p className="text-base font-bold text-black dark:text-white">
                   這個分類目前沒有題目
                 </p>
@@ -738,7 +738,7 @@ export function ExamResultPage({
           const badgeMap = {
             correct: {
               label: '正確',
-              cls: 'bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158]',
+              cls: 'bg-[#0A84FF]/18 text-[#409CFF]',
               Icon: CheckCircle2,
             },
             partial: {
@@ -816,7 +816,7 @@ export function ExamResultPage({
                     <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
                       標準答案
                     </div>
-                    <div className="mt-0.5 font-bold text-[#248A3D] dark:text-[#30D158] break-all">
+                    <div className="mt-0.5 font-bold text-[#409CFF] break-all">
                       {formatAnswerDisplay(q.correctAnswer, q)}
                     </div>
                   </div>
@@ -972,7 +972,7 @@ export function ExamResultPage({
                             }}
                             className={`tap-target rounded-xl py-2 text-xs font-bold border ${
                               currentDeduction === 0
-                                ? 'border-[#34C759] dark:border-[#30D158] bg-[#34C759]/18 dark:bg-[#30D158]/22 text-[#248A3D] dark:text-[#30D158]'
+                                ? 'border-[#0A84FF] bg-[#0A84FF]/20 text-[#409CFF]'
                                 : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
                             }`}
                           >
@@ -1103,8 +1103,8 @@ export function ExamResultPage({
                     onClick={() => handleManualOverride(q.id, 'correct')}
                     className={`tap-target flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold border-2 ${
                       res?.manualOverride === 'correct'
-                        ? 'border-[#34C759] dark:border-[#30D158] bg-[#34C759] dark:bg-[#30D158] text-white dark:text-black'
-                        : 'border-[#30D158]/35 bg-[#30D158]/12 text-[#248A3D] dark:text-[#30D158]'
+                        ? 'border-[#0A84FF] bg-[#0A84FF] text-white'
+                        : 'border-[#0A84FF]/35 bg-[#0A84FF]/14 text-[#409CFF]'
                     }`}
                   >
                     <Check className="h-4 w-4 shrink-0" />
