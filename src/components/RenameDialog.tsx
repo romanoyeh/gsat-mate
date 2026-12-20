@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 
 interface RenameDialogProps {
   open: boolean
@@ -37,9 +38,9 @@ function RenameDialogForm({
     }
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 px-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -92,7 +93,8 @@ function RenameDialogForm({
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

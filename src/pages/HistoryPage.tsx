@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RenameDialog } from '../components/RenameDialog'
 import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
@@ -408,89 +409,91 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
       )}
 
       {/* iOS Action Sheet for Secondary Actions (Edit Key / Rename / Delete) */}
-      {actionTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-3"
-          role="dialog"
-          aria-modal="true"
-          aria-label="模考操作選單"
-          onClick={() => setActionTarget(null)}
-        >
+      {actionTarget &&
+        createPortal(
           <div
-            className="w-full max-w-sm rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 p-4 space-y-2 shadow-2xl safe-pb"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/55 p-3"
+            role="dialog"
+            aria-modal="true"
+            aria-label="模考操作選單"
+            onClick={() => setActionTarget(null)}
           >
-            <div className="px-2 pb-1">
-              <div className="text-xs font-bold text-neutral-400 dark:text-[#8E8E93]">
-                {SUBJECTS[actionTarget.subject].name}・{actionTarget.examDate}
+            <div
+              className="w-full max-w-sm rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 p-4 space-y-2 shadow-2xl safe-pb"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-2 pb-1">
+                <div className="text-xs font-bold text-neutral-400 dark:text-[#8E8E93]">
+                  {SUBJECTS[actionTarget.subject].name}・{actionTarget.examDate}
+                </div>
+                <div className="truncate text-base font-extrabold text-black dark:text-white">
+                  {actionTarget.title}
+                </div>
               </div>
-              <div className="truncate text-base font-extrabold text-black dark:text-white">
-                {actionTarget.title}
-              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const target = actionTarget
+                  setActionTarget(null)
+                  openExamPrimary(target)
+                }}
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+              >
+                <Play className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
+                <span>{actionTarget.status === 'graded' ? '查看批改報告' : '繼續作答'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const target = actionTarget
+                  setActionTarget(null)
+                  onNavigate({ page: 'answerKey', examId: target.id })
+                }}
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+              >
+                <Edit3 className="h-4 w-4 shrink-0 text-[#248A3D] dark:text-[#30D158]" />
+                <span>{actionTarget.status === 'graded' ? '修改標準答案' : '輸入標準答案'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const target = actionTarget
+                  setActionTarget(null)
+                  setRenameTarget(target)
+                }}
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+              >
+                <Pencil className="h-4 w-4 shrink-0 text-neutral-600 dark:text-[#AEAEB2]" />
+                <span>重新命名</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const target = actionTarget
+                  setActionTarget(null)
+                  setDeleteTarget(target)
+                }}
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-4 py-3 text-sm font-bold text-[#FF3B30] dark:text-[#FF453A]"
+              >
+                <Trash2 className="h-4 w-4 shrink-0" />
+                <span>刪除此份紀錄</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActionTarget(null)}
+                className="tap-target w-full rounded-2xl bg-black/6 dark:bg-white/10 py-3 text-sm font-bold text-neutral-700 dark:text-neutral-200 mt-1"
+              >
+                取消
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                const target = actionTarget
-                setActionTarget(null)
-                openExamPrimary(target)
-              }}
-              className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
-            >
-              <Play className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
-              <span>{actionTarget.status === 'graded' ? '查看批改報告' : '繼續作答'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const target = actionTarget
-                setActionTarget(null)
-                onNavigate({ page: 'answerKey', examId: target.id })
-              }}
-              className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
-            >
-              <Edit3 className="h-4 w-4 shrink-0 text-[#248A3D] dark:text-[#30D158]" />
-              <span>{actionTarget.status === 'graded' ? '修改標準答案' : '輸入標準答案'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const target = actionTarget
-                setActionTarget(null)
-                setRenameTarget(target)
-              }}
-              className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
-            >
-              <Pencil className="h-4 w-4 shrink-0 text-neutral-600 dark:text-[#AEAEB2]" />
-              <span>重新命名</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const target = actionTarget
-                setActionTarget(null)
-                setDeleteTarget(target)
-              }}
-              className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-4 py-3 text-sm font-bold text-[#FF3B30] dark:text-[#FF453A]"
-            >
-              <Trash2 className="h-4 w-4 shrink-0" />
-              <span>刪除此份紀錄</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActionTarget(null)}
-              className="tap-target w-full rounded-2xl bg-black/6 dark:bg-white/10 py-3 text-sm font-bold text-neutral-700 dark:text-neutral-200 mt-1"
-            >
-              取消
-            </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

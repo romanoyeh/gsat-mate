@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
 import { RenameDialog } from '../components/RenameDialog'
@@ -647,114 +648,116 @@ export function WrongQuestionsPage({
       )}
 
       {/* Re-Practice iOS Sheet Modal */}
-      {practiceItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 shadow-2xl space-y-4 safe-pb">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-[#007AFF] dark:text-[#0A84FF]">
-                  錯題重練
+      {practiceItem &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 p-3"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 shadow-2xl space-y-4 safe-pb">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#007AFF] dark:text-[#0A84FF]">
+                    錯題重練
+                  </div>
+                  <h2 className="text-lg font-extrabold text-black dark:text-white">
+                    {practiceItem.examTitle} — 第 {practiceItem.questionNumber} 題
+                  </h2>
                 </div>
-                <h2 className="text-lg font-extrabold text-black dark:text-white">
-                  {practiceItem.examTitle} — 第 {practiceItem.questionNumber} 題
-                </h2>
+                <button
+                  type="button"
+                  aria-label="關閉練習視窗"
+                  onClick={() => setPracticeItemId(null)}
+                  className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-white"
+                >
+                  <X className="h-5 w-5 shrink-0" />
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label="關閉練習視窗"
-                onClick={() => setPracticeItemId(null)}
-                className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-white"
-              >
-                <X className="h-5 w-5 shrink-0" />
-              </button>
-            </div>
 
-            {practiceItem.questionType === 'math_fill' ? (
-              <MathKeypad
-                subFields={
-                  practiceItem.subFields ?? [
-                    { id: 'main', label: `第 ${practiceItem.questionNumber} 題` },
-                  ]
-                }
-                value={practiceAnswer}
-                onChange={(val) => {
-                  setPracticeAnswer(val)
-                  setPracticeFeedback(null)
-                }}
-                defaultMode={settings.defaultMathInputMode}
-                hapticEnabled={settings.hapticFeedback}
-              />
-            ) : (
-              <AnswerChoicePad
-                mode={practiceItem.questionType === 'multi' ? 'multi' : 'single'}
-                optionCount={practiceItem.optionCount}
-                optionStyle={getOptionStyleForSubject(practiceItem.subject)}
-                value={practiceAnswer}
-                onChange={(val) => {
-                  setPracticeAnswer(val)
-                  setPracticeFeedback(null)
-                }}
-                hapticEnabled={settings.hapticFeedback}
-              />
-            )}
+              {practiceItem.questionType === 'math_fill' ? (
+                <MathKeypad
+                  subFields={
+                    practiceItem.subFields ?? [
+                      { id: 'main', label: `第 ${practiceItem.questionNumber} 題` },
+                    ]
+                  }
+                  value={practiceAnswer}
+                  onChange={(val) => {
+                    setPracticeAnswer(val)
+                    setPracticeFeedback(null)
+                  }}
+                  defaultMode={settings.defaultMathInputMode}
+                  hapticEnabled={settings.hapticFeedback}
+                />
+              ) : (
+                <AnswerChoicePad
+                  mode={practiceItem.questionType === 'multi' ? 'multi' : 'single'}
+                  optionCount={practiceItem.optionCount}
+                  optionStyle={getOptionStyleForSubject(practiceItem.subject)}
+                  value={practiceAnswer}
+                  onChange={(val) => {
+                    setPracticeAnswer(val)
+                    setPracticeFeedback(null)
+                  }}
+                  hapticEnabled={settings.hapticFeedback}
+                />
+              )}
 
-            {practiceFeedback && (
-              <div
-                className={`rounded-2xl p-4 flex items-center justify-between gap-3 ${
-                  practiceFeedback === 'correct'
-                    ? 'bg-[#34C759]/14 dark:bg-[#30D158]/18 border border-[#30D158]/30 text-[#248A3D] dark:text-[#30D158]'
-                    : 'bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 border border-[#FF453A]/30 text-[#FF3B30] dark:text-[#FF453A]'
-                }`}
-              >
-                <div className="flex items-center gap-2 font-bold text-sm">
-                  {practiceFeedback === 'correct' ? (
-                    <>
-                      <CheckCircle2 className="h-5 w-5 shrink-0" />
-                      <span>答對了！</span>
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="h-5 w-5 shrink-0" />
-                      <span>
-                        正確答案：
-                        {formatAnswerDisplay(practiceItem.correctAnswer, {
-                          subFields: practiceItem.subFields,
-                          type: practiceItem.questionType,
-                        })}
-                      </span>
-                    </>
+              {practiceFeedback && (
+                <div
+                  className={`rounded-2xl p-4 flex items-center justify-between gap-3 ${
+                    practiceFeedback === 'correct'
+                      ? 'bg-[#34C759]/14 dark:bg-[#30D158]/18 border border-[#30D158]/30 text-[#248A3D] dark:text-[#30D158]'
+                      : 'bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 border border-[#FF453A]/30 text-[#FF3B30] dark:text-[#FF453A]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm">
+                    {practiceFeedback === 'correct' ? (
+                      <>
+                        <CheckCircle2 className="h-5 w-5 shrink-0" />
+                        <span>答對了！</span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="h-5 w-5 shrink-0" />
+                        <span>
+                          正確答案：
+                          {formatAnswerDisplay(practiceItem.correctAnswer, {
+                            subFields: practiceItem.subFields,
+                            type: practiceItem.questionType,
+                          })}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {practiceFeedback === 'correct' && !practiceItem.corrected && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await updateWrongQuestion(practiceItem.id, { corrected: true })
+                        setPracticeItemId(null)
+                      }}
+                      className="tap-target shrink-0 rounded-xl bg-[#34C759] dark:bg-[#30D158] px-3 py-2 text-xs font-bold text-white dark:text-black"
+                    >
+                      標記已訂正
+                    </button>
                   )}
                 </div>
-                {practiceFeedback === 'correct' && !practiceItem.corrected && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await updateWrongQuestion(practiceItem.id, { corrected: true })
-                      setPracticeItemId(null)
-                    }}
-                    className="tap-target shrink-0 rounded-xl bg-[#34C759] dark:bg-[#30D158] px-3 py-2 text-xs font-bold text-white dark:text-black"
-                  >
-                    標記已訂正
-                  </button>
-                )}
-              </div>
-            )}
+              )}
 
-            <button
-              type="button"
-              disabled={!isAnswerFilled(practiceAnswer)}
-              onClick={handleSubmitPractice}
-              className="tap-target w-full rounded-2xl bg-black dark:bg-white py-4 text-base font-bold text-white dark:text-black disabled:opacity-35"
-            >
-              檢查重練答案
-            </button>
-          </div>
-        </div>
-      )}
+              <button
+                type="button"
+                disabled={!isAnswerFilled(practiceAnswer)}
+                onClick={handleSubmitPractice}
+                className="tap-target w-full rounded-2xl bg-black dark:bg-white py-4 text-base font-bold text-white dark:text-black disabled:opacity-35"
+              >
+                檢查重練答案
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       <RenameDialog
         open={Boolean(renameBookTarget)}
