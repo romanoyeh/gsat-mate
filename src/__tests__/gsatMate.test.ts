@@ -12,6 +12,7 @@ import {
   clearAllData,
   createExam,
   db,
+  deleteQuestionFromExam,
   exportAllDataAsJson,
   gradeAndPersistExam,
   importDataFromJson,
@@ -940,6 +941,63 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     await createExam(legacyMathExam)
     const appended = await appendQuestionToExam(legacyMathExam.id)
     expect(appended?.questions[appended.questions.length - 1].number).toBe('21')
+  })
+
+  it('deletes questions safely before and after grading, syncs wrong bank and Science 128-pt scaling, and guards last question', async () => {
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 5, points: 2 })
+    const q2 = createQuestion({ number: '2', type: 'single', optionCount: 5, points: 2 })
+    const q3 = createQuestion({ number: '3', type: 'single', optionCount: 5, points: 2 })
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'A' }
+    q2.userAnswer = { kind: 'single', choice: 'B' }
+    q2.correctAnswer = { kind: 'single', choice: 'C' }
+    q3.userAnswer = { kind: 'single', choice: 'D' }
+    q3.correctAnswer = { kind: 'single', choice: 'D' }
+
+    const exam: ExamRecord = {
+      id: createUid('exam_del'),
+      subject: 'science',
+      title: '自然刪題測試',
+      examDate: '2026-12-20',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6600,
+      elapsedSec: 0,
+      currentQuestionIndex: 2, // pointing at last question q3
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1, q2, q3],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    await createExam(exam)
+
+    // 1. Delete last question while in_progress -> clamps currentQuestionIndex from 2 to 1
+    const afterInProgressDel = await deleteQuestionFromExam(exam.id, q3.id)
+    expect(afterInProgressDel?.questions.map((q) => q.number)).toEqual(['1', '2'])
+    expect(afterInProgressDel?.currentQuestionIndex).toBe(1)
+
+    // 2. Grade exam: q1 right (2/2), q2 wrong (0/2) -> 2/4 = 50% -> Science scaled 64/128, 1 wrong record
+    const graded = await gradeAndPersistExam(exam.id)
+    expect(graded?.summary?.earnedPoints).toBe(2)
+    expect(graded?.summary?.maxPoints).toBe(4)
+    expect(graded?.summary?.scaledScore).toBe(64)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(1)
+
+    // 3. Delete wrong question q2 after grading -> summary recomputed (2/2 = 100%, scaled 128) & wrong record deleted
+    const afterGradedDel = await deleteQuestionFromExam(exam.id, q2.id)
+    expect(afterGradedDel?.questions.map((q) => q.number)).toEqual(['1'])
+    expect(afterGradedDel?.summary?.scoredQuestions).toBe(1)
+    expect(afterGradedDel?.summary?.earnedPoints).toBe(2)
+    expect(afterGradedDel?.summary?.maxPoints).toBe(2)
+    expect(afterGradedDel?.summary?.accuracy).toBe(100)
+    expect(afterGradedDel?.summary?.scaledScore).toBe(128)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(0)
+
+    // 4. Attempting to delete the last remaining question is safely blocked
+    const afterBlockedDel = await deleteQuestionFromExam(exam.id, q1.id)
+    expect(afterBlockedDel?.questions).toHaveLength(1)
+    expect(afterBlockedDel?.questions[0].id).toBe(q1.id)
   })
 })
 

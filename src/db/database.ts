@@ -513,6 +513,39 @@ export async function appendQuestionToExam(
   return updated
 }
 
+export async function deleteQuestionFromExam(
+  examId: string,
+  questionId: string,
+): Promise<ExamRecord | undefined> {
+  const exam = await db.exams.get(examId)
+  if (!exam) return undefined
+  if (exam.questions.length <= 1) return exam
+
+  const nextQuestions = exam.questions.filter((q) => q.id !== questionId)
+  if (nextQuestions.length === exam.questions.length) return exam
+
+  const nextIndex = Math.min(exam.currentQuestionIndex || 0, Math.max(0, nextQuestions.length - 1))
+  const nextSummary =
+    exam.status === 'graded'
+      ? computeExamSummary(nextQuestions, exam.subject, exam.manualScores)
+      : exam.summary
+
+  const updated: ExamRecord = {
+    ...exam,
+    questions: nextQuestions,
+    currentQuestionIndex: nextIndex,
+    summary: nextSummary,
+    updatedAt: Date.now(),
+  }
+
+  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+    await db.exams.put(updated)
+    await db.wrongQuestions.delete(`${examId}_${questionId}`)
+  })
+
+  return updated
+}
+
 export async function gradeAndPersistExam(examId: string): Promise<ExamRecord | undefined> {
   const exam = await db.exams.get(examId)
   if (!exam) return undefined

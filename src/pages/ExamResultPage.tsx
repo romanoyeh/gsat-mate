@@ -19,9 +19,11 @@ import {
   XCircle,
 } from 'lucide-react'
 import { useState } from 'react'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RenameDialog } from '../components/RenameDialog'
 import { createUid, getDefaultManualScores, SUBJECTS } from '../data/subjects'
 import {
+  deleteQuestionFromExam,
   gradeAndPersistExam,
   renameExam,
   saveExam,
@@ -34,6 +36,7 @@ import type {
   ExamRecord,
   ManualScoreItem,
   MultiChoiceScoringMode,
+  QuestionConfig,
 } from '../types/exam'
 import { formatAnswerDisplay } from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
@@ -57,6 +60,7 @@ export function ExamResultPage({
 }: ExamResultPageProps) {
   const [filter, setFilter] = useState<ResultFilter>('all')
   const [renameOpen, setRenameOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
   const [editingDeductionQId, setEditingDeductionQId] = useState<string | null>(null)
   const [addingManual, setAddingManual] = useState(false)
   const [newManualLabel, setNewManualLabel] = useState('')
@@ -954,27 +958,58 @@ export function ExamResultPage({
                             </button>
                           </div>
 
-                          {(hasCustomDeduction || res?.manualOverride) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                triggerHaptic(settings.hapticFeedback)
-                                void updateQuestionScoring(exam.id, q.id, {
-                                  manualDeduction: null,
-                                })
-                              }}
-                              className="inline-flex items-center gap-1 rounded-xl bg-black/8 dark:bg-white/12 px-2.5 py-2 text-xs font-bold text-neutral-700 dark:text-neutral-200"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                              <span>還原自動</span>
-                            </button>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            {(hasCustomDeduction || res?.manualOverride) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic(settings.hapticFeedback)
+                                  void updateQuestionScoring(exam.id, q.id, {
+                                    manualDeduction: null,
+                                  })
+                                }}
+                                className="inline-flex items-center gap-1 rounded-xl bg-black/8 dark:bg-white/12 px-2.5 py-2 text-xs font-bold text-neutral-700 dark:text-neutral-200"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                                <span>還原</span>
+                              </button>
+                            )}
+                            {exam.questions.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic(settings.hapticFeedback)
+                                  setDeleteTarget(q)
+                                }}
+                                className="inline-flex items-center gap-1 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-2.5 py-2 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                                <span>刪除此題</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     )}
                   </div>
                 )
               })()}
+
+              {verdict === 'excluded' && exam.questions.length > 1 && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(settings.hapticFeedback)
+                      setDeleteTarget(q)
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-3 py-1.5 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>刪除此題</span>
+                  </button>
+                </div>
+              )}
 
               {(verdict === 'needs_manual' || res?.manualOverride) && verdict !== 'excluded' && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -1045,6 +1080,24 @@ export function ExamResultPage({
           setRenameOpen(false)
         }}
         onCancel={() => setRenameOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`刪除第 ${deleteTarget?.number ?? ''} 題？`}
+        description="刪除後會從這份考卷移除此題，並自動重算總分與正確率，同時移除對應的錯題紀錄。"
+        confirmLabel="確定刪除"
+        danger
+        onConfirm={async () => {
+          if (deleteTarget) {
+            await deleteQuestionFromExam(exam.id, deleteTarget.id)
+            if (editingDeductionQId === deleteTarget.id) {
+              setEditingDeductionQId(null)
+            }
+          }
+          setDeleteTarget(null)
+        }}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   )

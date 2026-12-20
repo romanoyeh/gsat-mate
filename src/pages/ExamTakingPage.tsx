@@ -14,15 +14,18 @@ import {
   RotateCcw,
   SlidersHorizontal,
   SquareCheckBig,
+  Trash2,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import {
   appendQuestionToExam,
   computeExamElapsedSec,
+  deleteQuestionFromExam,
   toggleQuestionFlag,
   updateExamTimerState,
   updateQuestionConfigInExam,
@@ -179,7 +182,8 @@ export function ExamTakingPage({
     void updateExamTimerState(exam.id, { currentQuestionIndex: clamped })
   }
 
-  const question: QuestionConfig | undefined = exam.questions[currentIndex]
+  const safeIndex = Math.min(currentIndex, Math.max(0, exam.questions.length - 1))
+  const question: QuestionConfig | undefined = exam.questions[safeIndex]
   const subjectMeta = SUBJECTS[exam.subject]
   const gradable = getGradableQuestions(exam.questions)
   const answeredCount = gradable.filter((q) => isAnswerFilled(q.userAnswer)).length
@@ -197,7 +201,7 @@ export function ExamTakingPage({
 
   const handleAnswerChange = async (nextAnswer: AnswerValue | null) => {
     if (!question) return
-    await updateQuestionUserAnswer(exam.id, question.id, nextAnswer, currentIndex)
+    await updateQuestionUserAnswer(exam.id, question.id, nextAnswer, safeIndex)
     flashSaved()
   }
 
@@ -210,6 +214,8 @@ export function ExamTakingPage({
   }
 
   const [customNewQNum, setCustomNewQNum] = useState<string>('')
+  const [sheetDeleteMode, setSheetDeleteMode] = useState<boolean>(false)
+  const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
   const defaultNextQNum = (() => {
     const nums = exam.questions
       .map((q) => Number.parseInt(q.number, 10))
@@ -225,6 +231,19 @@ export function ExamTakingPage({
     if (updated) {
       setCustomNewQNum('')
       flashSaved(`+第${targetNum}題`)
+    }
+  }
+
+  const handleDeleteQuestion = async (target: QuestionConfig) => {
+    if (exam.questions.length <= 1) return
+    triggerHaptic(settings.hapticFeedback)
+    const updated = await deleteQuestionFromExam(exam.id, target.id)
+    if (updated) {
+      setCurrentIndex((prev) => Math.min(prev, Math.max(0, updated.questions.length - 1)))
+      if (updated.questions.length <= 1) {
+        setSheetDeleteMode(false)
+      }
+      flashSaved(`已刪第${target.number}題`)
     }
   }
 
@@ -433,16 +452,31 @@ export function ExamTakingPage({
                 )}
               </div>
 
-              {exam.subject !== 'science' && (
-                <button
-                  type="button"
-                  onClick={() => setShowTypeBar((v) => !v)}
-                  className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                  <span>題型</span>
-                </button>
-              )}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {exam.subject !== 'science' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTypeBar((v) => !v)}
+                    className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                    <span>題型</span>
+                  </button>
+                )}
+                {exam.questions.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`刪除第 ${question.number} 題`}
+                    onClick={() => {
+                      triggerHaptic(settings.hapticFeedback)
+                      setDeleteTarget(question)
+                    }}
+                    className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 text-[#FF3B30] dark:text-[#FF453A]"
+                  >
+                    <Trash2 className="h-4 w-4 shrink-0" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {showTypeBar && (
@@ -487,30 +521,51 @@ export function ExamTakingPage({
         ) : (
           /* Mode 2: Full Page Answer Sheet Grid (Zero Overlapping Badges!) */
           <div className="space-y-4">
-            <div className="card-apple px-3 py-2.5 flex items-center justify-around gap-2 text-xs font-bold">
-              <span className="inline-flex items-center gap-1.5 text-neutral-500 dark:text-[#AEAEB2]">
-                <span className="h-3 w-3 shrink-0 rounded-full border-2 border-neutral-400 inline-block" />
-                未答
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[#007AFF] dark:text-[#0A84FF]">
-                <span className="h-3 w-3 shrink-0 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] inline-block" />
-                已答
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[#FF9500] dark:text-[#FF9F0A]">
-                <span className="h-3 w-3 shrink-0 rounded-full bg-[#FF9500] dark:bg-[#FF9F0A] inline-block" />
-                ⚑ 檢查
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-neutral-500 dark:text-[#8E8E93]">
-                <span className="h-3 w-3 shrink-0 rounded-full bg-neutral-400/50 inline-block" />
-                手寫
-              </span>
+            <div className="card-apple px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="inline-flex items-center gap-1 text-neutral-500 dark:text-[#AEAEB2]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-neutral-400 inline-block" />
+                  未答
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#007AFF] dark:text-[#0A84FF]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] inline-block" />
+                  已答
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#FF9500] dark:text-[#FF9F0A]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#FF9500] dark:bg-[#FF9F0A] inline-block" />
+                  ⚑
+                </span>
+              </div>
+              {exam.questions.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    setSheetDeleteMode((v) => !v)
+                  }}
+                  className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                    sheetDeleteMode
+                      ? 'bg-[#FF3B30] dark:bg-[#FF453A] text-white'
+                      : 'bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 text-[#FF3B30] dark:text-[#FF453A]'
+                  }`}
+                >
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{sheetDeleteMode ? '完成刪除' : '刪除題目'}</span>
+                </button>
+              )}
             </div>
+
+            {sheetDeleteMode && (
+              <div className="rounded-2xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-3.5 py-2 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A] text-center">
+                點擊任一題號即可刪除（未作答題目一鍵刪除，已作答題目會先確認）
+              </div>
+            )}
 
             <div className="grid grid-cols-5 gap-2" role="grid" aria-label="答案卡">
               {exam.questions.map((q, idx) => {
                 const isHandwritten = q.type === 'handwritten_skip'
                 const filled = isAnswerFilled(q.userAnswer)
-                const isCurrent = idx === currentIndex
+                const isCurrent = idx === safeIndex
                 const shortAns = isHandwritten
                   ? '手寫'
                   : filled
@@ -519,7 +574,10 @@ export function ExamTakingPage({
 
                 let tileStyle =
                   'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
-                if (isHandwritten) {
+                if (sheetDeleteMode) {
+                  tileStyle =
+                    'border-[#FF3B30]/55 dark:border-[#FF453A]/55 bg-[#FF3B30]/8 dark:bg-[#FF453A]/14 text-black dark:text-white'
+                } else if (isHandwritten) {
                   tileStyle =
                     'border-dashed border-neutral-300 dark:border-[#3A3A3C] bg-neutral-100 dark:bg-[#1C1C1E]/50 text-neutral-400 dark:text-[#636366]'
                 } else if (q.flagged) {
@@ -536,18 +594,27 @@ export function ExamTakingPage({
                     type="button"
                     onClick={() => {
                       triggerHaptic(settings.hapticFeedback)
+                      if (sheetDeleteMode) {
+                        if (exam.questions.length <= 1) return
+                        if (filled) {
+                          setDeleteTarget(q)
+                        } else {
+                          void handleDeleteQuestion(q)
+                        }
+                        return
+                      }
                       goToIndex(idx)
                       setViewMode('single')
                     }}
                     className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 py-2 transition-all ${tileStyle} ${
-                      isCurrent
+                      isCurrent && !sheetDeleteMode
                         ? 'ring-2 ring-black dark:ring-white ring-offset-2 ring-offset-[#F2F2F7] dark:ring-offset-black'
                         : ''
                     }`}
                   >
                     <span className="inline-flex items-center justify-center gap-0.5 leading-tight">
                       <span className="text-sm font-extrabold tabular-nums">{q.number}</span>
-                      {q.type === 'multi' && (
+                      {!sheetDeleteMode && q.type === 'multi' && (
                         <span
                           className={`rounded px-1 text-[9px] font-extrabold leading-tight ${
                             filled && !q.flagged
@@ -561,10 +628,14 @@ export function ExamTakingPage({
                     </span>
                     <span
                       className={`max-w-full truncate px-1 text-[11px] font-bold leading-tight ${
-                        filled && !q.flagged && !isHandwritten ? 'text-white/90' : 'opacity-75'
+                        sheetDeleteMode
+                          ? 'text-[#FF3B30] dark:text-[#FF453A]'
+                          : filled && !q.flagged && !isHandwritten
+                            ? 'text-white/90'
+                            : 'opacity-75'
                       }`}
                     >
-                      {q.flagged ? `⚑ ${shortAns}` : shortAns}
+                      {sheetDeleteMode ? '✕ 刪除' : q.flagged ? `⚑ ${shortAns}` : shortAns}
                     </span>
                   </button>
                 )
@@ -640,10 +711,10 @@ export function ExamTakingPage({
             <button
               type="button"
               id="exam-prev-btn"
-              disabled={currentIndex === 0}
+              disabled={safeIndex === 0}
               onClick={() => {
                 triggerHaptic(settings.hapticFeedback)
-                goToIndex(currentIndex - 1)
+                goToIndex(safeIndex - 1)
               }}
               className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-black/8 dark:bg-[#2C2C2E] px-3 py-3.5 text-base font-bold text-black dark:text-white disabled:opacity-30"
             >
@@ -666,13 +737,13 @@ export function ExamTakingPage({
               <span>{question.flagged ? '已標記' : '標記'}</span>
             </button>
 
-            {currentIndex < exam.questions.length - 1 ? (
+            {safeIndex < exam.questions.length - 1 ? (
               <button
                 type="button"
                 id="exam-next-btn"
                 onClick={() => {
                   triggerHaptic(settings.hapticFeedback)
-                  goToIndex(currentIndex + 1)
+                  goToIndex(safeIndex + 1)
                 }}
                 className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#007AFF] dark:bg-[#0A84FF] px-3 py-3.5 text-base font-bold text-white"
               >
@@ -693,6 +764,22 @@ export function ExamTakingPage({
           </div>
         </footer>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`刪除第 ${deleteTarget?.number ?? ''} 題？`}
+        description="將永久移除此題與其作答紀錄，無法復原。"
+        confirmLabel="刪除題目"
+        cancelLabel="取消"
+        danger
+        onConfirm={async () => {
+          if (!deleteTarget) return
+          const target = deleteTarget
+          setDeleteTarget(null)
+          await handleDeleteQuestion(target)
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   )
 }

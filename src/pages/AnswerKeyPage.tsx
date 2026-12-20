@@ -8,6 +8,7 @@ import {
   EyeOff,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   XCircle,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -16,7 +17,11 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
-import { updateQuestionConfigInExam, updateQuestionCorrectAnswer } from '../db/database'
+import {
+  deleteQuestionFromExam,
+  updateQuestionConfigInExam,
+  updateQuestionCorrectAnswer,
+} from '../db/database'
 import type { AnswerValue, AppSettings, ExamRecord, QuestionConfig } from '../types/exam'
 import {
   formatAnswerDisplay,
@@ -48,6 +53,7 @@ export function AnswerKeyPage({
   const [liveCompare, setLiveCompare] = useState<boolean>(true)
   const [showGrid, setShowGrid] = useState<boolean>(false)
   const [confirmIncompleteOpen, setConfirmIncompleteOpen] = useState<boolean>(false)
+  const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
   const [grading, setGrading] = useState<boolean>(false)
 
   const idx = Math.min(rawIdx, Math.max(0, gradableQuestions.length - 1))
@@ -226,16 +232,31 @@ export function AnswerKeyPage({
               </span>
             </div>
 
-            {exam.subject !== 'science' && (
-              <button
-                type="button"
-                onClick={() => setShowTypeBar((v) => !v)}
-                className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                <span>題型</span>
-              </button>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {exam.subject !== 'science' && (
+                <button
+                  type="button"
+                  onClick={() => setShowTypeBar((v) => !v)}
+                  className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                  <span>題型</span>
+                </button>
+              )}
+              {exam.questions.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`刪除第 ${current.number} 題`}
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    setDeleteTarget(current)
+                  }}
+                  className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 text-[#FF3B30] dark:text-[#FF453A]"
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" />
+                </button>
+              )}
+            </div>
           </div>
 
           {showTypeBar && (
@@ -395,6 +416,22 @@ export function AnswerKeyPage({
           await onGradeExam()
         }}
         onCancel={() => setConfirmIncompleteOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`刪除第 ${deleteTarget?.number ?? ''} 題？`}
+        description="將永久移除此題與其作答紀錄，無法復原。"
+        confirmLabel="刪除題目"
+        cancelLabel="取消"
+        danger
+        onConfirm={async () => {
+          if (!deleteTarget) return
+          const targetId = deleteTarget.id
+          setDeleteTarget(null)
+          await deleteQuestionFromExam(exam.id, targetId)
+        }}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   )
