@@ -40,14 +40,16 @@ function RenameDialogForm({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 px-4"
+      className="animate-backdrop-in fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-[2px] px-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onClick={onCancel}
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-3xl bg-[#111111] border border-white/14 p-5 space-y-4 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        className="animate-sheet-in w-full max-w-sm rounded-3xl bg-[#111111] border border-white/14 p-5 space-y-4 shadow-2xl"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-white">{title}</h2>

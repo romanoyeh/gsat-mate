@@ -164,9 +164,9 @@ export function AnswerKeyPage({
         </div>
 
         <div className="flex items-center justify-between gap-3 text-xs">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/8 dark:bg-white/10">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-[#0A84FF] transition-all duration-200"
+              className="h-full rounded-full bg-[#0A84FF] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{
                 width: `${Math.round((enteredCount / Math.max(1, gradableQuestions.length)) * 100)}%`,
               }}
@@ -186,7 +186,7 @@ export function AnswerKeyPage({
       <main className="app-scroll-pane">
         <div className="mx-auto w-full max-w-xl px-4 pt-4 pb-6 space-y-4">
         {showGrid && (
-          <div className="card-apple p-3.5">
+          <div className="animate-question-in card-apple p-3.5">
             <div className="grid grid-cols-5 gap-2">
               {gradableQuestions.map((q, i) => {
                 const hasKey = isAnswerFilled(q.correctAnswer)
@@ -202,8 +202,8 @@ export function AnswerKeyPage({
                     className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2 px-1 text-xs font-bold ${
                       hasKey
                         ? 'border-[#0A84FF] bg-[#0A84FF]/16 text-[#409CFF]'
-                        : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-neutral-300'
-                    } ${isCur ? 'ring-2 ring-black dark:ring-white' : ''}`}
+                        : 'border-white/10 bg-[#1C1C1E] text-zinc-300'
+                    } ${isCur ? 'ring-2 ring-white' : ''}`}
                   >
                     <span className="inline-flex items-center gap-0.5 text-sm font-extrabold">
                       <span>{q.number}</span>
@@ -221,7 +221,7 @@ export function AnswerKeyPage({
           </div>
         )}
 
-        <div className="card-apple p-5 space-y-4">
+        <div key={current.id} className="animate-question-in card-apple p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2.5">
               <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">

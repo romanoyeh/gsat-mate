@@ -651,11 +651,15 @@ export function WrongQuestionsPage({
       {practiceItem &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 p-3"
+            className="animate-backdrop-in fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-3"
             role="dialog"
             aria-modal="true"
+            onClick={() => setPracticeItemId(null)}
           >
-            <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 shadow-2xl space-y-4 safe-pb">
+            <div
+              className="animate-sheet-in w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] bg-[#111111] border border-white/14 p-5 shadow-2xl space-y-4 safe-pb"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white">

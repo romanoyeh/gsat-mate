@@ -117,7 +117,7 @@ export function AnswerChoicePad({
               }`}
             >
               <span>{letter}</span>
-              {isSelected && <Check className="h-4 w-4 shrink-0 stroke-[3]" />}
+              {isSelected && <Check className="animate-pop-in h-4 w-4 shrink-0 stroke-[3]" />}
             </button>
           )
         })}

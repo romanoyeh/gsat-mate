@@ -423,9 +423,9 @@ export function ExamTakingPage({
           )}
         </div>
 
-        <div className="h-1 w-full overflow-hidden rounded-full bg-black/8 dark:bg-white/10">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-white transition-all duration-200"
+            className="h-full rounded-full bg-white transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -436,7 +436,7 @@ export function ExamTakingPage({
       <main className="app-scroll-pane">
         <div className="mx-auto w-full max-w-xl px-4 pt-4 pb-6">
         {viewMode === 'single' ? (
-          <div className="card-apple p-5 space-y-4">
+          <div key={question.id} className="animate-question-in card-apple p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-baseline gap-2.5 flex-wrap">
                 <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">

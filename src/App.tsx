@@ -147,13 +147,15 @@ export function App() {
 
   const activeWrongBadge = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
 
+  const routeKey = 'examId' in route ? `${route.page}-${route.examId}` : route.page
+
   return (
     <div className="h-full w-full flex flex-col overflow-hidden bg-black text-white">
       {pwaBanner && (
         <div className="shrink-0 mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
           <div
             role="status"
-            className="rounded-xl bg-[#0A84FF]/18 px-3.5 py-2 text-center text-xs font-bold text-[#409CFF]"
+            className="animate-pop-in rounded-xl bg-[#0A84FF]/18 px-3.5 py-2 text-center text-xs font-bold text-[#409CFF]"
           >
             ✓ {pwaBanner}
           </div>
@@ -168,6 +170,14 @@ export function App() {
             : 'flex-1 min-h-0 flex flex-col overflow-hidden'
         }
       >
+        <div
+          key={routeKey}
+          className={
+            showBottomNav
+              ? 'animate-page-in'
+              : 'animate-page-in h-full w-full flex flex-col overflow-hidden'
+          }
+        >
         {route.page === 'home' && (
           <HomePage
             exams={exams}
@@ -303,6 +313,7 @@ export function App() {
             onBack={() => navigate({ page: 'home' })}
           />
         )}
+        </div>
       </div>
 
       {/* Clean Full-Width Native iOS Bottom Tab Bar */}

@@ -412,14 +412,14 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
       {actionTarget &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/55 p-3"
+            className="animate-backdrop-in fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-3"
             role="dialog"
             aria-modal="true"
             aria-label="模考操作選單"
             onClick={() => setActionTarget(null)}
           >
             <div
-              className="w-full max-w-sm rounded-[28px] bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 p-4 space-y-2 shadow-2xl safe-pb"
+              className="animate-sheet-in w-full max-w-sm rounded-[28px] bg-[#111111] border border-white/14 p-4 space-y-2 shadow-2xl safe-pb"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-2 pb-1">

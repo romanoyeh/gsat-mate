@@ -46,12 +46,16 @@ export function ConfirmDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/55 p-4"
+      className="animate-backdrop-in fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
+      onClick={handleCancel}
     >
-      <div className="w-full max-w-md rounded-[28px] bg-[#111111] p-6 shadow-2xl border border-white/14 safe-pb">
+      <div
+        className="animate-sheet-in w-full max-w-md rounded-[28px] bg-[#111111] p-6 shadow-2xl border border-white/14 safe-pb"
+        onClick={(e) => e.stopPropagation()}
+      >
         <h2
           id="confirm-dialog-title"
           className="text-xl font-bold tracking-tight text-white"
