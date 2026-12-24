@@ -205,13 +205,29 @@ export async function updateQuestionUserAnswer(
   const exam = await db.exams.get(examId)
   if (!exam) return undefined
 
+  const isGraded = exam.status === 'graded'
   const questions = exam.questions.map((q) => {
     if (q.id !== questionId) return q
     const filled = isAnswerFilled(answer)
+    const clearedGradeResult =
+      isGraded && q.gradeResult && q.gradeResult.manualOverride !== 'excluded'
+        ? {
+            ...q.gradeResult,
+            manualOverride: undefined,
+            manualDeduction: undefined,
+          }
+        : q.gradeResult
     return {
       ...q,
       userAnswer: filled ? answer : null,
-      status: q.flagged ? 'flagged' : filled ? 'answered' : 'unanswered',
+      status: isGraded
+        ? 'graded'
+        : q.flagged
+          ? 'flagged'
+          : filled
+            ? 'answered'
+            : 'unanswered',
+      gradeResult: clearedGradeResult,
     } as QuestionConfig
   })
 
@@ -223,6 +239,9 @@ export async function updateQuestionUserAnswer(
     updatedAt: Date.now(),
   }
   await db.exams.put(updated)
+  if (isGraded) {
+    return gradeAndPersistExam(examId)
+  }
   return updated
 }
 

@@ -217,7 +217,13 @@ export function App() {
                 key={exam.id}
                 exam={exam}
                 settings={settings}
-                onBack={() => navigate({ page: 'home' })}
+                onBack={() =>
+                  navigate(
+                    exam.status === 'graded'
+                      ? { page: 'result', examId: exam.id }
+                      : { page: 'home' },
+                  )
+                }
                 onGoAnswerKey={() => navigate({ page: 'answerKey', examId: exam.id })}
               />
             )
@@ -280,6 +286,7 @@ export function App() {
                 exam={exam}
                 settings={settings}
                 onBackHome={() => navigate({ page: 'home' })}
+                onEditAnswers={() => navigate({ page: 'take', examId: exam.id })}
                 onEditAnswerKey={() => navigate({ page: 'answerKey', examId: exam.id })}
                 onGoWrongBank={() => navigate({ page: 'wrongs' })}
               />

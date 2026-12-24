@@ -999,6 +999,58 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     expect(afterBlockedDel?.questions).toHaveLength(1)
     expect(afterBlockedDel?.questions[0].id).toBe(q1.id)
   })
+
+  it('auto re-grades, clears stale manual overrides, and syncs wrong bank when editing userAnswer after grading', async () => {
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })
+    const q2 = createQuestion({ number: '2', type: 'single', optionCount: 4, points: 2 })
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'A' }
+    q2.userAnswer = { kind: 'single', choice: 'B' }
+    q2.correctAnswer = { kind: 'single', choice: 'C' }
+
+    const exam: ExamRecord = {
+      id: createUid('exam_edit_post'),
+      subject: 'science',
+      title: '批改後改作答測試',
+      examDate: '2026-12-24',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6600,
+      elapsedSec: 1200,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1, q2],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    await createExam(exam)
+    const graded = await gradeAndPersistExam(exam.id)
+    expect(graded?.summary?.earnedPoints).toBe(2)
+    expect(graded?.summary?.maxPoints).toBe(4)
+    expect(graded?.summary?.scaledScore).toBe(64)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(1)
+
+    // Apply a manual deduction on q2, then change q2's recorded userAnswer from B -> C (now correct!)
+    await updateQuestionScoring(exam.id, q2.id, { manualDeduction: 1 })
+    const fixed = await updateQuestionUserAnswer(exam.id, q2.id, { kind: 'single', choice: 'C' })
+    expect(fixed?.status).toBe('graded')
+    expect(fixed?.questions[1].userAnswer).toEqual({ kind: 'single', choice: 'C' })
+    expect(fixed?.questions[1].gradeResult?.manualDeduction).toBeUndefined()
+    expect(fixed?.questions[1].gradeResult?.verdict).toBe('correct')
+    expect(fixed?.summary?.earnedPoints).toBe(4)
+    expect(fixed?.summary?.accuracy).toBe(100)
+    expect(fixed?.summary?.scaledScore).toBe(128)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(0)
+
+    // Now change q1's recorded userAnswer from A -> D (now wrong!)
+    const reverted = await updateQuestionUserAnswer(exam.id, q1.id, { kind: 'single', choice: 'D' })
+    expect(reverted?.questions[0].gradeResult?.verdict).toBe('wrong')
+    expect(reverted?.summary?.earnedPoints).toBe(2)
+    expect(reverted?.summary?.accuracy).toBe(50)
+    expect(reverted?.summary?.scaledScore).toBe(64)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(1)
+  })
 })
 
 

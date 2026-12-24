@@ -444,6 +444,21 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 <span>{actionTarget.status === 'graded' ? '查看批改報告' : '繼續作答'}</span>
               </button>
 
+              {actionTarget.status === 'graded' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = actionTarget
+                    setActionTarget(null)
+                    onNavigate({ page: 'take', examId: target.id })
+                  }}
+                  className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+                >
+                  <Pencil className="h-4 w-4 shrink-0 text-white" />
+                  <span>修改當時作答</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {

@@ -52,18 +52,21 @@ export function ExamTakingPage({
   onBack,
   onGoAnswerKey,
 }: ExamTakingPageProps) {
+  const isGradedReview = exam.status === 'graded'
   const [viewMode, setViewMode] = useState<'single' | 'sheet'>('single')
   const [currentIndex, setCurrentIndex] = useState<number>(() =>
     Math.min(exam.currentQuestionIndex || 0, Math.max(0, exam.questions.length - 1)),
   )
   const [showTypeBar, setShowTypeBar] = useState<boolean>(exam.subject === 'science')
-  const [timerPaused, setTimerPaused] = useState<boolean>(false)
+  const [timerPaused, setTimerPaused] = useState<boolean>(isGradedReview)
   const [elapsedSec, setElapsedSec] = useState<number>(() => computeExamElapsedSec(exam))
   const [justSavedText, setJustSavedText] = useState<string>('')
   const saveTimerRef = useRef<number | null>(null)
   const elapsedSecRef = useRef(elapsedSec)
   const currentIndexRef = useRef(currentIndex)
-  const runStartMsRef = useRef<number | null>(exam.timerRunningSince ?? null)
+  const runStartMsRef = useRef<number | null>(
+    isGradedReview ? null : (exam.timerRunningSince ?? null),
+  )
   const baseElapsedSecRef = useRef<number>(exam.elapsedSec || 0)
   const overtimeAlertedRef = useRef<boolean>(
     exam.timerEnabled && computeExamElapsedSec(exam) >= exam.timerDurationSec,
@@ -78,7 +81,7 @@ export function ExamTakingPage({
   }, [currentIndex])
 
   useEffect(() => {
-    if (!exam.timerEnabled || timerPaused) {
+    if (!exam.timerEnabled || timerPaused || isGradedReview) {
       runStartMsRef.current = null
       return
     }
@@ -126,7 +129,14 @@ export function ExamTakingPage({
       window.removeEventListener('focus', syncElapsed)
       window.removeEventListener('pageshow', syncElapsed)
     }
-  }, [exam.id, exam.timerEnabled, exam.timerDurationSec, timerPaused, settings.hapticFeedback])
+  }, [
+    exam.id,
+    exam.timerEnabled,
+    exam.timerDurationSec,
+    timerPaused,
+    isGradedReview,
+    settings.hapticFeedback,
+  ])
 
   const getCurrentExactElapsedSec = (): number => {
     if (!exam.timerEnabled || timerPaused || runStartMsRef.current === null) {
@@ -254,6 +264,10 @@ export function ExamTakingPage({
   }
 
   const handleExit = async () => {
+    if (isGradedReview) {
+      onBack()
+      return
+    }
     const exact = getCurrentExactElapsedSec()
     await updateExamTimerState(exam.id, {
       elapsedSec: exact,
@@ -339,10 +353,10 @@ export function ExamTakingPage({
           <button
             type="button"
             id="exam-go-answer-key"
-            onClick={handleFinishToAnswerKey}
+            onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
             className="tap-target shrink-0 rounded-2xl bg-[#0A84FF] px-3.5 py-2 text-xs font-bold text-white"
           >
-            對答案
+            {isGradedReview ? '回報告' : '對答案'}
           </button>
         </div>
 
@@ -693,11 +707,11 @@ export function ExamTakingPage({
 
             <button
               type="button"
-              onClick={handleFinishToAnswerKey}
+              onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
               className="tap-target w-full rounded-2xl bg-[#0A84FF] px-5 py-4 text-base font-bold text-white flex items-center justify-center gap-2"
             >
               <ListChecks className="h-5 w-5 shrink-0" />
-              <span>輸入解答</span>
+              <span>{isGradedReview ? '返回批改報告' : '輸入解答'}</span>
             </button>
           </div>
         )}
@@ -754,10 +768,10 @@ export function ExamTakingPage({
               <button
                 type="button"
                 id="exam-finish-btn"
-                onClick={handleFinishToAnswerKey}
+                onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
                 className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#0A84FF] px-3 py-3.5 text-base font-bold text-white"
               >
-                <span>對答案</span>
+                <span>{isGradedReview ? '回報告' : '對答案'}</span>
                 <ChevronRight className="h-5 w-5 shrink-0" />
               </button>
             )}

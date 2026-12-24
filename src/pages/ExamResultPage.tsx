@@ -19,9 +19,16 @@ import {
   XCircle,
 } from 'lucide-react'
 import { useState } from 'react'
+import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { MathKeypad } from '../components/MathKeypad'
 import { RenameDialog } from '../components/RenameDialog'
-import { createUid, getDefaultManualScores, SUBJECTS } from '../data/subjects'
+import {
+  createUid,
+  getDefaultManualScores,
+  getOptionStyleForSubject,
+  SUBJECTS,
+} from '../data/subjects'
 import {
   deleteQuestionFromExam,
   gradeAndPersistExam,
@@ -30,6 +37,7 @@ import {
   setManualGradeOverride,
   updateExamManualScores,
   updateQuestionScoring,
+  updateQuestionUserAnswer,
 } from '../db/database'
 import type {
   AppSettings,
@@ -45,6 +53,7 @@ interface ExamResultPageProps {
   exam: ExamRecord
   settings: AppSettings
   onBackHome: () => void
+  onEditAnswers: () => void
   onEditAnswerKey: () => void
   onGoWrongBank: () => void
 }
@@ -55,12 +64,14 @@ export function ExamResultPage({
   exam,
   settings,
   onBackHome,
+  onEditAnswers,
   onEditAnswerKey,
   onGoWrongBank,
 }: ExamResultPageProps) {
   const [filter, setFilter] = useState<ResultFilter>('all')
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
+  const [editingAnswerQId, setEditingAnswerQId] = useState<string | null>(null)
   const [editingDeductionQId, setEditingDeductionQId] = useState<string | null>(null)
   const [addingManual, setAddingManual] = useState(false)
   const [newManualLabel, setNewManualLabel] = useState('')
@@ -414,6 +425,33 @@ export function ExamResultPage({
                 數學等值比對：{exam.mathEquivalentMode ? '開啟 (2/4 = 1/2)' : '關閉（嚴格）'}
               </button>
             )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-white/10">
+            <button
+              type="button"
+              id="result-edit-answers-btn"
+              onClick={() => {
+                triggerHaptic(settings.hapticFeedback)
+                onEditAnswers()
+              }}
+              className="tap-target inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1C1C1E] border border-white/12 px-3 py-2.5 text-xs font-bold text-white"
+            >
+              <Pencil className="h-3.5 w-3.5 shrink-0" />
+              <span>整份改作答</span>
+            </button>
+            <button
+              type="button"
+              id="result-edit-key-btn"
+              onClick={() => {
+                triggerHaptic(settings.hapticFeedback)
+                onEditAnswerKey()
+              }}
+              className="tap-target inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1C1C1E] border border-white/12 px-3 py-2.5 text-xs font-bold text-[#409CFF]"
+            >
+              <Edit3 className="h-3.5 w-3.5 shrink-0" />
+              <span>整份改解答</span>
+            </button>
           </div>
         </section>
       )}
@@ -802,26 +840,88 @@ export function ExamResultPage({
                 </span>
               </div>
 
-              {verdict !== 'excluded' && (
-                <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 text-sm">
-                  <div>
-                    <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-                      你的答案
+              {verdict !== 'excluded' && (() => {
+                const isEditingAnswer = editingAnswerQId === q.id
+                return (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#1C1C1E] p-3 text-sm">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(settings.hapticFeedback)
+                          setEditingAnswerQId(isEditingAnswer ? null : q.id)
+                        }}
+                        aria-expanded={isEditingAnswer}
+                        aria-label={`修改第 ${q.number} 題作答`}
+                        className="text-left rounded-xl -m-1.5 p-1.5 transition-colors hover:bg-white/6"
+                      >
+                        <div className="flex items-center gap-1 text-xs font-semibold text-[#8E8E93]">
+                          <span>你的答案</span>
+                          <Pencil className="h-3 w-3 shrink-0 text-white/70" />
+                          <span className="text-[11px] font-bold text-white/80">
+                            {isEditingAnswer ? '收起' : '改作答'}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 font-bold text-white break-all">
+                          {formatAnswerDisplay(q.userAnswer, q)}
+                        </div>
+                      </button>
+                      <div className="border-l border-white/10 pl-3">
+                        <div className="text-xs font-semibold text-[#8E8E93]">
+                          標準答案
+                        </div>
+                        <div className="mt-0.5 font-bold text-[#409CFF] break-all">
+                          {formatAnswerDisplay(q.correctAnswer, q)}
+                        </div>
+                      </div>
                     </div>
-                    <div className="mt-0.5 font-bold text-black dark:text-white break-all">
-                      {formatAnswerDisplay(q.userAnswer, q)}
-                    </div>
+
+                    {isEditingAnswer && (
+                      <div className="animate-question-in rounded-2xl border border-white/14 bg-[#111111] p-3.5 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-zinc-300">
+                            修改第 {q.number} 題當時作答（點選後自動重算）
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic(settings.hapticFeedback)
+                              setEditingAnswerQId(null)
+                            }}
+                            className="rounded-lg bg-white/12 px-2.5 py-1 text-xs font-bold text-white"
+                          >
+                            完成
+                          </button>
+                        </div>
+                        {q.type === 'math_fill' ? (
+                          <MathKeypad
+                            subFields={
+                              q.subFields ?? [{ id: 'main', label: `第 ${q.number} 題` }]
+                            }
+                            value={q.userAnswer}
+                            onChange={(nextVal) => {
+                              void updateQuestionUserAnswer(exam.id, q.id, nextVal)
+                            }}
+                            defaultMode={settings.defaultMathInputMode}
+                            hapticEnabled={settings.hapticFeedback}
+                          />
+                        ) : (
+                          <AnswerChoicePad
+                            mode={q.type === 'multi' ? 'multi' : 'single'}
+                            optionCount={q.optionCount}
+                            optionStyle={getOptionStyleForSubject(exam.subject)}
+                            value={q.userAnswer}
+                            onChange={(nextVal) => {
+                              void updateQuestionUserAnswer(exam.id, q.id, nextVal)
+                            }}
+                            hapticEnabled={settings.hapticFeedback}
+                          />
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <div className="border-l border-black/10 dark:border-white/10 pl-3">
-                    <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-                      標準答案
-                    </div>
-                    <div className="mt-0.5 font-bold text-[#409CFF] break-all">
-                      {formatAnswerDisplay(q.correctAnswer, q)}
-                    </div>
-                  </div>
-                </div>
-              )}
+                )
+              })()}
 
               {res?.note && (
                 <p className="text-xs text-neutral-500 dark:text-[#8E8E93]">{res.note}</p>
