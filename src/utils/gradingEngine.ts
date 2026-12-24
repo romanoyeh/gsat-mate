@@ -538,7 +538,6 @@ export function extractWrongQuestionsFromExam(
         flagged: Boolean(q.flagged),
         corrected: existing?.corrected ?? false,
         removed: existing?.removed ?? false,
-        practiceHistory: existing?.practiceHistory ?? [],
         note: existing?.note,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,

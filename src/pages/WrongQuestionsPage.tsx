@@ -7,37 +7,29 @@ import {
   ChevronRight,
   Flag,
   Pencil,
-  RotateCcw,
   Trash2,
   X,
-  XCircle,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AnswerChoicePad } from '../components/AnswerChoicePad'
-import { MathKeypad } from '../components/MathKeypad'
 import { RenameDialog } from '../components/RenameDialog'
 import {
   ReviewAnswerSheet,
   ReviewAnswerSheetLegend,
   ReviewViewModeToggle,
 } from '../components/ReviewAnswerSheet'
-import { getOptionStyleForSubject, SUBJECT_LIST, SUBJECTS } from '../data/subjects'
+import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
 import { renameWorkbook, updateWrongQuestion } from '../db/database'
 import type {
-  AnswerValue,
   AppSettings,
   ExamRecord,
-  QuestionConfig,
   SubjectId,
   WrongQuestionRecord,
 } from '../types/exam'
 import {
   buildWrongBookSheetTiles,
   formatAnswerDisplay,
-  gradeQuestion,
   inferWorkbookMeta,
-  isAnswerFilled,
 } from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
 
@@ -88,36 +80,18 @@ export function WrongQuestionsPage({
     subject: SubjectId
     bookName: string
   } | null>(null)
-  const [practiceItemId, setPracticeItemId] = useState<string | null>(null)
-  const [practiceAnswer, setPracticeAnswer] = useState<AnswerValue | null>(null)
-  const [practiceFeedback, setPracticeFeedback] = useState<'correct' | 'wrong' | null>(null)
-
   useEffect(() => {
-    if (!practiceItemId) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPracticeItemId(null)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [practiceItemId])
-
-  useEffect(() => {
-    if (!sheetFocus || practiceItemId || renameBookTarget) return
+    if (!sheetFocus || renameBookTarget) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSheetFocus(null)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [sheetFocus, practiceItemId, renameBookTarget])
+  }, [sheetFocus, renameBookTarget])
 
   const activeRecords = useMemo(
     () => wrongQuestions.filter((w) => !w.removed),
     [wrongQuestions],
-  )
-
-  const practiceItem = useMemo(
-    () => (practiceItemId ? activeRecords.find((w) => w.id === practiceItemId) ?? null : null),
-    [practiceItemId, activeRecords],
   )
 
   const visibleRecords = useMemo(
@@ -343,54 +317,6 @@ export function WrongQuestionsPage({
     setSheetFocus({ examId: target.examId, tileId: target.questionId })
   }
 
-  const openPractice = (item: WrongQuestionRecord) => {
-    triggerHaptic(settings.hapticFeedback)
-    setPracticeItemId(item.id)
-    setPracticeAnswer(null)
-    setPracticeFeedback(null)
-  }
-
-  const handleSubmitPractice = async () => {
-    if (!practiceItem || !isAnswerFilled(practiceAnswer)) return
-    triggerHaptic(settings.hapticFeedback)
-
-    const syntheticQuestion: QuestionConfig = {
-      id: practiceItem.questionId,
-      number: practiceItem.questionNumber,
-      type: practiceItem.questionType,
-      optionCount: practiceItem.optionCount,
-      isMulti: practiceItem.questionType === 'multi',
-      isNumericFill: practiceItem.questionType === 'math_fill',
-      isSubQuestion: false,
-      subFields: practiceItem.subFields,
-      points: 1,
-      includeInScore: true,
-      userAnswer: practiceAnswer,
-      correctAnswer: practiceItem.correctAnswer,
-      flagged: false,
-      status: 'answered',
-    }
-
-    const res = gradeQuestion(syntheticQuestion, {
-      multiChoiceScoringMode: 'all_or_nothing',
-      mathEquivalentMode: settings.mathEquivalentDefault,
-    })
-
-    const isCorrect = res.verdict === 'correct'
-    setPracticeFeedback(isCorrect ? 'correct' : 'wrong')
-
-    await updateWrongQuestion(practiceItem.id, {
-      practiceHistory: [
-        ...practiceItem.practiceHistory,
-        {
-          practicedAt: Date.now(),
-          answer: practiceAnswer!,
-          isCorrect,
-        },
-      ],
-    })
-  }
-
   const uncorrectedTotal = activeRecords.filter((w) => !w.corrected).length
 
   return (
@@ -493,7 +419,7 @@ export function WrongQuestionsPage({
             />
             {bookViewMode === 'sheet' && (
               <span className="text-[11px] font-bold text-[#8E9297] text-right leading-tight">
-                點題號重練・訂正
+                點題號看詳情・訂正
               </span>
             )}
           </div>
@@ -650,15 +576,6 @@ export function WrongQuestionsPage({
                           </span>
                         ) : null}
                       </h2>
-                      {item.practiceHistory.length > 0 && (
-                        <p className="text-xs text-neutral-500 dark:text-[#8E8E93] mt-0.5">
-                          重練 {item.practiceHistory.length} 次（最近：
-                          {item.practiceHistory[item.practiceHistory.length - 1].isCorrect
-                            ? '答對'
-                            : '仍答錯'}
-                          ）
-                        </p>
-                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 text-sm">
@@ -680,15 +597,7 @@ export function WrongQuestionsPage({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openPractice(item)}
-                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-white px-2 py-2.5 text-xs font-bold text-black whitespace-nowrap"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                        <span>重練</span>
-                      </button>
+                    <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -845,7 +754,7 @@ export function WrongQuestionsPage({
         </div>
       )}
 
-      {/* Answer Sheet Detail Modal (z-[90] below Re-Practice & dialogs at z-[100]) */}
+      {/* Answer Sheet Detail Modal (z-[90] below dialogs at z-[100]) */}
       {activeSheetFocus &&
         (focusedWrong || focusedExamQ) &&
         createPortal(
@@ -924,17 +833,6 @@ export function WrongQuestionsPage({
                             {focusedWrong.section}
                           </div>
                         )}
-                        {focusedWrong.practiceHistory.length > 0 && (
-                          <p className="text-xs text-[#8E9297]">
-                            重練 {focusedWrong.practiceHistory.length} 次（最近：
-                            {focusedWrong.practiceHistory[
-                              focusedWrong.practiceHistory.length - 1
-                            ].isCorrect
-                              ? '答對'
-                              : '仍答錯'}
-                            ）
-                          </p>
-                        )}
                         <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#2C2C2E] p-3 text-sm">
                           <div>
                             <div className="text-xs font-semibold text-[#8E9297]">原本作答</div>
@@ -949,19 +847,7 @@ export function WrongQuestionsPage({
                             </div>
                           </div>
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const item = focusedWrong
-                              setSheetFocus(null)
-                              openPractice(item)
-                            }}
-                            className="tap-target flex items-center justify-center gap-1 rounded-xl bg-white px-2 py-2.5 text-xs font-bold text-black whitespace-nowrap"
-                          >
-                            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                            <span>重練</span>
-                          </button>
+                        <div className="grid grid-cols-2 gap-2.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -1093,122 +979,6 @@ export function WrongQuestionsPage({
                   </button>
                 </div>
               )}
-            </div>
-          </div>,
-          document.body,
-        )}
-
-      {/* Re-Practice iOS Sheet Modal */}
-      {practiceItem &&
-        createPortal(
-          <div
-            className="animate-backdrop-in fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-3"
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setPracticeItemId(null)}
-          >
-            <div
-              className="animate-sheet-in w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] bg-[#111111] border border-white/14 p-5 shadow-2xl space-y-4 safe-pb"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-white">
-                    錯題重練
-                  </div>
-                  <h2 className="text-lg font-extrabold text-black dark:text-white">
-                    {practiceItem.examTitle} — 第 {practiceItem.questionNumber} 題
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  aria-label="關閉練習視窗"
-                  onClick={() => setPracticeItemId(null)}
-                  className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-white"
-                >
-                  <X className="h-5 w-5 shrink-0" />
-                </button>
-              </div>
-
-              {practiceItem.questionType === 'math_fill' ? (
-                <MathKeypad
-                  subFields={
-                    practiceItem.subFields ?? [
-                      { id: 'main', label: `第 ${practiceItem.questionNumber} 題` },
-                    ]
-                  }
-                  value={practiceAnswer}
-                  onChange={(val) => {
-                    setPracticeAnswer(val)
-                    setPracticeFeedback(null)
-                  }}
-                  defaultMode={settings.defaultMathInputMode}
-                  hapticEnabled={settings.hapticFeedback}
-                />
-              ) : (
-                <AnswerChoicePad
-                  mode={practiceItem.questionType === 'multi' ? 'multi' : 'single'}
-                  optionCount={practiceItem.optionCount}
-                  optionStyle={getOptionStyleForSubject(practiceItem.subject)}
-                  value={practiceAnswer}
-                  onChange={(val) => {
-                    setPracticeAnswer(val)
-                    setPracticeFeedback(null)
-                  }}
-                  hapticEnabled={settings.hapticFeedback}
-                />
-              )}
-
-              {practiceFeedback && (
-                <div
-                  className={`rounded-2xl p-4 flex items-center justify-between gap-3 ${
-                    practiceFeedback === 'correct'
-                      ? 'bg-[#34C77B]/16 border border-[#34C77B]/35 text-[#34C77B]'
-                      : 'bg-[#EA4335]/18 border border-[#EA4335]/30 text-[#EA4335]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-bold text-sm">
-                    {practiceFeedback === 'correct' ? (
-                      <>
-                        <CheckCircle2 className="h-5 w-5 shrink-0" />
-                        <span>答對了！</span>
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="h-5 w-5 shrink-0" />
-                        <span>
-                          正確答案：
-                          {formatAnswerDisplay(practiceItem.correctAnswer, {
-                            subFields: practiceItem.subFields,
-                            type: practiceItem.questionType,
-                          })}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  {practiceFeedback === 'correct' && !practiceItem.corrected && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await updateWrongQuestion(practiceItem.id, { corrected: true })
-                        setPracticeItemId(null)
-                      }}
-                      className="tap-target shrink-0 rounded-xl bg-[#3B96F3] px-3 py-2 text-xs font-bold text-white"
-                    >
-                      標記已訂正
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <button
-                type="button"
-                disabled={!isAnswerFilled(practiceAnswer)}
-                onClick={handleSubmitPractice}
-                className="tap-target w-full rounded-2xl bg-black dark:bg-white py-4 text-base font-bold text-white dark:text-black disabled:opacity-35"
-              >
-                檢查重練答案
-              </button>
             </div>
           </div>,
           document.body,

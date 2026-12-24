@@ -117,12 +117,6 @@ export interface ExamRecord {
   gradedAt?: number
 }
 
-export interface PracticeAttempt {
-  practicedAt: number
-  answer: AnswerValue
-  isCorrect: boolean
-}
-
 export interface WrongQuestionRecord {
   id: string // `${examId}_${questionId}`
   examId: string
@@ -142,7 +136,6 @@ export interface WrongQuestionRecord {
   flagged?: boolean
   corrected: boolean
   removed: boolean
-  practiceHistory: PracticeAttempt[]
   note?: string
   createdAt: number
   updatedAt: number

@@ -817,7 +817,7 @@ export async function updateExamManualScores(
  * - Infers and backfills bookName & roundNumber (e.g. "刷霸 8" -> bookName "刷霸", round 8)
  * - Re-grades already-graded exams so questions with no standard answer key are excluded,
  *   ghost wrong questions are removed, Science exams get proportional 128-point scaledScore,
- *   and all existing user answers, manual overrides, corrected flags & practice histories are preserved.
+ *   and all existing user answers, manual overrides, and corrected flags are preserved.
  */
 export async function syncAndRegradeExistingExams(forceAll = false): Promise<number> {
   const exams = await db.exams.toArray()
