@@ -1189,9 +1189,9 @@ export function ExamResultPage({
                         </div>
 
                         {/* Question Weight + Reset Row */}
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-[#8E8E93]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-xs font-bold text-[#8E8E93] whitespace-nowrap">
                               配分
                             </span>
                             <button
@@ -1204,11 +1204,11 @@ export function ExamResultPage({
                                   points: Math.max(0.5, maxPts - 1),
                                 })
                               }}
-                              className="h-9 w-9 rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
+                              className="h-9 w-9 shrink-0 rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               −
                             </button>
-                            <span className="min-w-[2.5rem] text-center text-xs font-extrabold tabular-nums text-white">
+                            <span className="min-w-[2.5rem] text-center text-xs font-extrabold tabular-nums text-white whitespace-nowrap">
                               {maxPts} 分
                             </span>
                             <button
@@ -1221,13 +1221,13 @@ export function ExamResultPage({
                                   points: Math.min(100, maxPts + 1),
                                 })
                               }}
-                              className="h-9 w-9 rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
+                              className="h-9 w-9 shrink-0 rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               ＋
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                             {(hasCustomDeduction || res?.manualOverride) && (
                               <button
                                 type="button"
@@ -1238,7 +1238,7 @@ export function ExamResultPage({
                                     manualDeduction: null,
                                   })
                                 }}
-                                className="inline-flex items-center gap-1 rounded-xl bg-white/12 px-2.5 py-2 text-xs font-bold text-zinc-200"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white/12 px-2.5 py-2 text-xs font-bold text-zinc-200 whitespace-nowrap"
                               >
                                 <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                                 <span>還原</span>
@@ -1251,7 +1251,7 @@ export function ExamResultPage({
                                   triggerHaptic(settings.hapticFeedback)
                                   setDeleteTarget(q)
                                 }}
-                                className="inline-flex items-center gap-1 rounded-xl bg-[#FF453A]/18 px-2.5 py-2 text-xs font-bold text-[#FF453A]"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#FF453A]/18 px-2.5 py-2 text-xs font-bold text-[#FF453A] whitespace-nowrap"
                               >
                                 <Trash2 className="h-3.5 w-3.5 shrink-0" />
                                 <span>刪除此題</span>

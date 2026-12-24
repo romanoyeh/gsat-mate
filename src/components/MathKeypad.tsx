@@ -396,7 +396,7 @@ export function MathKeypad({
                       {selectedToken ? `已劃記：${selectedToken}` : '未劃記'}
                     </span>
                   </div>
-                  <div className="grid grid-cols-6 gap-1.5">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                     {CEEC_BUBBLE_TOKENS.map((tok) => {
                       const active = selectedToken === tok
                       return (
