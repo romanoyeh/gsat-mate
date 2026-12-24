@@ -66,7 +66,7 @@ function ConfirmDialogContent({
       onClick={handleCancel}
     >
       <div
-        className="animate-sheet-in w-full max-w-md rounded-[28px] bg-[#111111] p-6 shadow-2xl border border-white/14 safe-pb"
+        className="animate-sheet-in w-full max-w-md rounded-[28px] bg-[#141418] p-6 shadow-2xl border border-white/[0.08] safe-pb"
         onClick={(e) => e.stopPropagation()}
       >
         <h2
@@ -96,7 +96,7 @@ function ConfirmDialogContent({
             type="button"
             disabled={busy}
             onClick={handleCancel}
-            className="tap-target w-full rounded-2xl bg-[#1C1C1E] border border-white/10 px-5 py-3.5 text-base font-semibold text-white hover:bg-[#2C2C2E] transition-colors disabled:opacity-50"
+            className="tap-target w-full rounded-2xl bg-[#1E1E24] px-5 py-3.5 text-base font-semibold text-[#F4F4F6] hover:bg-[#27272F] transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>

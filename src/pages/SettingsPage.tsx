@@ -165,8 +165,8 @@ export function SettingsPage({
           role="status"
           className={`rounded-2xl p-3.5 text-sm font-bold flex items-center gap-2 ${
             statusMessage.type === 'ok'
-              ? 'bg-[#34C77B] text-black'
-              : 'bg-[#EA4335] text-white'
+              ? 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
+              : 'bg-[#EA4335]/[0.16] text-[#F87171]'
           }`}
         >
           <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -198,8 +198,8 @@ export function SettingsPage({
                 }}
                 className={`tap-target rounded-2xl py-2.5 text-sm font-bold ${
                   settings.fontScale === opt.id
-                    ? 'bg-white text-black'
-                    : 'bg-[#1C1C1E] text-zinc-200 border border-white/8'
+                    ? 'bg-[#F4F4F6] text-[#09090B]'
+                    : 'bg-[#1A1A20] text-zinc-300'
                 }`}
               >
                 {opt.label}
@@ -227,8 +227,8 @@ export function SettingsPage({
                 }}
                 className={`tap-target rounded-2xl py-2.5 text-sm font-bold ${
                   settings.defaultMathInputMode === opt.id
-                    ? 'bg-black dark:bg-white text-white dark:text-black'
-                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
+                    ? 'bg-[#F4F4F6] text-[#09090B]'
+                    : 'bg-[#1A1A20] text-zinc-300'
                 }`}
               >
                 {opt.label}
@@ -305,7 +305,7 @@ export function SettingsPage({
             type="button"
             id="settings-export-json"
             onClick={handleExport}
-            className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#F4F4F6] px-4 py-3 text-sm font-bold text-black"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-sm font-bold text-[#09090B]"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span>匯出 JSON</span>
@@ -315,7 +315,7 @@ export function SettingsPage({
             type="button"
             id="settings-import-json"
             onClick={() => fileInputRef.current?.click()}
-            className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#1C1C1E] border border-white/15 px-4 py-3 text-sm font-bold text-[#F4F4F6]"
+            className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#1A1A20] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
           >
             <Upload className="h-4 w-4 shrink-0" />
             <span>匯入 JSON</span>
@@ -333,7 +333,7 @@ export function SettingsPage({
           <button
             type="button"
             onClick={handleLoadDemo}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#1C1C1E] border border-white/10 px-4 py-3 text-xs font-bold text-[#F4F4F6]"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#1A1A20] px-4 py-3 text-xs font-bold text-[#F4F4F6]"
           >
             <Sparkles className="h-4 w-4 shrink-0 text-[#F5B82E]" />
             <span>示範資料</span>
@@ -343,7 +343,7 @@ export function SettingsPage({
             type="button"
             id="settings-clear-all"
             onClick={() => setClearConfirmOpen(true)}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#EA4335] px-4 py-3 text-xs font-bold text-white"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#EA4335]/[0.14] px-4 py-3 text-xs font-bold text-[#F87171]"
           >
             <Trash2 className="h-4 w-4 shrink-0" />
             <span>清除資料</span>
@@ -357,7 +357,7 @@ export function SettingsPage({
             const count = await syncAndRegradeExistingExams(true)
             showToast('ok', `已套用新規則更新 ${count} 份舊紀錄`)
           }}
-          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#3B96F3] px-4 py-3 text-xs font-bold text-black"
+          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-2xl bg-[#1A1A20] px-4 py-3 text-xs font-bold text-[#60A5FA]"
         >
           <RefreshCw className="h-4 w-4 shrink-0" />
           <span>套用新規則重算全部舊紀錄</span>

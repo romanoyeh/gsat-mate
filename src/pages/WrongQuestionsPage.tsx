@@ -323,7 +323,7 @@ export function WrongQuestionsPage({
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-5">
       {/* Header: either Workbook List or Selected Workbook Detail */}
       <header className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => {
@@ -342,16 +342,16 @@ export function WrongQuestionsPage({
           >
             <ArrowLeft className="h-5 w-5 shrink-0" />
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             {selectedBook ? (
               <>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2 min-w-0">
                   <span
                     className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold ${SUBJECTS[selectedBook.subject].pillClass}`}
                   >
                     {SUBJECTS[selectedBook.subject].shortName}
                   </span>
-                  <h1 className="truncate text-xl font-extrabold tracking-tight text-black dark:text-white">
+                  <h1 className="truncate text-lg font-extrabold tracking-tight text-[#F4F4F6]">
                     {selectedBook.bookName}
                   </h1>
                   <button
@@ -364,22 +364,22 @@ export function WrongQuestionsPage({
                         bookName: selectedBook.bookName,
                       })
                     }}
-                    className="shrink-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#AEAEB2]"
+                    className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-[#1A1A1F] text-[#A1A1AA] hover:text-white"
                   >
                     <Pencil className="h-3.5 w-3.5 shrink-0" />
                   </button>
                 </div>
-                <p className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                <p className="mt-0.5 text-xs text-[#8E9297] tabular-nums">
                   {selectedBook.examCount > 1 ? `共 ${selectedBook.examCount} 回・` : ''}
                   待訂正 {selectedBook.uncorrectedCount} ／ {selectedBook.totalCount} 題
                 </p>
               </>
             ) : (
               <>
-                <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+                <h1 className="text-2xl font-extrabold tracking-tight text-[#F4F4F6]">
                   錯題題本
                 </h1>
-                <p className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                <p className="text-xs text-[#8E9297] tabular-nums">
                   待訂正 {uncorrectedTotal} ／ {activeRecords.length} 題
                 </p>
               </>
@@ -387,20 +387,22 @@ export function WrongQuestionsPage({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic(settings.hapticFeedback)
-            setShowCorrected((v) => !v)
-          }}
-          className={`tap-target shrink-0 rounded-full px-3.5 py-2 text-xs font-bold border ${
-            showCorrected
-              ? 'border-transparent bg-[#34C77B] text-black'
-              : 'border-white/10 bg-[#1C1C1E] text-[#F4F4F6]'
-          }`}
-        >
-          {showCorrected ? '含已訂正' : '僅待訂正'}
-        </button>
+        {!selectedBook && (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(settings.hapticFeedback)
+              setShowCorrected((v) => !v)
+            }}
+            className={`tap-target shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
+              showCorrected
+                ? 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
+                : 'bg-[#16161A] text-[#A1A1AA]'
+            }`}
+          >
+            {showCorrected ? '含已訂正' : '僅待訂正'}
+          </button>
+        )}
       </header>
 
       {selectedBook ? (
@@ -417,11 +419,20 @@ export function WrongQuestionsPage({
               listLabel="錯題列表"
               sheetLabel="答案卡"
             />
-            {bookViewMode === 'sheet' && (
-              <span className="text-[11px] font-bold text-[#8E9297] text-right leading-tight">
-                點題號看詳情・訂正
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(settings.hapticFeedback)
+                setShowCorrected((v) => !v)
+              }}
+              className={`tap-target shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                showCorrected
+                  ? 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
+                  : 'bg-[#16161A] text-[#A1A1AA]'
+              }`}
+            >
+              {showCorrected ? '含已訂正' : '僅待訂正'}
+            </button>
           </div>
 
           {(roundOptions.length > 1 || flaggedInBookCount > 0) && (
@@ -434,10 +445,10 @@ export function WrongQuestionsPage({
                       triggerHaptic(settings.hapticFeedback)
                       setSelectedExamId('all')
                     }}
-                    className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold border ${
+                    className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold ${
                       selectedExamId === 'all'
-                        ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-                        : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                        ? 'bg-[#F4F4F6] text-[#09090B]'
+                        : 'bg-[#16161A] text-[#A1A1AA]'
                     }`}
                   >
                     全部回數 ({selectedBook.totalCount})
@@ -450,10 +461,10 @@ export function WrongQuestionsPage({
                         triggerHaptic(settings.hapticFeedback)
                         setSelectedExamId(opt.examId)
                       }}
-                      className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold border ${
+                      className={`tap-target shrink-0 rounded-full px-4 py-2 text-xs font-bold ${
                         selectedExamId === opt.examId
-                          ? 'border-white bg-white text-black'
-                          : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                          ? 'bg-[#F4F4F6] text-[#09090B]'
+                          : 'bg-[#16161A] text-[#A1A1AA]'
                       }`}
                     >
                       {opt.label} ({opt.count})
@@ -468,13 +479,13 @@ export function WrongQuestionsPage({
                     triggerHaptic(settings.hapticFeedback)
                     setFlaggedOnly((v) => !v)
                   }}
-                  className={`tap-target shrink-0 inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-bold border ${
+                  className={`tap-target shrink-0 inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-bold ${
                     flaggedOnly
-                      ? 'border-transparent bg-[#F5B82E] text-black'
-                      : 'border-white/10 bg-[#1C1C1E] text-[#F4F4F6]'
+                      ? 'bg-[#F4F4F6] text-[#09090B]'
+                      : 'bg-[#16161A] text-[#A1A1AA]'
                   }`}
                 >
-                  <Flag className={`h-3.5 w-3.5 fill-current shrink-0 ${flaggedOnly ? 'text-black' : 'text-[#F5B82E]'}`} />
+                  <Flag className={`h-3.5 w-3.5 fill-current shrink-0 ${flaggedOnly ? 'text-[#09090B]' : 'text-[#FBBF24]'}`} />
                   <span>只看標記 ({flaggedInBookCount})</span>
                 </button>
               )}
@@ -506,7 +517,7 @@ export function WrongQuestionsPage({
                             triggerHaptic(settings.hapticFeedback)
                             onOpenResult(round.examId)
                           }}
-                          className="shrink-0 rounded-full bg-[#3B96F3] px-3 py-1.5 text-[11px] font-bold text-black whitespace-nowrap"
+                          className="shrink-0 rounded-full bg-[#3B96F3]/[0.15] px-3 py-1.5 text-[11px] font-bold text-[#60A5FA] whitespace-nowrap"
                         >
                           查看報告
                         </button>
@@ -557,13 +568,13 @@ export function WrongQuestionsPage({
                           {item.examDate}
                         </span>
                         {item.flagged && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E] px-2 py-0.5 text-[11px] font-bold text-black">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/[0.15] px-2 py-0.5 text-[11px] font-bold text-[#FBBF24]">
                             <Flag className="h-3 w-3 fill-current shrink-0" />
                             <span>當時標記</span>
                           </span>
                         )}
                         {item.corrected && (
-                          <span className="rounded-full bg-[#34C77B] px-2 py-0.5 text-[11px] font-bold text-black">
+                          <span className="rounded-full bg-[#34C77B]/[0.15] px-2 py-0.5 text-[11px] font-bold text-[#4ADE80]">
                             ✓ 已訂正
                           </span>
                         )}
@@ -578,12 +589,12 @@ export function WrongQuestionsPage({
                       </h2>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 text-sm">
+                    <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#1C1C21] p-3 text-sm">
                       <div>
                         <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
                           原本作答
                         </div>
-                        <div className="mt-0.5 font-bold text-[#EA4335] break-all">
+                        <div className="mt-0.5 font-bold text-[#F87171] break-all">
                           {formatAnswerDisplay(item.userAnswer, syntheticQ)}
                         </div>
                       </div>
@@ -591,7 +602,7 @@ export function WrongQuestionsPage({
                         <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
                           標準答案
                         </div>
-                        <div className="mt-0.5 font-bold text-[#34C77B] break-all">
+                        <div className="mt-0.5 font-bold text-[#4ADE80] break-all">
                           {formatAnswerDisplay(item.correctAnswer, syntheticQ)}
                         </div>
                       </div>
@@ -606,8 +617,8 @@ export function WrongQuestionsPage({
                         }}
                         className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold whitespace-nowrap ${
                           item.corrected
-                            ? 'bg-[#F5B82E] text-black'
-                            : 'bg-[#34C77B] text-black'
+                            ? 'bg-[#F5B82E]/[0.15] text-[#FBBF24]'
+                            : 'bg-[#34C77B]/[0.16] text-[#4ADE80]'
                         }`}
                       >
                         <Check className="h-3.5 w-3.5 shrink-0" />
@@ -619,7 +630,7 @@ export function WrongQuestionsPage({
                           triggerHaptic(settings.hapticFeedback)
                           void updateWrongQuestion(item.id, { removed: true })
                         }}
-                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-2.5 text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] hover:text-[#EA4335] whitespace-nowrap"
+                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#1C1C21] px-2 py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-[#F87171] whitespace-nowrap"
                       >
                         <Trash2 className="h-3.5 w-3.5 shrink-0" />
                         <span>移除</span>
@@ -642,10 +653,10 @@ export function WrongQuestionsPage({
                 triggerHaptic(settings.hapticFeedback)
                 setSubjectFilter('all')
               }}
-              className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
+              className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold ${
                 subjectFilter === 'all'
-                  ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-                  : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                  ? 'bg-[#F4F4F6] text-[#09090B]'
+                  : 'bg-[#16161A] text-[#A1A1AA]'
               }`}
             >
               全部 ({visibleRecords.length})
@@ -660,22 +671,17 @@ export function WrongQuestionsPage({
                     triggerHaptic(settings.hapticFeedback)
                     setSubjectFilter(s.id)
                   }}
-                  style={
+                  className={`tap-target shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
                     subjectFilter === s.id
-                      ? {
-                          backgroundColor: s.accentColor,
-                          borderColor: 'transparent',
-                          color: s.badgeText,
-                        }
-                      : undefined
-                  }
-                  className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
-                    subjectFilter === s.id
-                      ? ''
-                      : 'border-white/10 bg-[#111111] text-[#F4F4F6]'
+                      ? 'bg-[#F4F4F6] text-[#09090B]'
+                      : 'bg-[#16161A] text-[#A1A1AA]'
                   }`}
                 >
-                  {s.shortName} ({cnt})
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: s.accentColor }}
+                  />
+                  <span>{s.shortName} ({cnt})</span>
                 </button>
               )
             })}
@@ -703,7 +709,7 @@ export function WrongQuestionsPage({
                     </div>
                   </div>
 
-                  <div className="space-y-2.5">
+                  <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
                     {books.map((book) => (
                       <button
                         key={book.key}
@@ -713,17 +719,17 @@ export function WrongQuestionsPage({
                           setSelectedBookKey(book.key)
                           setSelectedExamId('all')
                         }}
-                        className="card-apple tap-target w-full p-4 text-left flex items-center justify-between gap-3"
+                        className="tap-target w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C1C21] text-[#D4D4D8]">
                             <BookOpen className="h-5 w-5 shrink-0" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-base font-extrabold text-black dark:text-white">
+                            <div className="truncate text-[15px] font-bold text-[#F4F4F6]">
                               {book.bookName}
                             </div>
-                            <div className="mt-0.5 text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                            <div className="mt-0.5 text-xs font-medium text-[#8E9297] tabular-nums">
                               {book.examCount > 1 ? `共 ${book.examCount} 回・` : ''}
                               {book.latestDate}
                             </div>
@@ -732,17 +738,17 @@ export function WrongQuestionsPage({
 
                         <div className="flex items-center gap-2 shrink-0">
                           <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
+                            className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
                               book.uncorrectedCount > 0
-                                ? 'bg-[#EA4335] text-white'
-                                : 'bg-[#34C77B] text-black'
+                                ? 'bg-[#EA4335]/[0.15] text-[#F87171]'
+                                : 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
                             }`}
                           >
                             {book.uncorrectedCount > 0
                               ? `${book.uncorrectedCount} 題`
                               : `${book.totalCount} 已訂正`}
                           </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400 dark:text-[#636366]" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-[#52525B]" />
                         </div>
                       </button>
                     ))}
@@ -806,7 +812,7 @@ export function WrongQuestionsPage({
                       type: focusedWrong.questionType,
                     }
                     return (
-                      <div className="rounded-2xl bg-[#1C1C1E] border border-white/10 p-4 space-y-3">
+                      <div className="rounded-2xl bg-[#1C1C21] p-4 space-y-3">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             className={`rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}
@@ -817,13 +823,13 @@ export function WrongQuestionsPage({
                             {focusedWrong.examDate}
                           </span>
                           {focusedWrong.flagged && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E] px-2 py-0.5 text-[11px] font-bold text-black">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/[0.15] px-2 py-0.5 text-[11px] font-bold text-[#FBBF24]">
                               <Flag className="h-3 w-3 fill-current shrink-0" />
                               <span>當時標記</span>
                             </span>
                           )}
                           {focusedWrong.corrected && (
-                            <span className="rounded-full bg-[#34C77B] px-2 py-0.5 text-[11px] font-bold text-black">
+                            <span className="rounded-full bg-[#34C77B]/[0.15] px-2 py-0.5 text-[11px] font-bold text-[#4ADE80]">
                               ✓ 已訂正
                             </span>
                           )}
@@ -836,13 +842,13 @@ export function WrongQuestionsPage({
                         <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#2C2C2E] p-3 text-sm">
                           <div>
                             <div className="text-xs font-semibold text-[#8E9297]">原本作答</div>
-                            <div className="mt-0.5 font-bold text-[#EA4335] break-all">
+                            <div className="mt-0.5 font-bold text-[#F87171] break-all">
                               {formatAnswerDisplay(focusedWrong.userAnswer, syntheticQ)}
                             </div>
                           </div>
                           <div className="border-l border-white/10 pl-3">
                             <div className="text-xs font-semibold text-[#8E9297]">標準答案</div>
-                            <div className="mt-0.5 font-bold text-[#34C77B] break-all">
+                            <div className="mt-0.5 font-bold text-[#4ADE80] break-all">
                               {formatAnswerDisplay(focusedWrong.correctAnswer, syntheticQ)}
                             </div>
                           </div>
@@ -867,8 +873,8 @@ export function WrongQuestionsPage({
                             }}
                             className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold whitespace-nowrap ${
                               focusedWrong.corrected
-                                ? 'bg-[#F5B82E] text-black'
-                                : 'bg-[#34C77B] text-black'
+                                ? 'bg-[#F5B82E]/[0.15] text-[#FBBF24]'
+                                : 'bg-[#34C77B]/[0.16] text-[#4ADE80]'
                             }`}
                           >
                             <Check className="h-3.5 w-3.5 shrink-0" />
@@ -896,7 +902,7 @@ export function WrongQuestionsPage({
                                   : null,
                               )
                             }}
-                            className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#2C2C2E] px-2 py-2.5 text-xs font-bold text-[#AEAEB2] hover:text-[#EA4335] whitespace-nowrap"
+                            className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#141417] px-2 py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-[#F87171] whitespace-nowrap"
                           >
                             <Trash2 className="h-3.5 w-3.5 shrink-0" />
                             <span>移除</span>
@@ -911,7 +917,7 @@ export function WrongQuestionsPage({
                       focusedExamQ.type === 'handwritten_skip' ||
                       focusedExamQ.gradeResult?.verdict === 'excluded'
                     return (
-                      <div className="rounded-2xl bg-[#1C1C1E] border border-white/10 p-4 space-y-3">
+                      <div className="rounded-2xl bg-[#1C1C21] p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span className="text-sm font-extrabold text-[#F4F4F6]">
                             第 {focusedExamQ.number} 題
@@ -926,8 +932,8 @@ export function WrongQuestionsPage({
                               isExcluded
                                 ? 'bg-[#2C2C2E] text-[#AEAEB2]'
                                 : focusedExamQ.gradeResult?.verdict === 'needs_manual'
-                                  ? 'bg-[#7B61FF] text-white'
-                                  : 'bg-[#34C77B] text-black'
+                                  ? 'bg-[#3B96F3]/[0.16] text-[#60A5FA]'
+                                  : 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
                             }`}
                           >
                             {isExcluded
@@ -949,7 +955,7 @@ export function WrongQuestionsPage({
                             </div>
                             <div className="border-l border-white/10 pl-3">
                               <div className="text-xs font-semibold text-[#8E9297]">標準答案</div>
-                              <div className="mt-0.5 font-bold text-[#34C77B] break-all">
+                              <div className="mt-0.5 font-bold text-[#4ADE80] break-all">
                                 {formatAnswerDisplay(focusedExamQ.correctAnswer, focusedExamQ)}
                               </div>
                             </div>
@@ -965,16 +971,18 @@ export function WrongQuestionsPage({
                 <div className="shrink-0 grid grid-cols-2 gap-2.5 px-4 pt-3 pb-3 border-t border-white/10 safe-pb">
                   <button
                     type="button"
+                    disabled={detailItems.length <= 1}
                     onClick={() => jumpDetailItemFromSheet(-1)}
-                    className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#2C2C2E] px-3 py-3 text-xs font-bold text-[#F4F4F6]"
+                    className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#1C1C21] px-3 py-3 text-xs font-bold text-[#F4F4F6] disabled:opacity-30"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" />
                     <span>上一錯題</span>
                   </button>
                   <button
                     type="button"
+                    disabled={detailItems.length <= 1}
                     onClick={() => jumpDetailItemFromSheet(1)}
-                    className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#F4F4F6] px-3 py-3 text-xs font-bold text-black"
+                    className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#F4F4F6] px-3 py-3 text-xs font-bold text-[#09090B] disabled:opacity-30"
                   >
                     <span>下一錯題</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />

@@ -17,7 +17,7 @@ export function ReviewViewModeToggle({
   idPrefix = 'review-mode',
 }: ReviewViewModeToggleProps) {
   return (
-    <div className="grid grid-cols-2 rounded-xl bg-[#111111] border border-white/12 p-1 w-[216px] shrink-0">
+    <div className="grid grid-cols-2 rounded-xl bg-[#16161A] p-1 w-[204px] shrink-0">
       <button
         type="button"
         id={`${idPrefix}-list-btn`}
@@ -25,7 +25,7 @@ export function ReviewViewModeToggle({
         onClick={() => onChange('list')}
         className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
           mode === 'list'
-            ? 'bg-[#F4F4F6] text-black shadow-2xs'
+            ? 'bg-[#F4F4F6] text-[#09090B] shadow-2xs'
             : 'text-[#8E9297] hover:text-[#F4F4F6]'
         }`}
       >
@@ -39,7 +39,7 @@ export function ReviewViewModeToggle({
         onClick={() => onChange('sheet')}
         className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
           mode === 'sheet'
-            ? 'bg-[#F4F4F6] text-black shadow-2xs'
+            ? 'bg-[#F4F4F6] text-[#09090B] shadow-2xs'
             : 'text-[#8E9297] hover:text-[#F4F4F6]'
         }`}
       >
@@ -62,71 +62,71 @@ export function ReviewAnswerSheetLegend({
   hasFullExamContext = false,
 }: ReviewAnswerSheetLegendProps) {
   return (
-    <div className="card-apple px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold flex-wrap">
+    <div className="rounded-xl bg-[#131316] px-3.5 py-2 flex items-center gap-x-3.5 gap-y-1 flex-wrap text-[11px] font-semibold text-[#A1A1AA]">
       {variant === 'exam_result' ? (
-        <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
-          <span className="inline-flex items-center gap-1 text-[#34C77B]">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#34C77B] inline-block" />
+        <>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#34C77B] inline-block" />
             正確
           </span>
-          <span className="inline-flex items-center gap-1 text-[#EA4335]">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EA4335] inline-block" />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#EA4335] inline-block" />
             錯誤
           </span>
-          <span className="inline-flex items-center gap-1 text-[#F5B82E]">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
             部分/未答
           </span>
           {hasNeedsManual && (
-            <span className="inline-flex items-center gap-1 text-[#9B87FF]">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#7B61FF] inline-block" />
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#3B96F3] inline-block" />
               待確認
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-[#F5B82E]">
-            <Flag className="h-3 w-3 shrink-0 fill-[#F5B82E] text-[#F5B82E]" />
+          <span className="inline-flex items-center gap-1">
+            <Flag className="h-3 w-3 shrink-0 fill-[#FBBF24] text-[#FBBF24]" />
             標記
           </span>
-        </div>
+        </>
       ) : (
-        <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
-          <span className="inline-flex items-center gap-1 text-[#EA4335]">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EA4335] inline-block" />
+        <>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#EA4335] inline-block" />
             待訂正
           </span>
-          <span className="inline-flex items-center gap-1 text-[#F5B82E]">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
             未答/部分
           </span>
-          <span className="inline-flex items-center gap-1 text-[#34C77B]">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#34C77B] inline-block" />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#34C77B] inline-block" />
             已訂正
           </span>
           {hasFullExamContext && (
-            <span className="inline-flex items-center gap-1 text-[#8E9297]">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/25 bg-[#1C1C1E] inline-block" />
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#3F3F46] inline-block" />
               原答對
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-[#F5B82E]">
-            <Flag className="h-3 w-3 shrink-0 fill-[#F5B82E] text-[#F5B82E]" />
+          <span className="inline-flex items-center gap-1">
+            <Flag className="h-3 w-3 shrink-0 fill-[#FBBF24] text-[#FBBF24]" />
             標記
           </span>
-        </div>
+        </>
       )}
     </div>
   )
 }
 
 const TILE_STATE_CLASSES: Record<ReviewSheetTileState, string> = {
-  correct: 'border-transparent bg-[#34C77B] text-black',
-  corrected: 'border-transparent bg-[#34C77B] text-black',
-  originally_ok: 'border-white/10 bg-[#1C1C1E] text-[#F4F4F6]',
-  wrong: 'border-transparent bg-[#EA4335] text-white',
-  partial: 'border-transparent bg-[#F5B82E] text-black',
-  unanswered: 'border-transparent bg-[#F5B82E] text-black',
-  needs_manual: 'border-transparent bg-[#7B61FF] text-white',
-  excluded: 'border-white/10 bg-[#141416] text-[#8E9297]',
+  correct: 'bg-[#171B19] text-[#E4E4E7]',
+  originally_ok: 'bg-[#151518] text-[#A1A1AA]',
+  corrected: 'bg-[#34C77B]/[0.16] text-[#4ADE80]',
+  wrong: 'bg-[#EA4335] text-white',
+  partial: 'bg-[#F5B82E]/[0.18] text-[#FDE68A]',
+  unanswered: 'bg-[#F5B82E]/[0.14] text-[#FDE68A]',
+  needs_manual: 'bg-[#3B96F3]/[0.18] text-[#93C5FD]',
+  excluded: 'bg-[#101013] text-[#63636B]',
 }
 
 interface ReviewAnswerSheetProps {
@@ -146,11 +146,20 @@ export function ReviewAnswerSheet({
     <div className="grid grid-cols-5 gap-2" role="grid" aria-label={ariaLabel}>
       {tiles.map((tile) => {
         const isActive = activeTileId === tile.id
-        const isDarkInk =
-          tile.state === 'correct' ||
-          tile.state === 'corrected' ||
-          tile.state === 'partial' ||
-          tile.state === 'unanswered'
+        const isSolidWrong = tile.state === 'wrong'
+        const subLabelClass =
+          tile.state === 'correct' || tile.state === 'corrected'
+            ? 'text-[#4ADE80]'
+            : tile.state === 'originally_ok'
+              ? 'text-[#34C77B]/75'
+              : tile.state === 'wrong'
+                ? 'text-white/95'
+                : tile.state === 'partial' || tile.state === 'unanswered'
+                  ? 'text-[#FBBF24]'
+                  : tile.state === 'needs_manual'
+                    ? 'text-[#60A5FA]'
+                    : 'text-[#63636B]'
+
         return (
           <button
             key={tile.id}
@@ -158,7 +167,7 @@ export function ReviewAnswerSheet({
             aria-label={tile.ariaLabel}
             aria-pressed={isActive}
             onClick={() => onSelectTile(tile.id)}
-            className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-2 transition-all min-w-0 ${
+            className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-2xl border-0 px-1 py-2 transition-all min-w-0 ${
               TILE_STATE_CLASSES[tile.state]
             } ${tile.dimmed ? 'opacity-25' : ''} ${
               isActive ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''
@@ -171,7 +180,7 @@ export function ReviewAnswerSheet({
               {tile.isMulti && (
                 <span
                   className={`shrink-0 rounded px-1 text-[9px] font-extrabold leading-tight ${
-                    isDarkInk ? 'bg-black/15 text-black' : 'bg-white/20 text-white'
+                    isSolidWrong ? 'bg-white/22 text-white' : 'bg-white/[0.10] text-[#E4E4E7]'
                   }`}
                 >
                   多
@@ -180,23 +189,15 @@ export function ReviewAnswerSheet({
               {tile.flagged && (
                 <Flag
                   className={`h-3 w-3 shrink-0 ${
-                    tile.state === 'originally_ok' || tile.state === 'excluded'
-                      ? 'fill-[#F5B82E] text-[#F5B82E]'
-                      : 'fill-current text-current'
+                    isSolidWrong
+                      ? 'fill-[#FDE047] text-[#FDE047]'
+                      : 'fill-[#FBBF24] text-[#FBBF24]'
                   }`}
                 />
               )}
             </span>
             <span
-              className={`max-w-full truncate px-0.5 text-[11px] font-bold leading-tight tabular-nums ${
-                tile.state === 'originally_ok'
-                  ? 'text-[#34C77B]'
-                  : tile.state === 'excluded'
-                    ? 'text-[#8E9297]'
-                    : isDarkInk
-                      ? 'text-black/85'
-                      : 'text-white/95'
-              }`}
+              className={`max-w-full truncate px-0.5 text-[11px] font-bold leading-tight tabular-nums ${subLabelClass}`}
             >
               {tile.subLabel}
             </span>

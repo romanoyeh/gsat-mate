@@ -72,7 +72,7 @@ export function AnswerChoicePad({
   return (
     <div className="space-y-3.5">
       {mode === 'multi' && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#1C1C1E] border border-white/10 px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#18181D] px-4 py-2.5">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <span className="text-xs font-semibold text-[#71717A]">已選</span>
             {selectedList.length > 0 ? (
@@ -110,10 +110,10 @@ export function AnswerChoicePad({
               aria-checked={isSelected}
               aria-label={`選項 ${letter}`}
               onClick={() => handleToggle(letter)}
-              className={`tap-target flex items-center justify-center gap-1.5 rounded-2xl font-bold transition-colors border ${buttonHeight} ${
+              className={`tap-target flex items-center justify-center gap-1.5 rounded-2xl font-bold transition-colors ${buttonHeight} ${
                 isSelected
-                  ? 'border-white bg-white text-black'
-                  : 'border-white/12 bg-[#1C1C1E] text-white'
+                  ? 'bg-[#F4F4F6] text-[#09090B]'
+                  : 'bg-[#1C1C21] text-[#F4F4F6]'
               }`}
             >
               <span>{letter}</span>

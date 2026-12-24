@@ -376,30 +376,22 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 key={s.id}
                 type="button"
                 onClick={() => handleSelectSubject(s.id)}
-                style={
+                className={`tap-target rounded-[20px] p-3.5 text-left transition-all ${
                   active
-                    ? {
-                        backgroundColor: s.accentColor,
-                        color: s.badgeText,
-                      }
-                    : undefined
-                }
-                className={`tap-target rounded-[20px] p-3.5 text-left border transition-colors ${
-                  active
-                    ? 'border-transparent'
-                    : 'border-white/8 bg-[#111111] text-[#F4F4F6]'
+                    ? 'bg-[#1D1D24] ring-1 ring-white/75 text-[#F4F4F6]'
+                    : 'bg-[#131316] text-[#D4D4D8] hover:bg-[#19191E]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-base font-extrabold">
-                    {s.name}
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: s.accentColor }}
+                    />
+                    <span className="text-[15px] font-extrabold truncate">{s.name}</span>
                   </span>
                   {active && (
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                        s.badgeText === '#FFFFFF' ? 'bg-white text-black' : 'bg-black text-white'
-                      }`}
-                    >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F4F4F6] text-[#09090B]">
                       <Check className="h-3.5 w-3.5 shrink-0 stroke-[3]" />
                     </span>
                   )}
@@ -696,7 +688,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 onClick={() => setMathEquivalentMode((v) => !v)}
                 className={`tap-target rounded-xl px-3.5 py-2 text-xs font-bold ${
                   mathEquivalentMode
-                    ? 'bg-[#3B96F3] text-black'
+                    ? 'bg-[#3B96F3]/[0.16] text-[#60A5FA]'
                     : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
                 }`}
               >
@@ -884,7 +876,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     setQuestions([])
                     setBatchStartNumber('')
                   }}
-                  className="tap-target rounded-xl bg-[#EA4335] px-3.5 py-2.5 text-xs font-bold text-white"
+                  className="tap-target rounded-xl bg-[#EA4335]/[0.14] px-3.5 py-2.5 text-xs font-bold text-[#F87171]"
                 >
                   清空重配
                 </button>
@@ -934,7 +926,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                       type="button"
                       aria-label={`刪除第 ${q.number} 題`}
                       onClick={() => removeQuestion(q.id)}
-                      className="h-9 w-9 shrink-0 rounded-xl bg-[#EA4335] text-white flex items-center justify-center"
+                      className="h-9 w-9 shrink-0 rounded-xl bg-[#EA4335]/[0.14] text-[#F87171] flex items-center justify-center"
                     >
                       <Trash2 className="h-4 w-4 shrink-0" />
                     </button>

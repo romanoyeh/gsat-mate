@@ -153,7 +153,7 @@ export function App() {
         <div className="shrink-0 mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
           <div
             role="status"
-            className="animate-pop-in rounded-xl bg-[#34C77B] px-3.5 py-2 text-center text-xs font-bold text-black"
+            className="animate-pop-in rounded-xl bg-[#34C77B]/[0.16] px-3.5 py-2 text-center text-xs font-bold text-[#4ADE80]"
           >
             ✓ {pwaBanner}
           </div>

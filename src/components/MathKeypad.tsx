@@ -386,7 +386,7 @@ export function MathKeypad({
               return (
                 <div
                   key={colIdx}
-                  className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-3 border border-black/5 dark:border-white/10"
+                  className="rounded-2xl bg-[#18181D] p-3"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2]">
@@ -461,7 +461,7 @@ export function MathKeypad({
               type="button"
               onClick={handleBackspace}
               aria-label="刪除一字"
-              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#F5B82E] text-black font-bold"
+              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#F5B82E]/[0.16] text-[#FBBF24] font-bold"
             >
               <Delete className="h-5 w-5 shrink-0" />
               <span className="text-sm">刪除</span>

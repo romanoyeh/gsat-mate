@@ -181,7 +181,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="搜尋題本或考試名稱"
-            className="w-full min-h-[46px] rounded-2xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] pl-10 pr-11 py-2.5 text-sm font-semibold text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-[#8E8E93] outline-none focus:border-white"
+            className="w-full min-h-[46px] rounded-2xl border-0 bg-[#151519] pl-10 pr-11 py-2.5 text-sm font-semibold text-[#F4F4F6] placeholder:text-[#71717A] outline-none ring-1 ring-white/[0.06] focus:ring-white/30"
           />
           {searchQuery && (
             <button
@@ -200,10 +200,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           aria-label="切換排序方式"
           aria-expanded={showSortMenu}
           onClick={() => setShowSortMenu((v) => !v)}
-          className={`tap-target shrink-0 inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-bold transition-colors ${
+          className={`tap-target shrink-0 inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition-colors ${
             showSortMenu || sortMode !== 'recent'
-              ? 'border-white bg-white/14 text-white'
-              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+              ? 'bg-[#F4F4F6] text-[#09090B]'
+              : 'bg-[#151519] text-[#D4D4D8]'
           }`}
         >
           <ArrowUpDown className="h-4 w-4 shrink-0" />
@@ -245,10 +245,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
             setSubjectFilter('all')
             setBookFilter(null)
           }}
-          className={`min-h-[40px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border ${
+          className={`min-h-[40px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
             subjectFilter === 'all'
-              ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+              ? 'bg-[#F4F4F6] text-[#09090B]'
+              : 'bg-[#16161A] text-[#A1A1AA]'
           }`}
         >
           全部 ({exams.length})
@@ -263,22 +263,17 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 setSubjectFilter(s.id)
                 setBookFilter(null)
               }}
-              style={
+              className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 subjectFilter === s.id
-                  ? {
-                      backgroundColor: s.accentColor,
-                      borderColor: 'transparent',
-                      color: s.badgeText,
-                    }
-                  : undefined
-              }
-              className={`min-h-[40px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border ${
-                subjectFilter === s.id
-                  ? ''
-                  : 'border-white/10 bg-[#111111] text-[#F4F4F6]'
+                  ? 'bg-[#F4F4F6] text-[#09090B]'
+                  : 'bg-[#16161A] text-[#A1A1AA]'
               }`}
             >
-              {s.shortName} ({cnt})
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: s.accentColor }}
+              />
+              <span>{s.shortName} ({cnt})</span>
             </button>
           )
         })}
@@ -290,10 +285,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           <button
             type="button"
             onClick={() => setBookFilter(null)}
-            className={`min-h-[36px] shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold border ${
+            className={`min-h-[36px] shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold ${
               activeBookFilter === null
-                ? 'border-black/20 dark:border-white/25 bg-black/8 dark:bg-white/14 text-black dark:text-white'
-                : 'border-black/6 dark:border-white/8 bg-white/70 dark:bg-[#1C1C1E]/70 text-neutral-500 dark:text-[#8E8E93]'
+                ? 'bg-white/[0.12] text-[#F4F4F6]'
+                : 'bg-[#16161A] text-[#8E9297]'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
@@ -306,10 +301,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 key={chip.name}
                 type="button"
                 onClick={() => setBookFilter(active ? null : chip.name)}
-                className={`min-h-[36px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
+                className={`min-h-[36px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
                   active
-                    ? 'border-white bg-white text-black'
-                    : 'border-black/6 dark:border-white/8 bg-white/70 dark:bg-[#1C1C1E]/70 text-neutral-700 dark:text-neutral-200'
+                    ? 'bg-[#F4F4F6] text-[#09090B]'
+                    : 'bg-[#16161A] text-[#A1A1AA]'
                 }`}
               >
                 {chip.name} ({chip.count})
@@ -347,7 +342,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           )}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
           {filteredAndSorted.map((exam) => {
             const meta = SUBJECTS[exam.subject]
             const gradable = getGradableQuestions(exam.questions)
@@ -365,7 +360,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
             return (
               <article
                 key={exam.id}
-                className="card-apple flex items-center gap-1 pl-3.5 pr-1.5 py-2.5"
+                className="flex items-center gap-1 pl-3.5 pr-1.5 py-2.5 hover:bg-white/[0.025] transition-colors"
               >
                 <button
                   type="button"
@@ -396,7 +391,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
                     {isGraded && exam.summary ? (
                       <div className="text-right">
-                        <div className="text-sm font-extrabold text-[#34C77B] leading-tight">
+                        <div className="text-sm font-extrabold text-[#4ADE80] leading-tight">
                           {scoreLabel}
                         </div>
                         <div className="text-[11px] font-semibold text-neutral-400 dark:text-[#8E8E93]">
@@ -510,7 +505,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   setActionTarget(null)
                   setDeleteTarget(target)
                 }}
-                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#EA4335] px-4 py-3 text-sm font-bold text-white"
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#EA4335]/[0.15] px-4 py-3 text-sm font-bold text-[#F87171]"
               >
                 <Trash2 className="h-4 w-4 shrink-0" />
                 <span>刪除此份紀錄</span>
