@@ -113,10 +113,19 @@ export function StatisticsPage({
             key={s.id}
             type="button"
             onClick={() => setSelectedSubject(s.id)}
+            style={
+              selectedSubject === s.id
+                ? {
+                    backgroundColor: `${s.accentColor}26`,
+                    borderColor: s.accentColor,
+                    color: s.accentColor,
+                  }
+                : undefined
+            }
             className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
               selectedSubject === s.id
-                ? 'border-white bg-white text-black'
-                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                ? ''
+                : 'border-white/10 bg-[#111111] text-[#F4F4F6]'
             }`}
           >
             {s.shortName}
@@ -127,89 +136,95 @@ export function StatisticsPage({
       {/* Summary KPI Cards */}
       <section className="grid grid-cols-3 gap-2.5">
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">正確率</div>
-          <div className="mt-1 text-2xl font-extrabold text-white tabular-nums">
+          <div className="text-xs font-semibold text-[#8E9297]">正確率</div>
+          <div className="mt-1 text-2xl font-extrabold text-[#3B96F3] tabular-nums">
             {filteredGraded.length > 0 ? `${avgAccuracy}%` : '—'}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">答對</div>
-          <div className="mt-1 text-2xl font-extrabold text-[#409CFF] tabular-nums">
+          <div className="text-xs font-semibold text-[#8E9297]">答對</div>
+          <div className="mt-1 text-2xl font-extrabold text-[#34C77B] tabular-nums">
             {totalCorrect}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">錯題</div>
-          <div className="mt-1 text-2xl font-extrabold text-[#FF3B30] dark:text-[#FF453A] tabular-nums">
+          <div className="text-xs font-semibold text-[#8E9297]">錯題</div>
+          <div className="mt-1 text-2xl font-extrabold text-[#EA4335] tabular-nums">
             {totalWrong}
           </div>
         </div>
       </section>
 
       {/* Theme-Aware Recharts Accuracy Trend Line Chart */}
-      <section className="card-apple p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-black dark:text-white flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 shrink-0 text-white" />
-            <span>正確率趨勢</span>
-          </h2>
-          <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">%</span>
-        </div>
+      {(() => {
+        const lineColor =
+          selectedSubject === 'all' ? '#3B96F3' : SUBJECTS[selectedSubject].accentColor
+        return (
+          <section className="card-apple p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#F4F4F6] flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 shrink-0" style={{ color: lineColor }} />
+                <span>正確率趨勢</span>
+              </h2>
+              <span className="text-xs text-[#8E9297]">%</span>
+            </div>
 
-        {chartData.length === 0 ? (
-          <div className="py-8 text-center text-sm text-neutral-400 dark:text-[#8E8E93]">尚無資料</div>
-        ) : (
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2C2C2E" />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 11, fill: '#8E8E93' }}
-                  axisLine={{ stroke: '#38383A' }}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: '#8E8E93' }}
-                  axisLine={{ stroke: '#38383A' }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '16px',
-                    backgroundColor: '#1C1C1E',
-                    border: '1px solid #38383A',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                  }}
-                  formatter={(value) => [`${value}%`, '正確率']}
-                  labelFormatter={(_, payload) =>
-                    payload?.[0]?.payload
-                      ? `${payload[0].payload.subject}｜${payload[0].payload.title}`
-                      : ''
-                  }
-                />
-                <Line
-                  type="monotone"
-                  dataKey="accuracy"
-                  stroke="#FFFFFF"
-                  strokeWidth={3}
-                  dot={{
-                    r: 5,
-                    fill: '#FFFFFF',
-                    stroke: '#1C1C1E',
-                    strokeWidth: 2,
-                  }}
-                  activeDot={{ r: 7 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </section>
+            {chartData.length === 0 ? (
+              <div className="py-8 text-center text-sm text-[#8E9297]">尚無資料</div>
+            ) : (
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(247, 247, 247, 0.12)" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 11, fill: '#8E9297' }}
+                      axisLine={{ stroke: 'rgba(247, 247, 247, 0.18)' }}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      tick={{ fontSize: 11, fill: '#8E9297' }}
+                      axisLine={{ stroke: 'rgba(247, 247, 247, 0.18)' }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: '16px',
+                        backgroundColor: '#111111',
+                        border: '1px solid rgba(247, 247, 247, 0.25)',
+                        color: '#F4F4F6',
+                        fontSize: '12px',
+                      }}
+                      formatter={(value) => [`${value}%`, '正確率']}
+                      labelFormatter={(_, payload) =>
+                        payload?.[0]?.payload
+                          ? `${payload[0].payload.subject}｜${payload[0].payload.title}`
+                          : ''
+                      }
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="accuracy"
+                      stroke={lineColor}
+                      strokeWidth={3}
+                      dot={{
+                        r: 5,
+                        fill: lineColor,
+                        stroke: '#111111',
+                        strokeWidth: 2,
+                      }}
+                      activeDot={{ r: 7 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </section>
+        )
+      })()}
 
       {/* Per-Subject Breakdown Cards */}
       <section className="space-y-2.5">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#8E9297] px-1">
           各科表現總覽
         </h2>
         <div className="space-y-2.5">
@@ -220,18 +235,18 @@ export function StatisticsPage({
                   <span className={`rounded-lg px-2.5 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                     {meta.name}
                   </span>
-                  <span className="text-xs text-neutral-500 dark:text-[#8E8E93]">{count} 次模考</span>
+                  <span className="text-xs text-[#8E9297]">{count} 次模考</span>
                 </div>
-                <div className="mt-1.5 text-xs text-neutral-600 dark:text-[#AEAEB2] tabular-nums">
-                  答對 <strong className="text-[#409CFF]">{correct}</strong> 題
-                  ・ 錯題 <strong className="text-[#FF3B30] dark:text-[#FF453A]">{wrong}</strong> 題
+                <div className="mt-1.5 text-xs text-[#8E9297] tabular-nums">
+                  答對 <strong className="text-[#34C77B]">{correct}</strong> 題
+                  ・ 錯題 <strong className="text-[#EA4335]">{wrong}</strong> 題
                 </div>
               </div>
               <div className="text-right tabular-nums">
-                <div className="text-xl font-extrabold text-black dark:text-white">
+                <div className="text-xl font-extrabold text-[#F4F4F6]">
                   {avg !== null ? `${avg}%` : '—'}
                 </div>
-                <div className="text-[11px] text-neutral-400 dark:text-[#8E8E93]">平均正確率</div>
+                <div className="text-[11px] text-[#8E9297]">平均正確率</div>
               </div>
             </div>
           ))}
@@ -241,7 +256,7 @@ export function StatisticsPage({
       {/* Graded History List */}
       {filteredGraded.length > 0 && (
         <section className="space-y-2.5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#8E9297] px-1">
             模考成績紀錄
           </h2>
           <div className="space-y-2">
@@ -253,15 +268,15 @@ export function StatisticsPage({
                 className="card-apple tap-target w-full p-4 text-left flex items-center justify-between gap-3 hover:opacity-95"
               >
                 <div className="min-w-0">
-                  <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">
+                  <div className="text-xs text-[#8E9297]">
                     {exam.examDate} • {SUBJECTS[exam.subject].shortName}
                   </div>
-                  <div className="truncate text-sm font-bold text-black dark:text-white">
+                  <div className="truncate text-sm font-bold text-[#F4F4F6]">
                     {exam.title}
                   </div>
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
-                  <div className="text-base font-extrabold text-[#409CFF]">
+                  <div className="text-base font-extrabold text-[#34C77B]">
                     {exam.summary?.accuracy}%
                   </div>
                   <div className="text-xs text-neutral-500 dark:text-[#8E8E93]">

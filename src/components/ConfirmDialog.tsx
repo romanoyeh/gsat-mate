@@ -86,7 +86,7 @@ function ConfirmDialogContent({
             onClick={() => void handlePrimary()}
             className={`tap-target w-full rounded-2xl px-5 py-3.5 text-base font-bold transition-colors disabled:opacity-50 ${
               danger
-                ? 'bg-[#FF453A] text-white hover:opacity-90'
+                ? 'bg-[#EA4335] text-white hover:opacity-90'
                 : 'bg-white text-black hover:opacity-90'
             }`}
           >

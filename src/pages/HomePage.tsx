@@ -135,7 +135,7 @@ export function HomePage({
         </h1>
 
         {!isOnline && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9F0A]/18 px-3 py-1.5 text-xs font-bold text-[#FF9F0A]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/18 px-3 py-1.5 text-xs font-bold text-[#F5B82E]">
             <WifiOff className="h-3.5 w-3.5 shrink-0" />
             <span>離線</span>
           </span>
@@ -164,7 +164,8 @@ export function HomePage({
           const prog = getExamProgress(activeExam)
           const ringPercent =
             activeExam.status === 'graded' ? (activeExam.summary?.accuracy ?? 0) : prog.pct
-          const ringColor = activeExam.status === 'graded' ? '#0A84FF' : '#FFFFFF'
+          const ringColor =
+            activeExam.status === 'graded' ? '#34C77B' : SUBJECTS[activeExam.subject].accentColor
 
           return (
             <section className="card-apple p-4 space-y-4">
@@ -176,14 +177,14 @@ export function HomePage({
                     >
                       {SUBJECTS[activeExam.subject].shortName}
                     </span>
-                    <span className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                    <span className="text-xs text-[#8E9297] tabular-nums">
                       {activeExam.examDate}
                     </span>
                   </div>
-                  <h2 className="truncate text-base font-bold text-black dark:text-white">
+                  <h2 className="truncate text-base font-bold text-[#F4F4F6]">
                     {activeExam.title}
                   </h2>
-                  <p className="text-sm text-neutral-500 dark:text-[#AEAEB2] tabular-nums">
+                  <p className="text-sm text-[#8E9297] tabular-nums">
                     {activeExam.status === 'graded' && activeExam.summary
                       ? activeExam.subject === 'science' &&
                         activeExam.summary.scaledScore !== undefined &&
@@ -206,7 +207,7 @@ export function HomePage({
                   <button
                     type="button"
                     onClick={() => onNavigate({ page: 'result', examId: activeExam.id })}
-                    className="tap-target col-span-2 rounded-2xl bg-black dark:bg-white px-4 py-3 text-base font-bold text-white dark:text-black"
+                    className="tap-target col-span-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-black"
                   >
                     查看報告
                   </button>
@@ -216,7 +217,7 @@ export function HomePage({
                       type="button"
                       id="home-continue-exam"
                       onClick={() => onNavigate({ page: 'take', examId: activeExam.id })}
-                      className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-black dark:bg-white px-4 py-3 text-base font-bold text-white dark:text-black"
+                      className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-black"
                     >
                       <Play className="h-4 w-4 shrink-0 fill-current" />
                       <span>繼續作答</span>
@@ -224,7 +225,7 @@ export function HomePage({
                     <button
                       type="button"
                       onClick={() => onNavigate({ page: 'answerKey', examId: activeExam.id })}
-                      className="tap-target rounded-2xl bg-[#0A84FF] px-4 py-3 text-base font-bold text-white"
+                      className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-white"
                     >
                       對答案
                     </button>
@@ -244,14 +245,14 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3B96F3]/18 text-[#3B96F3]">
               <History className="h-5 w-5" />
             </div>
-            <span className="text-2xl font-extrabold text-white tabular-nums">
+            <span className="text-2xl font-extrabold text-[#F4F4F6] tabular-nums">
               {exams.length}
             </span>
           </div>
-          <div className="mt-3 text-base font-bold text-white">歷史模考</div>
+          <div className="mt-3 text-base font-bold text-[#F4F4F6]">歷史模考</div>
         </button>
 
         <button
@@ -261,18 +262,18 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF453A]/18 text-[#FF453A]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EA4335]/18 text-[#EA4335]">
               <BookOpenCheck className="h-5 w-5" />
             </div>
             <span
               className={`text-2xl font-extrabold tabular-nums ${
-                activeWrongCount > 0 ? 'text-[#FF453A]' : 'text-white'
+                activeWrongCount > 0 ? 'text-[#EA4335]' : 'text-[#F4F4F6]'
               }`}
             >
               {activeWrongCount}
             </span>
           </div>
-          <div className="mt-3 text-base font-bold text-white">錯題紀錄</div>
+          <div className="mt-3 text-base font-bold text-[#F4F4F6]">錯題紀錄</div>
         </button>
 
         <button
@@ -282,14 +283,14 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0A84FF]/18 text-[#409CFF]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34C77B]/18 text-[#34C77B]">
               <BarChart3 className="h-5 w-5" />
             </div>
-            <span className="text-xl font-extrabold text-white tabular-nums">
+            <span className="text-xl font-extrabold text-[#F4F4F6] tabular-nums">
               {avgAccuracy !== null ? `${avgAccuracy}%` : '—'}
             </span>
           </div>
-          <div className="mt-3 text-base font-bold text-white">成績統計</div>
+          <div className="mt-3 text-base font-bold text-[#F4F4F6]">成績統計</div>
         </button>
 
         <button
@@ -299,11 +300,11 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-zinc-200">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8E9297]/18 text-[#8E9297]">
               <Settings className="h-5 w-5" />
             </div>
           </div>
-          <div className="mt-3 text-base font-bold text-white">設定</div>
+          <div className="mt-3 text-base font-bold text-[#F4F4F6]">設定</div>
         </button>
       </section>
 
@@ -318,9 +319,9 @@ export function HomePage({
               await onLoadDemoData()
               setSeeding(false)
             }}
-            className="card-apple tap-target inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white"
+            className="card-apple tap-target inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-[#F4F4F6]"
           >
-            <Sparkles className="h-4 w-4 shrink-0 text-white" />
+            <Sparkles className="h-4 w-4 shrink-0 text-[#F5B82E]" />
             <span>{seeding ? '載入中…' : '載入示範資料'}</span>
           </button>
         </div>
@@ -348,13 +349,13 @@ export function HomePage({
                   <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                     {meta.shortName}
                   </span>
-                  <span className="truncate text-sm font-bold text-white">
+                  <span className="truncate text-sm font-bold text-[#F4F4F6]">
                     {exam.title}
                   </span>
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
                   {exam.status === 'graded' && exam.summary ? (
-                    <span className="text-base font-extrabold text-[#409CFF]">
+                    <span className="text-base font-extrabold text-[#34C77B]">
                       {exam.summary.accuracy}%
                     </span>
                   ) : (

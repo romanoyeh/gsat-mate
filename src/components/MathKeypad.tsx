@@ -461,7 +461,7 @@ export function MathKeypad({
               type="button"
               onClick={handleBackspace}
               aria-label="刪除一字"
-              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 text-[#C26900] dark:text-[#FF9F0A] font-bold"
+              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#F5B82E]/18 text-[#F5B82E] font-bold"
             >
               <Delete className="h-5 w-5 shrink-0" />
               <span className="text-sm">刪除</span>

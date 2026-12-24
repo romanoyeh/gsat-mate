@@ -46,7 +46,7 @@ function IosToggleSwitch({
       aria-label={label}
       onClick={onChange}
       className={`relative inline-flex h-[32px] w-[54px] shrink-0 items-center rounded-full transition-colors duration-200 ${
-        checked ? 'bg-[#0A84FF]' : 'bg-neutral-300 dark:bg-[#39393D]'
+        checked ? 'bg-[#34C77B]' : 'bg-[#8E9297]/35'
       }`}
     >
       <span
@@ -165,8 +165,8 @@ export function SettingsPage({
           role="status"
           className={`rounded-2xl p-3.5 text-sm font-bold flex items-center gap-2 ${
             statusMessage.type === 'ok'
-              ? 'bg-[#0A84FF]/18 text-[#409CFF]'
-              : 'bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
+              ? 'bg-[#34C77B]/18 text-[#34C77B]'
+              : 'bg-[#EA4335]/18 text-[#EA4335]'
           }`}
         >
           <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -288,12 +288,12 @@ export function SettingsPage({
       <section className="card-apple p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
-            <Database className="h-4 w-4 shrink-0 text-[#409CFF]" />
+            <Database className="h-4 w-4 shrink-0 text-[#2CC597]" />
             <span>備份與資料</span>
           </div>
           <span
             data-testid="pwa-sw-status"
-            className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums"
+            className="text-xs font-semibold text-[#8E9297] tabular-nums"
           >
             {examCount} 模考・{wrongCount} 錯題
             {swInfo.active ? `・離線 ${swInfo.cacheCount}` : ''}
@@ -305,7 +305,7 @@ export function SettingsPage({
             type="button"
             id="settings-export-json"
             onClick={handleExport}
-            className="tap-target flex items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-bold text-black"
+            className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#F4F4F6] px-4 py-3 text-sm font-bold text-black"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span>匯出 JSON</span>
@@ -315,7 +315,7 @@ export function SettingsPage({
             type="button"
             id="settings-import-json"
             onClick={() => fileInputRef.current?.click()}
-            className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#1C1C1E] border border-white/15 px-4 py-3 text-sm font-bold text-white"
+            className="tap-target flex items-center justify-center gap-2 rounded-full bg-[#1C1C1E] border border-white/15 px-4 py-3 text-sm font-bold text-[#F4F4F6]"
           >
             <Upload className="h-4 w-4 shrink-0" />
             <span>匯入 JSON</span>
@@ -333,9 +333,9 @@ export function SettingsPage({
           <button
             type="button"
             onClick={handleLoadDemo}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#1C1C1E] border border-white/10 px-4 py-3 text-xs font-bold text-white"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#1C1C1E] border border-white/10 px-4 py-3 text-xs font-bold text-[#F4F4F6]"
           >
-            <Sparkles className="h-4 w-4 shrink-0" />
+            <Sparkles className="h-4 w-4 shrink-0 text-[#F5B82E]" />
             <span>示範資料</span>
           </button>
 
@@ -343,7 +343,7 @@ export function SettingsPage({
             type="button"
             id="settings-clear-all"
             onClick={() => setClearConfirmOpen(true)}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#FF453A]/18 px-4 py-3 text-xs font-bold text-[#FF453A]"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#EA4335]/18 px-4 py-3 text-xs font-bold text-[#EA4335]"
           >
             <Trash2 className="h-4 w-4 shrink-0" />
             <span>清除資料</span>
@@ -357,7 +357,7 @@ export function SettingsPage({
             const count = await syncAndRegradeExistingExams(true)
             showToast('ok', `已套用新規則更新 ${count} 份舊紀錄`)
           }}
-          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#1C1C1E] border border-white/12 px-4 py-3 text-xs font-bold text-white"
+          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#3B96F3]/14 border border-[#3B96F3]/35 px-4 py-3 text-xs font-bold text-[#3B96F3]"
         >
           <RefreshCw className="h-4 w-4 shrink-0" />
           <span>套用新規則重算全部舊紀錄</span>

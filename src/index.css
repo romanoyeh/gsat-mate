@@ -6,13 +6,23 @@
 html[data-theme="dark"] {
   --bg-canvas: #000000;
   --bg-card: #111111;
-  --bg-surface: #1C1C1E;
-  --bg-bar: rgba(0, 0, 0, 0.95);
-  --bg-header: rgba(0, 0, 0, 0.92);
-  --text-primary: #FFFFFF;
-  --text-secondary: #D4D4D8;
-  --text-muted: #71717A;
-  --border-hairline: rgba(255, 255, 255, 0.12);
+  --bg-surface: rgba(17, 17, 17, 0.42);
+  --bg-bar: rgba(11, 11, 14, 0.35);
+  --bg-header: rgba(11, 11, 14, 0.35);
+  --text-primary: #F4F4F6;
+  --text-secondary: rgba(244, 244, 246, 0.78);
+  --text-muted: #8E9297;
+  --border-hairline: rgba(247, 247, 247, 0.14);
+  --border-strong: rgba(244, 244, 246, 0.42);
+  --accent-blue: #3B96F3;
+  --accent-green: #34C77B;
+  --accent-orange: #F28B30;
+  --accent-yellow: #F5B82E;
+  --accent-red: #EA4335;
+  --accent-teal: #2CC597;
+  --accent-violet: #7B61FF;
+  --accent-magenta: #E5489A;
+  --accent-brown: #8C6239;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
@@ -160,21 +170,21 @@ select {
 /* Clean sticky bars */
 .ios-glass-header {
   background-color: var(--bg-header);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--border-hairline);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(247, 247, 247, 0.12);
 }
 
 .ios-glass-bar {
   background-color: var(--bg-bar);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--border-hairline);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(247, 247, 247, 0.12);
 }
 
-/* Swiss monochrome primary CTA */
+/* Primary CTA on pure-black OLED */
 .ios-hero-blue {
-  background-color: #FFFFFF;
+  background-color: #F4F4F6;
   color: #000000;
 }
 

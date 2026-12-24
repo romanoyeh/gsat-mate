@@ -363,10 +363,10 @@ export function ExamTakingPage({
                 {answeredCount}/{gradable.length}
               </span>
               {flaggedCount > 0 && (
-                <span className="text-[#FF9500] dark:text-[#FF9F0A]">⚑ {flaggedCount}</span>
+                <span className="text-[#F5B82E]">⚑ {flaggedCount}</span>
               )}
               {justSavedText && (
-                <span className="text-[#409CFF] font-bold">
+                <span className="text-[#34C77B] font-bold">
                   {justSavedText}
                 </span>
               )}
@@ -377,7 +377,7 @@ export function ExamTakingPage({
             type="button"
             id="exam-go-answer-key"
             onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
-            className="tap-target shrink-0 rounded-2xl bg-[#0A84FF] px-3.5 py-2 text-xs font-bold text-white"
+            className="tap-target shrink-0 rounded-2xl bg-[#3B96F3] px-3.5 py-2 text-xs font-bold text-white"
           >
             {isGradedReview ? '回報告' : '對答案'}
           </button>
@@ -421,7 +421,7 @@ export function ExamTakingPage({
           </div>
 
           {isGradedReview ? (
-            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-[#0A84FF]/35 bg-[#0A84FF]/14 px-3 py-1.5 text-xs font-bold text-[#409CFF]">
+            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-[#7B61FF]/40 bg-[#7B61FF]/18 px-3 py-1.5 text-xs font-bold text-[#9B87FF]">
               修改作答・自動重算
             </span>
           ) : exam.timerEnabled ? (
@@ -432,9 +432,9 @@ export function ExamTakingPage({
                 aria-label={timerPaused ? '繼續計時' : '暫停計時'}
                 className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums border ${
                   isOvertime
-                    ? 'border-[#FF453A]/40 bg-[#FF453A]/15 text-[#FF453A]'
+                    ? 'border-[#EA4335]/40 bg-[#EA4335]/18 text-[#EA4335]'
                     : timerPaused
-                      ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/15 text-[#FF9F0A]'
+                      ? 'border-[#F5B82E]/40 bg-[#F5B82E]/18 text-[#F5B82E]'
                       : 'border-white/10 bg-[#1C1C1E] text-white'
                 }`}
               >
@@ -512,7 +512,7 @@ export function ExamTakingPage({
                       triggerHaptic(settings.hapticFeedback)
                       setDeleteTarget(question)
                     }}
-                    className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF453A]/18 text-[#FF453A]"
+                    className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#EA4335]/18 text-[#EA4335]"
                   >
                     <Trash2 className="h-4 w-4 shrink-0" />
                   </button>
@@ -572,8 +572,8 @@ export function ExamTakingPage({
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white inline-block" />
                   已答
                 </span>
-                <span className="inline-flex items-center gap-1 text-[#FF9500] dark:text-[#FF9F0A]">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#FF9500] dark:bg-[#FF9F0A] inline-block" />
+                <span className="inline-flex items-center gap-1 text-[#F5B82E]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
                   ⚑
                 </span>
               </div>
@@ -586,8 +586,8 @@ export function ExamTakingPage({
                   }}
                   className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
                     sheetDeleteMode
-                      ? 'bg-[#FF453A] text-white'
-                      : 'bg-[#FF453A]/18 text-[#FF453A]'
+                      ? 'bg-[#EA4335] text-white'
+                      : 'bg-[#EA4335]/18 text-[#EA4335]'
                   }`}
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0" />
@@ -597,7 +597,7 @@ export function ExamTakingPage({
             </div>
 
             {sheetDeleteMode && (
-              <div className="rounded-2xl bg-[#FF453A]/18 px-3.5 py-2 text-xs font-bold text-[#FF453A] text-center">
+              <div className="rounded-2xl bg-[#EA4335]/18 px-3.5 py-2 text-xs font-bold text-[#EA4335] text-center">
                 點擊任一題號即可刪除（未作答題目一鍵刪除，已作答題目會先確認；最後一計分題受保護）
               </div>
             )}
@@ -618,14 +618,14 @@ export function ExamTakingPage({
                   'border-white/10 bg-[#1C1C1E] text-white'
                 if (sheetDeleteMode) {
                   tileStyle = canDeleteTile
-                    ? 'border-[#FF453A]/55 bg-[#FF453A]/14 text-white'
+                    ? 'border-[#EA4335]/55 bg-[#EA4335]/14 text-white'
                     : 'border-white/8 bg-[#1C1C1E]/60 text-zinc-500 opacity-50'
                 } else if (isHandwritten) {
                   tileStyle =
                     'border-dashed border-[#3A3A3C] bg-[#1C1C1E]/50 text-[#636366]'
                 } else if (q.flagged) {
                   tileStyle =
-                    'border-[#FF9F0A] bg-[#FF9F0A]/20 text-[#FFD60A]'
+                    'border-[#F5B82E] bg-[#F5B82E]/20 text-[#F5B82E]'
                 } else if (filled) {
                   tileStyle =
                     'border-white bg-white text-black'
@@ -673,7 +673,7 @@ export function ExamTakingPage({
                     <span
                       className={`max-w-full truncate px-1 text-[11px] font-bold leading-tight ${
                         sheetDeleteMode
-                          ? 'text-[#FF453A]'
+                          ? 'text-[#EA4335]'
                           : filled && !q.flagged && !isHandwritten
                             ? 'text-black/75'
                             : 'opacity-75'
@@ -738,7 +738,7 @@ export function ExamTakingPage({
             <button
               type="button"
               onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
-              className="tap-target w-full rounded-2xl bg-[#0A84FF] px-5 py-4 text-base font-bold text-white flex items-center justify-center gap-2"
+              className="tap-target w-full rounded-2xl bg-[#3B96F3] px-5 py-4 text-base font-bold text-white flex items-center justify-center gap-2"
             >
               <ListChecks className="h-5 w-5 shrink-0" />
               <span>{isGradedReview ? '返回批改報告' : '輸入解答'}</span>
@@ -773,7 +773,7 @@ export function ExamTakingPage({
               onClick={handleToggleFlag}
               className={`tap-target flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3.5 text-sm font-bold border transition-colors disabled:opacity-30 ${
                 question.flagged
-                  ? 'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500]/18 text-[#C26900] dark:text-[#FF9F0A]'
+                  ? 'border-[#F5B82E] bg-[#F5B82E]/18 text-[#F5B82E]'
                   : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
               }`}
             >
@@ -799,7 +799,7 @@ export function ExamTakingPage({
                 type="button"
                 id="exam-finish-btn"
                 onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
-                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#0A84FF] px-3 py-3.5 text-base font-bold text-white"
+                className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#3B96F3] px-3 py-3.5 text-base font-bold text-white"
               >
                 <span>{isGradedReview ? '回報告' : '對答案'}</span>
                 <ChevronRight className="h-5 w-5 shrink-0" />

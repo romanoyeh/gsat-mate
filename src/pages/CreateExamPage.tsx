@@ -376,10 +376,18 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 key={s.id}
                 type="button"
                 onClick={() => handleSelectSubject(s.id)}
+                style={
+                  active
+                    ? {
+                        borderColor: s.accentColor,
+                        backgroundColor: s.softBg,
+                      }
+                    : undefined
+                }
                 className={`tap-target rounded-[20px] p-3.5 text-left border-2 transition-colors ${
                   active
-                    ? 'border-white bg-white/12'
-                    : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E]'
+                    ? ''
+                    : 'border-white/8 bg-[#111111]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -480,7 +488,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   >
                     <span>{preset}</span>
                     {editingPresets && (
-                      <X className="h-3.5 w-3.5 shrink-0 text-[#FF3B30] dark:text-[#FF453A]" />
+                      <X className="h-3.5 w-3.5 shrink-0 text-[#EA4335]" />
                     )}
                   </button>
                 </div>
@@ -684,7 +692,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 onClick={() => setMathEquivalentMode((v) => !v)}
                 className={`tap-target rounded-xl px-3.5 py-2 text-xs font-bold ${
                   mathEquivalentMode
-                    ? 'bg-[#0A84FF]/18 text-[#409CFF]'
+                    ? 'bg-[#3B96F3]/18 text-[#3B96F3]'
                     : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
                 }`}
               >
@@ -872,7 +880,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     setQuestions([])
                     setBatchStartNumber('')
                   }}
-                  className="tap-target rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 px-3.5 py-2.5 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
+                  className="tap-target rounded-xl bg-[#EA4335]/18 px-3.5 py-2.5 text-xs font-bold text-[#EA4335]"
                 >
                   清空重配
                 </button>
@@ -922,7 +930,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                       type="button"
                       aria-label={`刪除第 ${q.number} 題`}
                       onClick={() => removeQuestion(q.id)}
-                      className="h-9 w-9 shrink-0 rounded-xl bg-[#FF453A]/20 text-[#FF453A] flex items-center justify-center"
+                      className="h-9 w-9 shrink-0 rounded-xl bg-[#EA4335]/18 text-[#EA4335] flex items-center justify-center"
                     >
                       <Trash2 className="h-4 w-4 shrink-0" />
                     </button>

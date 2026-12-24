@@ -346,10 +346,10 @@ export function ExamResultPage({
               <div
                 className={`mt-0.5 text-4xl font-extrabold tabular-nums ${
                   summary.accuracy >= 80
-                    ? 'text-[#409CFF]'
+                    ? 'text-[#34C77B]'
                     : summary.accuracy >= 60
-                      ? 'text-white'
-                      : 'text-[#C26900] dark:text-[#FF9F0A]'
+                      ? 'text-[#F4F4F6]'
+                      : 'text-[#F5B82E]'
                 }`}
               >
                 {summary.accuracy}%
@@ -363,8 +363,8 @@ export function ExamResultPage({
           </div>
 
           {chineseCombinedScore !== null && (
-            <div className="rounded-2xl bg-[#0A84FF]/14 border border-[#0A84FF]/30 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
-              <span className="text-[#409CFF]">
+            <div className="rounded-2xl bg-[#F28B30]/14 border border-[#F28B30]/35 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
+              <span className="text-[#F28B30]">
                 國文合算（國綜×0.5 ＋ 國寫）
               </span>
               <span className="text-base font-extrabold text-white tabular-nums">
@@ -391,27 +391,27 @@ export function ExamResultPage({
                 已作答
               </div>
             </div>
-            <div className="rounded-2xl bg-[#0A84FF]/16 p-2.5">
-              <div className="text-lg font-extrabold text-[#409CFF] tabular-nums">
+            <div className="rounded-2xl bg-[#34C77B]/16 p-2.5">
+              <div className="text-lg font-extrabold text-[#34C77B] tabular-nums">
                 {summary.correctCount}
               </div>
-              <div className="text-[11px] font-semibold text-[#409CFF]">
+              <div className="text-[11px] font-semibold text-[#34C77B]">
                 答對
               </div>
             </div>
-            <div className="rounded-2xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/16 p-2.5">
-              <div className="text-lg font-extrabold text-[#FF3B30] dark:text-[#FF453A] tabular-nums">
+            <div className="rounded-2xl bg-[#EA4335]/16 p-2.5">
+              <div className="text-lg font-extrabold text-[#EA4335] tabular-nums">
                 {summary.wrongCount + summary.partialCount}
               </div>
-              <div className="text-[11px] font-semibold text-[#FF3B30] dark:text-[#FF453A]">
+              <div className="text-[11px] font-semibold text-[#EA4335]">
                 錯題/部分
               </div>
             </div>
-            <div className="rounded-2xl bg-[#FF9500]/12 dark:bg-[#FF9F0A]/16 p-2.5">
-              <div className="text-lg font-extrabold text-[#C26900] dark:text-[#FF9F0A] tabular-nums">
+            <div className="rounded-2xl bg-[#F5B82E]/16 p-2.5">
+              <div className="text-lg font-extrabold text-[#F5B82E] tabular-nums">
                 {summary.unansweredCount}
               </div>
-              <div className="text-[11px] font-semibold text-[#C26900] dark:text-[#FF9F0A]">
+              <div className="text-[11px] font-semibold text-[#F5B82E]">
                 未作答
               </div>
             </div>
@@ -457,7 +457,7 @@ export function ExamResultPage({
                 triggerHaptic(settings.hapticFeedback)
                 onEditAnswerKey()
               }}
-              className="tap-target inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1C1C1E] border border-white/12 px-3 py-2.5 text-xs font-bold text-[#409CFF]"
+              className="tap-target inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#7B61FF]/16 border border-[#7B61FF]/40 px-3 py-2.5 text-xs font-bold text-[#9B87FF]"
             >
               <Edit3 className="h-3.5 w-3.5 shrink-0" />
               <span>整份改解答</span>
@@ -470,7 +470,7 @@ export function ExamResultPage({
       <section className="card-apple p-4 space-y-3" aria-label="手寫與作文翻譯分數">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <PenLine className="h-4 w-4 text-white shrink-0" />
+            <PenLine className="h-4 w-4 text-[#C49A6C] shrink-0" />
             <h2 className="text-sm font-extrabold text-black dark:text-white truncate">
               手寫／作文／翻譯分數
             </h2>
@@ -594,7 +594,7 @@ export function ExamResultPage({
                           type="button"
                           onClick={() => handleRemoveManualItem(item.id)}
                           aria-label="刪除項目"
-                          className="rounded-full p-1 text-neutral-400 hover:text-[#FF3B30]"
+                          className="rounded-full p-1 text-neutral-400 hover:text-[#EA4335]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -757,10 +757,10 @@ export function ExamResultPage({
               className={`tap-target inline-flex items-center justify-center gap-1 rounded-2xl px-2 py-2.5 text-xs font-bold border transition-colors ${
                 isActive
                   ? tab.isFlag
-                    ? 'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500] dark:bg-[#FF9F0A] text-white dark:text-black'
+                    ? 'border-[#F5B82E] bg-[#F5B82E] text-black'
                     : 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
                   : tab.isFlag && flaggedCount > 0
-                    ? 'border-[#FF9500]/40 dark:border-[#FF9F0A]/40 bg-[#FF9500]/10 dark:bg-[#FF9F0A]/14 text-[#C26900] dark:text-[#FF9F0A]'
+                    ? 'border-[#F5B82E]/40 bg-[#F5B82E]/14 text-[#F5B82E]'
                     : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]'
               }`}
             >
@@ -786,7 +786,7 @@ export function ExamResultPage({
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-8 w-8 mx-auto text-[#409CFF]" />
+                <CheckCircle2 className="h-8 w-8 mx-auto text-[#34C77B]" />
                 <p className="text-base font-bold text-black dark:text-white">
                   這個分類目前沒有題目
                 </p>
@@ -801,27 +801,27 @@ export function ExamResultPage({
           const badgeMap = {
             correct: {
               label: '正確',
-              cls: 'bg-[#0A84FF]/18 text-[#409CFF]',
+              cls: 'bg-[#34C77B]/18 text-[#34C77B]',
               Icon: CheckCircle2,
             },
             partial: {
               label: `部分得分 (+${res?.earnedPoints ?? 0})`,
-              cls: 'bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 text-[#C26900] dark:text-[#FF9F0A]',
+              cls: 'bg-[#F5B82E]/18 text-[#F5B82E]',
               Icon: HelpCircle,
             },
             wrong: {
               label: '錯誤',
-              cls: 'bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]',
+              cls: 'bg-[#EA4335]/18 text-[#EA4335]',
               Icon: XCircle,
             },
             unanswered: {
               label: '未作答',
-              cls: 'bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 text-[#C26900] dark:text-[#FF9F0A]',
+              cls: 'bg-[#F5B82E]/18 text-[#F5B82E]',
               Icon: MinusCircle,
             },
             needs_manual: {
               label: '需人工確認',
-              cls: 'bg-white/15 text-white',
+              cls: 'bg-[#7B61FF]/20 text-[#9B87FF]',
               Icon: AlertCircle,
             },
             excluded: {
@@ -837,7 +837,7 @@ export function ExamResultPage({
             <article
               key={q.id}
               className={`card-apple p-4 space-y-3 ${
-                q.flagged ? 'ring-1 ring-[#FF9500]/50 dark:ring-[#FF9F0A]/45' : ''
+                q.flagged ? 'ring-1 ring-[#F5B82E]/50' : ''
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -846,7 +846,7 @@ export function ExamResultPage({
                     第 {q.number} 題
                   </span>
                   {q.flagged && (
-                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 px-2 py-0.5 text-[11px] font-bold text-[#C26900] dark:text-[#FF9F0A]">
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/18 px-2 py-0.5 text-[11px] font-bold text-[#F5B82E]">
                       <Flag className="h-3 w-3 fill-current shrink-0" />
                       <span>當時標記</span>
                     </span>
@@ -869,7 +869,7 @@ export function ExamResultPage({
                       }}
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                         q.flagged
-                          ? 'border-[#FF9F0A]/50 bg-[#FF9F0A]/18 text-[#FF9F0A]'
+                          ? 'border-[#F5B82E]/50 bg-[#F5B82E]/18 text-[#F5B82E]'
                           : 'border-white/10 bg-[#1C1C1E] text-zinc-400 hover:text-white'
                       }`}
                     >
@@ -920,7 +920,7 @@ export function ExamResultPage({
                         <div className="text-xs font-semibold text-[#8E8E93]">
                           標準答案
                         </div>
-                        <div className="mt-0.5 font-bold text-[#409CFF] break-all">
+                        <div className="mt-0.5 font-bold text-[#34C77B] break-all">
                           {formatAnswerDisplay(q.correctAnswer, q)}
                         </div>
                       </div>
@@ -1008,7 +1008,7 @@ export function ExamResultPage({
                           實得 {earnedPts} / {maxPts} 分
                         </span>
                         {currentDeduction > 0 && (
-                          <span className="rounded-md bg-[#FF453A]/18 px-1.5 py-0.5 text-[#FF453A]">
+                          <span className="rounded-md bg-[#EA4335]/18 px-1.5 py-0.5 text-[#EA4335]">
                             扣 {currentDeduction} 分
                           </span>
                         )}
@@ -1148,7 +1148,7 @@ export function ExamResultPage({
                             }}
                             className={`tap-target rounded-xl py-2 text-xs font-bold border ${
                               currentDeduction === 0
-                                ? 'border-[#0A84FF] bg-[#0A84FF]/20 text-[#409CFF]'
+                                ? 'border-[#34C77B] bg-[#34C77B]/20 text-[#34C77B]'
                                 : 'border-white/10 bg-[#1C1C1E] text-zinc-200'
                             }`}
                           >
@@ -1165,7 +1165,7 @@ export function ExamResultPage({
                             }}
                             className={`tap-target rounded-xl py-2 text-xs font-bold border ${
                               currentDeduction === halfDeduction && halfDeduction > 0
-                                ? 'border-[#FF9F0A] bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                ? 'border-[#F5B82E] bg-[#F5B82E]/20 text-[#F5B82E]'
                                 : 'border-white/10 bg-[#1C1C1E] text-zinc-200'
                             }`}
                           >
@@ -1180,7 +1180,7 @@ export function ExamResultPage({
                             }}
                             className={`tap-target rounded-xl py-2 text-xs font-bold border ${
                               currentDeduction === maxPts
-                                ? 'border-[#FF453A] bg-[#FF453A]/20 text-[#FF453A]'
+                                ? 'border-[#EA4335] bg-[#EA4335]/20 text-[#EA4335]'
                                 : 'border-white/10 bg-[#1C1C1E] text-zinc-200'
                             }`}
                           >
@@ -1251,7 +1251,7 @@ export function ExamResultPage({
                                   triggerHaptic(settings.hapticFeedback)
                                   setDeleteTarget(q)
                                 }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#FF453A]/18 px-2.5 py-2 text-xs font-bold text-[#FF453A] whitespace-nowrap"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#EA4335]/18 px-2.5 py-2 text-xs font-bold text-[#EA4335] whitespace-nowrap"
                               >
                                 <Trash2 className="h-3.5 w-3.5 shrink-0" />
                                 <span>刪除此題</span>
@@ -1273,7 +1273,7 @@ export function ExamResultPage({
                       triggerHaptic(settings.hapticFeedback)
                       setDeleteTarget(q)
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#FF453A]/18 px-3 py-1.5 text-xs font-bold text-[#FF453A]"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#EA4335]/18 px-3 py-1.5 text-xs font-bold text-[#EA4335]"
                   >
                     <Trash2 className="h-3.5 w-3.5 shrink-0" />
                     <span>刪除此題</span>
@@ -1288,8 +1288,8 @@ export function ExamResultPage({
                     onClick={() => handleManualOverride(q.id, 'correct')}
                     className={`tap-target flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold border-2 ${
                       res?.manualOverride === 'correct'
-                        ? 'border-[#0A84FF] bg-[#0A84FF] text-white'
-                        : 'border-[#0A84FF]/35 bg-[#0A84FF]/14 text-[#409CFF]'
+                        ? 'border-[#34C77B] bg-[#34C77B] text-black'
+                        : 'border-[#34C77B]/35 bg-[#34C77B]/16 text-[#34C77B]'
                     }`}
                   >
                     <Check className="h-4 w-4 shrink-0" />
@@ -1300,8 +1300,8 @@ export function ExamResultPage({
                     onClick={() => handleManualOverride(q.id, 'wrong')}
                     className={`tap-target flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold border-2 ${
                       res?.manualOverride === 'wrong'
-                        ? 'border-[#FF3B30] dark:border-[#FF453A] bg-[#FF3B30] dark:bg-[#FF453A] text-white'
-                        : 'border-[#FF453A]/35 bg-[#FF453A]/12 text-[#FF3B30] dark:text-[#FF453A]'
+                        ? 'border-[#EA4335] bg-[#EA4335] text-white'
+                        : 'border-[#EA4335]/35 bg-[#EA4335]/16 text-[#EA4335]'
                     }`}
                   >
                     <X className="h-4 w-4 shrink-0" />

@@ -353,7 +353,7 @@ export function WrongQuestionsPage({
           }}
           className={`tap-target shrink-0 rounded-full px-3.5 py-2 text-xs font-bold border ${
             showCorrected
-              ? 'border-[#0A84FF]/40 bg-[#0A84FF]/18 text-[#409CFF]'
+              ? 'border-[#34C77B]/40 bg-[#34C77B]/18 text-[#34C77B]'
               : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]'
           }`}
         >
@@ -410,8 +410,8 @@ export function WrongQuestionsPage({
                   }}
                   className={`tap-target shrink-0 inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-bold border ${
                     flaggedOnly
-                      ? 'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500] dark:bg-[#FF9F0A] text-white dark:text-black'
-                      : 'border-[#FF9500]/40 dark:border-[#FF9F0A]/40 bg-[#FF9500]/10 dark:bg-[#FF9F0A]/14 text-[#C26900] dark:text-[#FF9F0A]'
+                      ? 'border-[#F5B82E] bg-[#F5B82E] text-black'
+                      : 'border-[#F5B82E]/40 bg-[#F5B82E]/14 text-[#F5B82E]'
                   }`}
                 >
                   <Flag className="h-3.5 w-3.5 fill-current shrink-0" />
@@ -423,7 +423,7 @@ export function WrongQuestionsPage({
 
           {detailItems.length === 0 ? (
             <div className="card-apple p-8 text-center space-y-2">
-              <CheckCircle2 className="h-9 w-9 mx-auto text-[#409CFF]" />
+              <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C77B]" />
               <p className="text-base font-bold text-black dark:text-white">
                 {flaggedOnly ? '這個篩選下沒有標記過的錯題' : '這本目前沒有待訂正錯題'}
               </p>
@@ -439,7 +439,7 @@ export function WrongQuestionsPage({
                   <article
                     key={item.id}
                     className={`card-apple p-4 space-y-3 ${
-                      item.flagged ? 'ring-1 ring-[#FF9500]/50 dark:ring-[#FF9F0A]/45' : ''
+                      item.flagged ? 'ring-1 ring-[#F5B82E]/50' : ''
                     }`}
                   >
                     <div>
@@ -451,13 +451,13 @@ export function WrongQuestionsPage({
                           {item.examDate}
                         </span>
                         {item.flagged && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/15 dark:bg-[#FF9F0A]/22 px-2 py-0.5 text-[11px] font-bold text-[#C26900] dark:text-[#FF9F0A]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/18 px-2 py-0.5 text-[11px] font-bold text-[#F5B82E]">
                             <Flag className="h-3 w-3 fill-current shrink-0" />
                             <span>當時標記</span>
                           </span>
                         )}
                         {item.corrected && (
-                          <span className="rounded-full bg-[#0A84FF]/18 px-2 py-0.5 text-[11px] font-bold text-[#409CFF]">
+                          <span className="rounded-full bg-[#34C77B]/18 px-2 py-0.5 text-[11px] font-bold text-[#34C77B]">
                             ✓ 已訂正
                           </span>
                         )}
@@ -486,7 +486,7 @@ export function WrongQuestionsPage({
                         <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
                           原本作答
                         </div>
-                        <div className="mt-0.5 font-bold text-[#FF3B30] dark:text-[#FF453A] break-all">
+                        <div className="mt-0.5 font-bold text-[#EA4335] break-all">
                           {formatAnswerDisplay(item.userAnswer, syntheticQ)}
                         </div>
                       </div>
@@ -494,7 +494,7 @@ export function WrongQuestionsPage({
                         <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
                           標準答案
                         </div>
-                        <div className="mt-0.5 font-bold text-[#409CFF] break-all">
+                        <div className="mt-0.5 font-bold text-[#34C77B] break-all">
                           {formatAnswerDisplay(item.correctAnswer, syntheticQ)}
                         </div>
                       </div>
@@ -517,8 +517,8 @@ export function WrongQuestionsPage({
                         }}
                         className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold border whitespace-nowrap ${
                           item.corrected
-                            ? 'border-[#FF9F0A]/35 bg-[#FF9500]/12 dark:bg-[#FF9F0A]/18 text-[#C26900] dark:text-[#FF9F0A]'
-                            : 'border-[#0A84FF]/35 bg-[#0A84FF]/16 text-[#409CFF]'
+                            ? 'border-[#F5B82E]/35 bg-[#F5B82E]/18 text-[#F5B82E]'
+                            : 'border-[#34C77B]/35 bg-[#34C77B]/16 text-[#34C77B]'
                         }`}
                       >
                         <Check className="h-3.5 w-3.5 shrink-0" />
@@ -530,7 +530,7 @@ export function WrongQuestionsPage({
                           triggerHaptic(settings.hapticFeedback)
                           void updateWrongQuestion(item.id, { removed: true })
                         }}
-                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-2.5 text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] hover:text-[#FF3B30] dark:hover:text-[#FF453A] whitespace-nowrap"
+                        className="tap-target flex items-center justify-center gap-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-2.5 text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] hover:text-[#EA4335] whitespace-nowrap"
                       >
                         <Trash2 className="h-3.5 w-3.5 shrink-0" />
                         <span>移除</span>
@@ -571,10 +571,19 @@ export function WrongQuestionsPage({
                     triggerHaptic(settings.hapticFeedback)
                     setSubjectFilter(s.id)
                   }}
+                  style={
+                    subjectFilter === s.id
+                      ? {
+                          backgroundColor: `${s.accentColor}26`,
+                          borderColor: s.accentColor,
+                          color: s.accentColor,
+                        }
+                      : undefined
+                  }
                   className={`tap-target shrink-0 rounded-full px-4 py-2 text-sm font-bold border ${
                     subjectFilter === s.id
-                      ? 'border-white bg-white text-black'
-                      : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                      ? ''
+                      : 'border-white/10 bg-[#111111] text-[#F4F4F6]'
                   }`}
                 >
                   {s.shortName} ({cnt})
@@ -585,7 +594,7 @@ export function WrongQuestionsPage({
 
           {booksBySubject.length === 0 ? (
             <div className="card-apple p-8 text-center space-y-2">
-              <CheckCircle2 className="h-9 w-9 mx-auto text-[#409CFF]" />
+              <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C77B]" />
               <p className="text-base font-bold text-black dark:text-white">無待訂正錯題</p>
             </div>
           ) : (
@@ -636,8 +645,8 @@ export function WrongQuestionsPage({
                           <span
                             className={`rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
                               book.uncorrectedCount > 0
-                                ? 'bg-[#FF3B30]/14 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
-                                : 'bg-[#0A84FF]/18 text-[#409CFF]'
+                                ? 'bg-[#EA4335]/18 text-[#EA4335]'
+                                : 'bg-[#34C77B]/18 text-[#34C77B]'
                             }`}
                           >
                             {book.uncorrectedCount > 0
@@ -721,8 +730,8 @@ export function WrongQuestionsPage({
                 <div
                   className={`rounded-2xl p-4 flex items-center justify-between gap-3 ${
                     practiceFeedback === 'correct'
-                      ? 'bg-[#0A84FF]/16 border border-[#0A84FF]/35 text-[#409CFF]'
-                      : 'bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 border border-[#FF453A]/30 text-[#FF3B30] dark:text-[#FF453A]'
+                      ? 'bg-[#34C77B]/16 border border-[#34C77B]/35 text-[#34C77B]'
+                      : 'bg-[#EA4335]/18 border border-[#EA4335]/30 text-[#EA4335]'
                   }`}
                 >
                   <div className="flex items-center gap-2 font-bold text-sm">
@@ -751,7 +760,7 @@ export function WrongQuestionsPage({
                         await updateWrongQuestion(practiceItem.id, { corrected: true })
                         setPracticeItemId(null)
                       }}
-                      className="tap-target shrink-0 rounded-xl bg-[#0A84FF] px-3 py-2 text-xs font-bold text-white"
+                      className="tap-target shrink-0 rounded-xl bg-[#3B96F3] px-3 py-2 text-xs font-bold text-white"
                     >
                       標記已訂正
                     </button>

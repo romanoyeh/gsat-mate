@@ -153,7 +153,7 @@ export function App() {
         <div className="shrink-0 mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
           <div
             role="status"
-            className="animate-pop-in rounded-xl bg-[#0A84FF]/18 px-3.5 py-2 text-center text-xs font-bold text-[#409CFF]"
+            className="animate-pop-in rounded-xl bg-[#34C77B]/18 border border-[#34C77B]/30 px-3.5 py-2 text-center text-xs font-bold text-[#34C77B]"
           >
             ✓ {pwaBanner}
           </div>
@@ -344,7 +344,7 @@ export function App() {
                   type="button"
                   onClick={() => navigate({ page: tab.page })}
                   className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                    active ? 'text-white' : 'text-[#71717A]'
+                    active ? 'text-[#F4F4F6]' : 'text-[#8E9297]'
                   }`}
                 >
                   <span className="inline-flex items-center justify-center h-6 w-6">
@@ -355,7 +355,7 @@ export function App() {
                   <span className="inline-flex items-center justify-center gap-1 leading-none">
                     <span>{tab.label}</span>
                     {'badge' in tab && tab.badge > 0 && (
-                      <span className="inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#FF3B30] dark:bg-[#FF453A] px-1 text-[10px] font-bold leading-none text-white tabular-nums">
+                      <span className="inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#EA4335] px-1 text-[10px] font-bold leading-none text-white tabular-nums">
                         {tab.badge > 99 ? '99+' : tab.badge}
                       </span>
                     )}

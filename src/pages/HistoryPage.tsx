@@ -263,10 +263,19 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 setSubjectFilter(s.id)
                 setBookFilter(null)
               }}
+              style={
+                subjectFilter === s.id
+                  ? {
+                      backgroundColor: `${s.accentColor}26`,
+                      borderColor: s.accentColor,
+                      color: s.accentColor,
+                    }
+                  : undefined
+              }
               className={`min-h-[40px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border ${
                 subjectFilter === s.id
-                  ? 'border-white bg-white text-black'
-                  : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                  ? ''
+                  : 'border-white/10 bg-[#111111] text-[#F4F4F6]'
               }`}
             >
               {s.shortName} ({cnt})
@@ -387,7 +396,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
                     {isGraded && exam.summary ? (
                       <div className="text-right">
-                        <div className="text-sm font-extrabold text-[#409CFF] leading-tight">
+                        <div className="text-sm font-extrabold text-[#34C77B] leading-tight">
                           {scoreLabel}
                         </div>
                         <div className="text-[11px] font-semibold text-neutral-400 dark:text-[#8E8E93]">
@@ -477,7 +486,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 }}
                 className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
               >
-                <Edit3 className="h-4 w-4 shrink-0 text-[#409CFF]" />
+                <Edit3 className="h-4 w-4 shrink-0 text-[#3B96F3]" />
                 <span>{actionTarget.status === 'graded' ? '修改標準答案' : '輸入標準答案'}</span>
               </button>
 
@@ -501,7 +510,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   setActionTarget(null)
                   setDeleteTarget(target)
                 }}
-                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-4 py-3 text-sm font-bold text-[#FF3B30] dark:text-[#FF453A]"
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#EA4335]/18 px-4 py-3 text-sm font-bold text-[#EA4335]"
               >
                 <Trash2 className="h-4 w-4 shrink-0" />
                 <span>刪除此份紀錄</span>
