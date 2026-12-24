@@ -1529,7 +1529,7 @@ export function ExamResultPage({
                       openSheetQuestion(exam.questions[sheetActiveIndex + 1].id)
                     }
                   }}
-                  className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#F4F4F6] px-2 py-3 text-xs font-bold text-black disabled:opacity-35 whitespace-nowrap"
+                  className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#F4F4F6] px-2 py-3 text-xs font-bold text-[#09090B] disabled:bg-[#1C1C21] disabled:text-[#F4F4F6] disabled:opacity-30 whitespace-nowrap"
                 >
                   <span>下一題</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />

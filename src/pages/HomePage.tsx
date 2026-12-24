@@ -252,7 +252,7 @@ export function HomePage({
           onClick={() => onNavigate({ page: 'history' })}
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3B96F3]/[0.15] text-[#60A5FA]">
               <History className="h-5 w-5" />
             </div>
@@ -269,7 +269,7 @@ export function HomePage({
           onClick={() => onNavigate({ page: 'wrongs' })}
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EA4335]/[0.15] text-[#F87171]">
               <BookOpenCheck className="h-5 w-5" />
             </div>
@@ -290,7 +290,7 @@ export function HomePage({
           onClick={() => onNavigate({ page: 'stats' })}
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34C77B]/[0.15] text-[#4ADE80]">
               <BarChart3 className="h-5 w-5" />
             </div>
@@ -307,7 +307,7 @@ export function HomePage({
           onClick={() => onNavigate({ page: 'settings' })}
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-[#A1A1AA]">
               <Settings className="h-5 w-5" />
             </div>

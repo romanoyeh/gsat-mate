@@ -982,7 +982,7 @@ export function WrongQuestionsPage({
                     type="button"
                     disabled={detailItems.length <= 1}
                     onClick={() => jumpDetailItemFromSheet(1)}
-                    className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#F4F4F6] px-3 py-3 text-xs font-bold text-[#09090B] disabled:opacity-30"
+                    className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#F4F4F6] px-3 py-3 text-xs font-bold text-[#09090B] disabled:bg-[#1C1C21] disabled:text-[#F4F4F6] disabled:opacity-30"
                   >
                     <span>下一錯題</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
