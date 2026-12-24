@@ -202,43 +202,50 @@ export async function updateQuestionUserAnswer(
   answer: AnswerValue | null,
   currentQuestionIndex?: number,
 ): Promise<ExamRecord | undefined> {
-  const exam = await db.exams.get(examId)
-  if (!exam) return undefined
+  let isGraded = false
+  let updated: ExamRecord | undefined
 
-  const isGraded = exam.status === 'graded'
-  const questions = exam.questions.map((q) => {
-    if (q.id !== questionId) return q
-    const filled = isAnswerFilled(answer)
-    const clearedGradeResult =
-      isGraded && q.gradeResult && q.gradeResult.manualOverride !== 'excluded'
-        ? {
-            ...q.gradeResult,
-            manualOverride: undefined,
-            manualDeduction: undefined,
-          }
-        : q.gradeResult
-    return {
-      ...q,
-      userAnswer: filled ? answer : null,
-      status: isGraded
-        ? 'graded'
-        : q.flagged
-          ? 'flagged'
-          : filled
-            ? 'answered'
-            : 'unanswered',
-      gradeResult: clearedGradeResult,
-    } as QuestionConfig
+  await db.transaction('rw', db.exams, async () => {
+    const exam = await db.exams.get(examId)
+    if (!exam) return
+
+    isGraded = exam.status === 'graded'
+    const questions = exam.questions.map((q) => {
+      if (q.id !== questionId) return q
+      const filled = isAnswerFilled(answer)
+      const clearedGradeResult =
+        isGraded && q.gradeResult && q.gradeResult.manualOverride !== 'excluded'
+          ? {
+              ...q.gradeResult,
+              manualOverride: undefined,
+              manualDeduction: undefined,
+            }
+          : q.gradeResult
+      return {
+        ...q,
+        userAnswer: filled ? answer : null,
+        status: isGraded
+          ? 'graded'
+          : q.flagged
+            ? 'flagged'
+            : filled
+              ? 'answered'
+              : 'unanswered',
+        gradeResult: clearedGradeResult,
+      } as QuestionConfig
+    })
+
+    updated = {
+      ...exam,
+      questions,
+      currentQuestionIndex:
+        currentQuestionIndex !== undefined ? currentQuestionIndex : exam.currentQuestionIndex,
+      updatedAt: Date.now(),
+    }
+    await db.exams.put(updated)
   })
 
-  const updated: ExamRecord = {
-    ...exam,
-    questions,
-    currentQuestionIndex:
-      currentQuestionIndex !== undefined ? currentQuestionIndex : exam.currentQuestionIndex,
-    updatedAt: Date.now(),
-  }
-  await db.exams.put(updated)
+  if (!updated) return undefined
   if (isGraded) {
     return gradeAndPersistExam(examId)
   }
@@ -249,29 +256,46 @@ export async function toggleQuestionFlag(
   examId: string,
   questionId: string,
 ): Promise<ExamRecord | undefined> {
-  const exam = await db.exams.get(examId)
-  if (!exam) return undefined
+  let updated: ExamRecord | undefined
 
-  const questions = exam.questions.map((q) => {
-    if (q.id !== questionId) return q
-    const nextFlag = !q.flagged
-    const filled = isAnswerFilled(q.userAnswer)
-    return {
-      ...q,
-      flagged: nextFlag,
-      status:
-        q.status === 'graded'
-          ? 'graded'
-          : nextFlag
-            ? 'flagged'
-            : filled
-              ? 'answered'
-              : 'unanswered',
-    } as QuestionConfig
+  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+    const exam = await db.exams.get(examId)
+    if (!exam) return
+
+    let nextFlagged = false
+    const questions = exam.questions.map((q) => {
+      if (q.id !== questionId) return q
+      const nextFlag = !q.flagged
+      nextFlagged = nextFlag
+      const filled = isAnswerFilled(q.userAnswer)
+      return {
+        ...q,
+        flagged: nextFlag,
+        status:
+          q.status === 'graded'
+            ? 'graded'
+            : nextFlag
+              ? 'flagged'
+              : filled
+                ? 'answered'
+                : 'unanswered',
+      } as QuestionConfig
+    })
+
+    updated = { ...exam, questions, updatedAt: Date.now() }
+    await db.exams.put(updated)
+
+    const wrongId = `${examId}_${questionId}`
+    const existingWrong = await db.wrongQuestions.get(wrongId)
+    if (existingWrong) {
+      await db.wrongQuestions.put({
+        ...existingWrong,
+        flagged: nextFlagged,
+        updatedAt: Date.now(),
+      })
+    }
   })
 
-  const updated: ExamRecord = { ...exam, questions, updatedAt: Date.now() }
-  await db.exams.put(updated)
   return updated
 }
 
@@ -280,34 +304,45 @@ export async function updateQuestionCorrectAnswer(
   questionId: string,
   correctAnswer: AnswerValue | null,
 ): Promise<ExamRecord | undefined> {
-  const exam = await db.exams.get(examId)
-  if (!exam) return undefined
+  let isGraded = false
+  let updated: ExamRecord | undefined
 
-  const questions = exam.questions.map((q) => {
-    if (q.id !== questionId) return q
-    const filled = isAnswerFilled(correctAnswer)
-    const clearedGradeResult =
-      q.gradeResult && q.gradeResult.manualOverride !== 'excluded'
-        ? {
-            ...q.gradeResult,
-            manualOverride: undefined,
-            manualDeduction: undefined,
-          }
-        : q.gradeResult
-    return {
-      ...q,
-      correctAnswer: filled ? correctAnswer : null,
-      gradeResult: clearedGradeResult,
+  await db.transaction('rw', db.exams, async () => {
+    const exam = await db.exams.get(examId)
+    if (!exam) return
+
+    isGraded = exam.status === 'graded'
+    const questions = exam.questions.map((q) => {
+      if (q.id !== questionId) return q
+      const filled = isAnswerFilled(correctAnswer)
+      const clearedGradeResult =
+        q.gradeResult && q.gradeResult.manualOverride !== 'excluded'
+          ? {
+              ...q.gradeResult,
+              manualOverride: undefined,
+              manualDeduction: undefined,
+            }
+          : q.gradeResult
+      return {
+        ...q,
+        correctAnswer: filled ? correctAnswer : null,
+        gradeResult: clearedGradeResult,
+      }
+    })
+
+    updated = {
+      ...exam,
+      status: isGraded ? 'graded' : 'answer_key_input',
+      questions,
+      updatedAt: Date.now(),
     }
+    await db.exams.put(updated)
   })
 
-  const updated: ExamRecord = {
-    ...exam,
-    status: exam.status === 'graded' ? 'graded' : 'answer_key_input',
-    questions,
-    updatedAt: Date.now(),
+  if (!updated) return undefined
+  if (isGraded) {
+    return gradeAndPersistExam(examId)
   }
-  await db.exams.put(updated)
   return updated
 }
 
@@ -369,18 +404,20 @@ export async function updateExamTimerState(
     currentQuestionIndex?: number
   },
 ): Promise<void> {
-  const existing = await db.exams.get(examId)
-  if (!existing) return
-  await db.exams.put({
-    ...existing,
-    ...(patch.elapsedSec !== undefined ? { elapsedSec: patch.elapsedSec } : {}),
-    ...(patch.timerRunningSince !== undefined
-      ? { timerRunningSince: patch.timerRunningSince }
-      : {}),
-    ...(patch.currentQuestionIndex !== undefined
-      ? { currentQuestionIndex: patch.currentQuestionIndex }
-      : {}),
-    updatedAt: Date.now(),
+  await db.transaction('rw', db.exams, async () => {
+    const existing = await db.exams.get(examId)
+    if (!existing) return
+    await db.exams.put({
+      ...existing,
+      ...(patch.elapsedSec !== undefined ? { elapsedSec: patch.elapsedSec } : {}),
+      ...(patch.timerRunningSince !== undefined
+        ? { timerRunningSince: patch.timerRunningSince }
+        : {}),
+      ...(patch.currentQuestionIndex !== undefined
+        ? { currentQuestionIndex: patch.currentQuestionIndex }
+        : {}),
+      updatedAt: Date.now(),
+    })
   })
 }
 
@@ -391,102 +428,127 @@ export async function updateQuestionConfigInExam(
     Pick<QuestionConfig, 'type' | 'optionCount' | 'points' | 'includeInScore' | 'subFields'>
   >,
 ): Promise<ExamRecord | undefined> {
-  const exam = await db.exams.get(examId)
-  if (!exam) return undefined
+  let isGraded = false
+  let updated: ExamRecord | undefined
 
-  const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
-  const optionStyle = getOptionStyleForSubject(exam.subject)
-  const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
-  const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
+  await db.transaction('rw', db.exams, async () => {
+    const exam = await db.exams.get(examId)
+    if (!exam) return
 
-  const pruneMathFillAnswer = (
-    ans: AnswerValue | null,
-    fields: NonNullable<QuestionConfig['subFields']>,
-  ): AnswerValue | null => {
-    if (!ans || ans.kind !== 'math_fill') return ans
-    const nextFields: Record<string, string> = {}
-    for (let i = 0; i < fields.length; i += 1) {
-      const f = fields[i]
-      const val =
-        ans.fields[f.id] ?? (i === 0 && ans.fields.main !== undefined ? ans.fields.main : undefined)
-      if (val !== undefined && val.trim().length > 0) {
-        nextFields[f.id] = val
+    isGraded = exam.status === 'graded'
+    const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
+    const optionStyle = getOptionStyleForSubject(exam.subject)
+    const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
+    const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
+
+    const pruneMathFillAnswer = (
+      ans: AnswerValue | null,
+      fields: NonNullable<QuestionConfig['subFields']>,
+    ): AnswerValue | null => {
+      if (!ans || ans.kind !== 'math_fill') return ans
+      const nextFields: Record<string, string> = {}
+      for (let i = 0; i < fields.length; i += 1) {
+        const f = fields[i]
+        const val =
+          ans.fields[f.id] ?? (i === 0 && ans.fields.main !== undefined ? ans.fields.main : undefined)
+        if (val !== undefined && val.trim().length > 0) {
+          nextFields[f.id] = val
+        }
       }
+      return Object.keys(nextFields).length > 0 ? { kind: 'math_fill', fields: nextFields } : null
     }
-    return Object.keys(nextFields).length > 0 ? { kind: 'math_fill', fields: nextFields } : null
-  }
 
-  const questions = exam.questions.map((q) => {
-    if (q.id !== questionId) return q
-    const nextType = patch.type ?? q.type
-    const isHandwritten = nextType === 'handwritten_skip'
-    const isMathFill = nextType === 'math_fill'
-    const nextOptionCount =
-      isHandwritten || isMathFill
-        ? 0
-        : (patch.optionCount ?? (q.optionCount >= 2 ? q.optionCount : defaultOptionCount))
+    const questions = exam.questions.map((q) => {
+      if (q.id !== questionId) return q
+      const nextType = patch.type ?? q.type
+      const isHandwritten = nextType === 'handwritten_skip'
+      const isMathFill = nextType === 'math_fill'
+      const nextOptionCount =
+        isHandwritten || isMathFill
+          ? 0
+          : (patch.optionCount ?? (q.optionCount >= 2 ? q.optionCount : defaultOptionCount))
 
-    const nextSubFields = isMathFill
-      ? patch.subFields && patch.subFields.length > 0
-        ? patch.subFields
-        : q.subFields && q.subFields.length > 0
-          ? q.subFields
-          : [{ id: `${q.number}-1`, label: q.number }]
-      : q.subFields
+      const nextSubFields = isMathFill
+        ? patch.subFields && patch.subFields.length > 0
+          ? patch.subFields
+          : q.subFields && q.subFields.length > 0
+            ? q.subFields
+            : [{ id: `${q.number}-1`, label: q.number }]
+        : q.subFields
 
-    let nextUserAnswer = convertAnswerForType(
-      q.userAnswer,
-      nextType,
-      nextOptionCount,
-      optionStyle,
-    )
-    let nextCorrectAnswer = convertAnswerForType(
-      q.correctAnswer,
-      nextType,
-      nextOptionCount,
-      optionStyle,
-    )
-    if (isMathFill && nextSubFields) {
-      nextUserAnswer = pruneMathFillAnswer(nextUserAnswer, nextSubFields)
-      nextCorrectAnswer = pruneMathFillAnswer(nextCorrectAnswer, nextSubFields)
+      let nextUserAnswer = convertAnswerForType(
+        q.userAnswer,
+        nextType,
+        nextOptionCount,
+        optionStyle,
+      )
+      let nextCorrectAnswer = convertAnswerForType(
+        q.correctAnswer,
+        nextType,
+        nextOptionCount,
+        optionStyle,
+      )
+      if (isMathFill && nextSubFields) {
+        nextUserAnswer = pruneMathFillAnswer(nextUserAnswer, nextSubFields)
+        nextCorrectAnswer = pruneMathFillAnswer(nextCorrectAnswer, nextSubFields)
+      }
+      const filled = isAnswerFilled(nextUserAnswer)
+      const clearedGradeResult =
+        isGraded && q.gradeResult
+          ? {
+              ...q.gradeResult,
+              manualDeduction: undefined,
+              manualOverride:
+                q.gradeResult.manualOverride === 'excluded' && !isHandwritten
+                  ? 'excluded'
+                  : undefined,
+            }
+          : q.gradeResult
+
+      return {
+        ...q,
+        type: nextType,
+        optionCount: nextOptionCount,
+        isMulti: nextType === 'multi',
+        isNumericFill: isMathFill,
+        subFields: nextSubFields,
+        points:
+          patch.points !== undefined
+            ? patch.points
+            : isHandwritten
+              ? 0
+              : q.points > 0
+                ? q.points
+                : defaultPoints,
+        includeInScore:
+          patch.includeInScore !== undefined ? patch.includeInScore : !isHandwritten,
+        userAnswer: nextUserAnswer,
+        correctAnswer: nextCorrectAnswer,
+        gradeResult: clearedGradeResult,
+        status: isHandwritten
+          ? 'unanswered'
+          : isGraded
+            ? 'graded'
+            : q.flagged
+              ? 'flagged'
+              : filled
+                ? 'answered'
+                : 'unanswered',
+      } as QuestionConfig
+    })
+
+    updated = {
+      ...exam,
+      questions,
+      updatedAt: Date.now(),
     }
-    const filled = isAnswerFilled(nextUserAnswer)
-
-    return {
-      ...q,
-      type: nextType,
-      optionCount: nextOptionCount,
-      isMulti: nextType === 'multi',
-      isNumericFill: isMathFill,
-      subFields: nextSubFields,
-      points:
-        patch.points !== undefined
-          ? patch.points
-          : isHandwritten
-            ? 0
-            : q.points > 0
-              ? q.points
-              : defaultPoints,
-      includeInScore:
-        patch.includeInScore !== undefined ? patch.includeInScore : !isHandwritten,
-      userAnswer: nextUserAnswer,
-      correctAnswer: nextCorrectAnswer,
-      status: isHandwritten
-        ? 'unanswered'
-        : q.flagged
-          ? 'flagged'
-          : filled
-            ? 'answered'
-            : 'unanswered',
-    } as QuestionConfig
+    await db.exams.put(updated)
   })
 
-  const updated: ExamRecord = {
-    ...exam,
-    questions,
-    updatedAt: Date.now(),
+  if (!updated) return undefined
+  if (isGraded) {
+    return gradeAndPersistExam(examId)
   }
-  await db.exams.put(updated)
   return updated
 }
 
@@ -494,70 +556,98 @@ export async function appendQuestionToExam(
   examId: string,
   customNumber?: string,
 ): Promise<ExamRecord | undefined> {
-  const exam = await db.exams.get(examId)
-  if (!exam) return undefined
+  let isGraded = false
+  let updated: ExamRecord | undefined
 
-  const numericNumbers = exam.questions
-    .map((q) => Number.parseInt(q.number, 10))
-    .filter((n) => !Number.isNaN(n))
-  const maxNumeric = numericNumbers.length > 0 ? Math.max(...numericNumbers) : 0
-  const defaultNext = Math.max(exam.questions.length + 1, maxNumeric + 1)
-  const finalNumber = customNumber?.trim() || String(defaultNext)
-  const last = exam.questions[exam.questions.length - 1]
-  const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
-  const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
-  const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
+  await db.transaction('rw', db.exams, async () => {
+    const exam = await db.exams.get(examId)
+    if (!exam) return
 
-  const newQ = createQuestion({
-    number: finalNumber,
-    type: last && last.type !== 'handwritten_skip' ? last.type : 'single',
-    optionCount: last && last.optionCount >= 2 ? last.optionCount : defaultOptionCount,
-    points: last && last.points > 0 ? last.points : defaultPoints,
-    section: last?.section || '新增題目',
+    isGraded = exam.status === 'graded'
+    const numericNumbers = exam.questions
+      .map((q) => Number.parseInt(q.number, 10))
+      .filter((n) => !Number.isNaN(n))
+    const maxNumeric = numericNumbers.length > 0 ? Math.max(...numericNumbers) : 0
+    const defaultNext = Math.max(exam.questions.length + 1, maxNumeric + 1)
+    const finalNumber = customNumber?.trim() || String(defaultNext)
+    const last = exam.questions[exam.questions.length - 1]
+    const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
+    const defaultPoints = isMath ? 5 : exam.subject === 'english' ? 1 : 2
+    const defaultOptionCount = isMath || exam.subject === 'science' ? 5 : 4
+
+    const newQ = createQuestion({
+      number: finalNumber,
+      type: last && last.type !== 'handwritten_skip' ? last.type : 'single',
+      optionCount: last && last.optionCount >= 2 ? last.optionCount : defaultOptionCount,
+      points: last && last.points > 0 ? last.points : defaultPoints,
+      section: last?.section || '新增題目',
+    })
+
+    const nextQuestions = [...exam.questions, newQ]
+    if (customNumber?.trim()) {
+      nextQuestions.sort((a, b) =>
+        a.number.localeCompare(b.number, undefined, { numeric: true }),
+      )
+    }
+
+    updated = {
+      ...exam,
+      questions: nextQuestions,
+      updatedAt: Date.now(),
+    }
+    await db.exams.put(updated)
   })
 
-  const nextQuestions = [...exam.questions, newQ]
-  if (customNumber?.trim()) {
-    nextQuestions.sort((a, b) =>
-      a.number.localeCompare(b.number, undefined, { numeric: true }),
-    )
+  if (!updated) return undefined
+  if (isGraded) {
+    return gradeAndPersistExam(examId)
   }
-
-  const updated: ExamRecord = {
-    ...exam,
-    questions: nextQuestions,
-    updatedAt: Date.now(),
-  }
-  await db.exams.put(updated)
   return updated
+}
+
+export function canDeleteQuestionFromExam(exam: ExamRecord, questionId: string): boolean {
+  if (exam.questions.length <= 1) return false
+  const target = exam.questions.find((q) => q.id === questionId)
+  if (!target) return false
+  const isTargetGradable = target.includeInScore && target.type !== 'handwritten_skip'
+  if (isTargetGradable) {
+    const gradableCount = exam.questions.filter(
+      (q) => q.includeInScore && q.type !== 'handwritten_skip',
+    ).length
+    if (gradableCount <= 1) return false
+  }
+  return true
 }
 
 export async function deleteQuestionFromExam(
   examId: string,
   questionId: string,
 ): Promise<ExamRecord | undefined> {
-  const exam = await db.exams.get(examId)
-  if (!exam) return undefined
-  if (exam.questions.length <= 1) return exam
-
-  const nextQuestions = exam.questions.filter((q) => q.id !== questionId)
-  if (nextQuestions.length === exam.questions.length) return exam
-
-  const nextIndex = Math.min(exam.currentQuestionIndex || 0, Math.max(0, nextQuestions.length - 1))
-  const nextSummary =
-    exam.status === 'graded'
-      ? computeExamSummary(nextQuestions, exam.subject, exam.manualScores)
-      : exam.summary
-
-  const updated: ExamRecord = {
-    ...exam,
-    questions: nextQuestions,
-    currentQuestionIndex: nextIndex,
-    summary: nextSummary,
-    updatedAt: Date.now(),
-  }
+  let updated: ExamRecord | undefined
 
   await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+    const exam = await db.exams.get(examId)
+    if (!exam) return
+    if (!canDeleteQuestionFromExam(exam, questionId)) {
+      updated = exam
+      return
+    }
+
+    const nextQuestions = exam.questions.filter((q) => q.id !== questionId)
+    const nextIndex = Math.min(exam.currentQuestionIndex || 0, Math.max(0, nextQuestions.length - 1))
+    const nextSummary =
+      exam.status === 'graded'
+        ? computeExamSummary(nextQuestions, exam.subject, exam.manualScores)
+        : exam.summary
+
+    updated = {
+      ...exam,
+      questions: nextQuestions,
+      currentQuestionIndex: nextIndex,
+      summary: nextSummary,
+      updatedAt: Date.now(),
+    }
+
     await db.exams.put(updated)
     await db.wrongQuestions.delete(`${examId}_${questionId}`)
   })

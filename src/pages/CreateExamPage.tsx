@@ -258,6 +258,14 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                   ? true
                   : q.includeInScore,
         }
+        if (
+          nextType === 'math_fill' &&
+          patch.number !== undefined &&
+          patch.number.trim().length > 0 &&
+          patch.subFields === undefined
+        ) {
+          next.subFields = buildMathSubFields(patch.number.trim(), next.subFields?.length ?? 1)
+        }
         if (nextType === 'math_fill' && (!next.subFields || next.subFields.length === 0)) {
           next.subFields = [{ id: `${next.number}-1`, label: next.number }]
         }
@@ -295,6 +303,17 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
       selectedBook ?? undefined,
       roundNumber ?? undefined,
     )
+    const sanitizedQuestions = questions.map((q, i) => {
+      const cleanNumber = q.number.trim() || String(i + 1)
+      if (cleanNumber === q.number) return q
+      return {
+        ...q,
+        number: cleanNumber,
+        ...(q.type === 'math_fill'
+          ? { subFields: buildMathSubFields(cleanNumber, q.subFields?.length ?? 1) }
+          : {}),
+      }
+    })
     const exam: ExamRecord = {
       id: createUid('exam'),
       subject,
@@ -310,7 +329,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
       currentQuestionIndex: 0,
       multiChoiceScoringMode,
       mathEquivalentMode,
-      questions,
+      questions: sanitizedQuestions,
       manualScores: getDefaultManualScores(subject, selectedTemplateId),
       createdAt: now,
       updatedAt: now,
@@ -882,25 +901,28 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                         />
                         <span>題</span>
                       </label>
-                      <select
-                        aria-label={`第 ${q.number} 題題型`}
-                        value={q.type}
-                        onChange={(e) =>
-                          updateQuestionAt(q.id, { type: e.target.value as QuestionType })
-                        }
-                        className="min-w-0 max-w-full rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2.5 py-1.5 text-xs font-bold text-black dark:text-white"
-                      >
-                        <option value="single">單選題</option>
-                        <option value="multi">多選題</option>
-                        <option value="math_fill">數學選填</option>
-                        <option value="handwritten_skip">紙本手寫（不計分）</option>
-                      </select>
+                      <div className="relative min-w-0">
+                        <select
+                          aria-label={`第 ${q.number} 題題型`}
+                          value={q.type}
+                          onChange={(e) =>
+                            updateQuestionAt(q.id, { type: e.target.value as QuestionType })
+                          }
+                          className="min-w-0 max-w-full rounded-xl border border-white/10 bg-[#2C2C2E] pl-2.5 pr-7 py-1.5 text-xs font-bold text-white"
+                        >
+                          <option value="single" className="bg-[#1C1C1E] text-white">單選題</option>
+                          <option value="multi" className="bg-[#1C1C1E] text-white">多選題</option>
+                          <option value="math_fill" className="bg-[#1C1C1E] text-white">數學選填</option>
+                          <option value="handwritten_skip" className="bg-[#1C1C1E] text-white">紙本手寫（不計分）</option>
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+                      </div>
                     </div>
                     <button
                       type="button"
                       aria-label={`刪除第 ${q.number} 題`}
                       onClick={() => removeQuestion(q.id)}
-                      className="h-9 w-9 shrink-0 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A] flex items-center justify-center"
+                      className="h-9 w-9 shrink-0 rounded-xl bg-[#FF453A]/20 text-[#FF453A] flex items-center justify-center"
                     >
                       <Trash2 className="h-4 w-4 shrink-0" />
                     </button>
@@ -956,7 +978,13 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                         <button
                           type="button"
                           onClick={() =>
-                            updateQuestionAt(q.id, { points: Math.max(0, q.points - 1) })
+                            updateQuestionAt(q.id, {
+                              points: Math.max(
+                                0.5,
+                                Math.round((q.points <= 1 ? q.points - 0.5 : q.points - 1) * 10) /
+                                  10,
+                              ),
+                            })
                           }
                           className="h-8 w-8 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] font-bold text-black dark:text-white"
                         >

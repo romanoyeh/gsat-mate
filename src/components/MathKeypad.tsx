@@ -30,6 +30,7 @@ export function MathKeypad({
   const [inputMode, setInputMode] = useState<MathInputMode>(defaultMode)
   const [fractionFocus, setFractionFocus] = useState<'num' | 'den'>('num')
   const [bubbleCols, setBubbleCols] = useState<number>(3)
+  const [bubbleSlotsByField, setBubbleSlotsByField] = useState<Record<string, string[]>>({})
 
   const activeFieldId = fields.some((f) => f.id === selectedFieldId)
     ? selectedFieldId
@@ -99,16 +100,23 @@ export function MathKeypad({
 
   const handleClear = () => {
     triggerHaptic(hapticEnabled)
+    setBubbleSlotsByField((prev) => ({ ...prev, [activeFieldId]: [] }))
     updateActiveField('')
   }
 
-  const chars = [...sanitizeMathString(activeValue)]
-  const effectiveCols = Math.max(bubbleCols, Math.min(8, Math.max(1, chars.length)))
+  const sanitizedActive = sanitizeMathString(activeValue)
+  const cachedSlots = bubbleSlotsByField[activeFieldId]
+  const baseSlots =
+    cachedSlots && cachedSlots.join('') === sanitizedActive
+      ? cachedSlots
+      : [...sanitizedActive]
+  const effectiveCols = Math.max(bubbleCols, Math.min(8, Math.max(1, baseSlots.length)))
 
   const handleBubbleTap = (colIdx: number, token: string) => {
     triggerHaptic(hapticEnabled)
-    const nextSlots: string[] = Array.from({ length: effectiveCols }, (_, i) => chars[i] ?? '')
+    const nextSlots: string[] = Array.from({ length: effectiveCols }, (_, i) => baseSlots[i] ?? '')
     nextSlots[colIdx] = nextSlots[colIdx] === token ? '' : token
+    setBubbleSlotsByField((prev) => ({ ...prev, [activeFieldId]: nextSlots }))
     updateActiveField(nextSlots.join(''))
   }
 
@@ -189,7 +197,7 @@ export function MathKeypad({
 
       {/* Authentic iOS Segmented Control: 數學鍵盤 / 分數模式 / 官方劃記 */}
       <div
-        className="grid grid-cols-3 gap-1 rounded-[16px] bg-neutral-200/80 dark:bg-[#2C2C2E] p-1"
+        className="grid grid-cols-3 gap-1 rounded-[16px] bg-[#1C1C1E] border border-white/10 p-1"
         role="tablist"
         aria-label="數學輸入模式"
       >
@@ -212,10 +220,10 @@ export function MathKeypad({
                 triggerHaptic(hapticEnabled)
                 setInputMode(tab.id)
               }}
-              className={`tap-target flex items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
+              className={`tap-target flex items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
                 active
-                  ? 'bg-white dark:bg-[#636366] text-black dark:text-white shadow-xs'
-                  : 'text-neutral-600 dark:text-[#AEAEB2] hover:text-black dark:hover:text-white'
+                  ? 'bg-white text-black shadow-xs'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -374,7 +382,7 @@ export function MathKeypad({
 
           <div className="space-y-2.5">
             {Array.from({ length: effectiveCols }, (_, colIdx) => {
-              const selectedToken = chars[colIdx] ?? ''
+              const selectedToken = baseSlots[colIdx] ?? ''
               return (
                 <div
                   key={colIdx}

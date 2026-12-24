@@ -24,18 +24,22 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { RenameDialog } from '../components/RenameDialog'
 import {
+  buildMathSubFields,
   createUid,
   getDefaultManualScores,
   getOptionStyleForSubject,
   SUBJECTS,
 } from '../data/subjects'
 import {
+  canDeleteQuestionFromExam,
   deleteQuestionFromExam,
   gradeAndPersistExam,
   renameExam,
   saveExam,
   setManualGradeOverride,
+  toggleQuestionFlag,
   updateExamManualScores,
+  updateQuestionConfigInExam,
   updateQuestionScoring,
   updateQuestionUserAnswer,
 } from '../db/database'
@@ -76,7 +80,9 @@ export function ExamResultPage({
   const [addingManual, setAddingManual] = useState(false)
   const [newManualLabel, setNewManualLabel] = useState('')
   const [newManualMax, setNewManualMax] = useState(10)
+  const [newManualMaxDraft, setNewManualMaxDraft] = useState('10')
   const [maxDrafts, setMaxDrafts] = useState<Record<string, string>>({})
+  const [deductionDrafts, setDeductionDrafts] = useState<Record<string, string>>({})
   const summary = exam.summary
   const subjectMeta = SUBJECTS[exam.subject]
   const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
@@ -174,6 +180,7 @@ export function ExamResultPage({
     await persistManualItems(next)
     setNewManualLabel('')
     setNewManualMax(10)
+    setNewManualMaxDraft('10')
     setAddingManual(false)
   }
 
@@ -183,11 +190,14 @@ export function ExamResultPage({
     await persistManualItems(next)
   }
 
-  // Separate-session 國寫 (50 pts) combined score: 國綜 (scaled to 50) + 國寫 (50) = 100
+  // Separate-session 國寫 (default 50 pts) combined score: 國綜 (scaled to 50) + 國寫
   const chineseWritingItem =
     exam.subject === 'chinese'
       ? manualItems.find((i) => i.includeInTotal === false && i.earnedPoints !== null)
       : undefined
+  const chineseCombinedMax = chineseWritingItem
+    ? Math.round((50 + chineseWritingItem.maxPoints) * 10) / 10
+    : 100
   const chineseCombinedScore =
     chineseWritingItem &&
     chineseWritingItem.earnedPoints !== null &&
@@ -353,12 +363,12 @@ export function ExamResultPage({
           </div>
 
           {chineseCombinedScore !== null && (
-            <div className="rounded-2xl bg-orange-500/12 dark:bg-orange-500/18 border border-orange-500/25 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
-              <span className="text-orange-800 dark:text-orange-300">
+            <div className="rounded-2xl bg-[#0A84FF]/14 border border-[#0A84FF]/30 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
+              <span className="text-[#409CFF]">
                 國文合算（國綜×0.5 ＋ 國寫）
               </span>
-              <span className="text-base font-extrabold text-orange-900 dark:text-orange-200 tabular-nums">
-                {chineseCombinedScore} / 100
+              <span className="text-base font-extrabold text-white tabular-nums">
+                {chineseCombinedScore} / {chineseCombinedMax}
               </span>
             </div>
           )}
@@ -492,7 +502,13 @@ export function ExamResultPage({
                 <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">總分</span>
                 <button
                   type="button"
-                  onClick={() => setNewManualMax((m) => Math.max(1, m - 1))}
+                  onClick={() =>
+                    setNewManualMax((m) => {
+                      const next = Math.max(1, m - 1)
+                      setNewManualMaxDraft(String(next))
+                      return next
+                    })
+                  }
                   className="tap-target h-10 w-10 rounded-xl bg-white dark:bg-[#1C1C1E] font-extrabold text-black dark:text-white"
                 >
                   −
@@ -503,18 +519,27 @@ export function ExamResultPage({
                   min={1}
                   max={128}
                   aria-label="新增項目總分"
-                  value={newManualMax}
+                  value={newManualMaxDraft}
                   onChange={(e) => {
-                    const parsed = Number(e.target.value)
-                    if (Number.isFinite(parsed) && parsed > 0) {
+                    const raw = e.target.value
+                    setNewManualMaxDraft(raw)
+                    const parsed = Number(raw)
+                    if (raw.trim() !== '' && Number.isFinite(parsed) && parsed > 0) {
                       setNewManualMax(Math.max(1, Math.min(128, Math.round(parsed * 10) / 10)))
                     }
                   }}
+                  onBlur={() => setNewManualMaxDraft(String(newManualMax))}
                   className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1C1C1E] text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-white"
                 />
                 <button
                   type="button"
-                  onClick={() => setNewManualMax((m) => Math.min(128, m + 1))}
+                  onClick={() =>
+                    setNewManualMax((m) => {
+                      const next = Math.min(128, m + 1)
+                      setNewManualMaxDraft(String(next))
+                      return next
+                    })
+                  }
                   className="tap-target h-10 w-10 rounded-xl bg-white dark:bg-[#1C1C1E] font-extrabold text-black dark:text-white"
                 >
                   ＋
@@ -832,12 +857,32 @@ export function ExamResultPage({
                     </span>
                   )}
                 </div>
-                <span
-                  className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${badgeMap.cls}`}
-                >
-                  <BadgeIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{badgeMap.label}</span>
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {q.type !== 'handwritten_skip' && (
+                    <button
+                      type="button"
+                      aria-label={q.flagged ? `取消標記第 ${q.number} 題` : `標記第 ${q.number} 題`}
+                      aria-pressed={q.flagged}
+                      onClick={() => {
+                        triggerHaptic(settings.hapticFeedback)
+                        void toggleQuestionFlag(exam.id, q.id)
+                      }}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                        q.flagged
+                          ? 'border-[#FF9F0A]/50 bg-[#FF9F0A]/18 text-[#FF9F0A]'
+                          : 'border-white/10 bg-[#1C1C1E] text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      <Flag className={`h-3.5 w-3.5 shrink-0 ${q.flagged ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
+                  <span
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${badgeMap.cls}`}
+                  >
+                    <BadgeIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{badgeMap.label}</span>
+                  </span>
+                </div>
               </div>
 
               {verdict !== 'excluded' && (() => {
@@ -849,7 +894,12 @@ export function ExamResultPage({
                         type="button"
                         onClick={() => {
                           triggerHaptic(settings.hapticFeedback)
-                          setEditingAnswerQId(isEditingAnswer ? null : q.id)
+                          if (isEditingAnswer) {
+                            setEditingAnswerQId(null)
+                          } else {
+                            setEditingAnswerQId(q.id)
+                            setEditingDeductionQId(null)
+                          }
                         }}
                         aria-expanded={isEditingAnswer}
                         aria-label={`修改第 ${q.number} 題作答`}
@@ -902,6 +952,11 @@ export function ExamResultPage({
                             onChange={(nextVal) => {
                               void updateQuestionUserAnswer(exam.id, q.id, nextVal)
                             }}
+                            onChangeSubFieldCount={(nextCount) => {
+                              void updateQuestionConfigInExam(exam.id, q.id, {
+                                subFields: buildMathSubFields(q.number, nextCount),
+                              })
+                            }}
                             defaultMode={settings.defaultMathInputMode}
                             hapticEnabled={settings.hapticFeedback}
                           />
@@ -934,8 +989,16 @@ export function ExamResultPage({
                   0,
                   Math.round((maxPts - earnedPts) * 100) / 100,
                 )
+                const halfDeduction = Math.round((maxPts / 2) * 100) / 100
                 const isEditing = editingDeductionQId === q.id
                 const hasCustomDeduction = res?.manualDeduction !== undefined
+                const clearDeductionDraft = () =>
+                  setDeductionDrafts((prev) => {
+                    if (!(q.id in prev)) return prev
+                    const copy = { ...prev }
+                    delete copy[q.id]
+                    return copy
+                  })
 
                 return (
                   <div className="space-y-2.5">
@@ -945,7 +1008,7 @@ export function ExamResultPage({
                           實得 {earnedPts} / {maxPts} 分
                         </span>
                         {currentDeduction > 0 && (
-                          <span className="rounded-md bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-1.5 py-0.5 text-[#FF3B30] dark:text-[#FF453A]">
+                          <span className="rounded-md bg-[#FF453A]/18 px-1.5 py-0.5 text-[#FF453A]">
                             扣 {currentDeduction} 分
                           </span>
                         )}
@@ -954,12 +1017,17 @@ export function ExamResultPage({
                         type="button"
                         onClick={() => {
                           triggerHaptic(settings.hapticFeedback)
-                          setEditingDeductionQId(isEditing ? null : q.id)
+                          if (isEditing) {
+                            setEditingDeductionQId(null)
+                          } else {
+                            setEditingDeductionQId(q.id)
+                            setEditingAnswerQId(null)
+                          }
                         }}
                         className={`tap-target shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
                           isEditing || hasCustomDeduction
                             ? 'border-white bg-white/14 text-white'
-                            : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
+                            : 'border-white/10 bg-[#2C2C2E] text-zinc-200'
                         }`}
                       >
                         <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -968,11 +1036,11 @@ export function ExamResultPage({
                     </div>
 
                     {isEditing && (
-                      <div className="rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 space-y-3">
+                      <div className="animate-question-in rounded-2xl bg-[#2C2C2E] p-3 space-y-3">
                         {/* Deduction Stepper */}
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs font-bold">
-                            <span className="text-neutral-600 dark:text-[#AEAEB2]">
+                            <span className="text-[#AEAEB2]">
                               本題扣分（0 ～ {maxPts} 分）
                             </span>
                             <span className="text-white tabular-nums">
@@ -984,6 +1052,7 @@ export function ExamResultPage({
                               type="button"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
+                                clearDeductionDraft()
                                 void updateQuestionScoring(exam.id, q.id, {
                                   manualDeduction: Math.max(
                                     0,
@@ -991,7 +1060,7 @@ export function ExamResultPage({
                                   ),
                                 })
                               }}
-                              className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                              className="tap-target rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               −1
                             </button>
@@ -999,6 +1068,7 @@ export function ExamResultPage({
                               type="button"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
+                                clearDeductionDraft()
                                 void updateQuestionScoring(exam.id, q.id, {
                                   manualDeduction: Math.max(
                                     0,
@@ -1006,7 +1076,7 @@ export function ExamResultPage({
                                   ),
                                 })
                               }}
-                              className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                              className="tap-target rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               −0.5
                             </button>
@@ -1017,22 +1087,26 @@ export function ExamResultPage({
                               min={0}
                               max={maxPts}
                               aria-label={`第 ${q.number} 題扣分`}
-                              value={currentDeduction}
+                              value={deductionDrafts[q.id] ?? String(currentDeduction)}
                               onChange={(e) => {
-                                const raw = e.target.value.trim()
-                                if (raw === '') return
-                                const parsed = Number(raw)
+                                const raw = e.target.value
+                                setDeductionDrafts((prev) => ({ ...prev, [q.id]: raw }))
+                                const trimmed = raw.trim()
+                                if (trimmed === '') return
+                                const parsed = Number(trimmed)
                                 if (!Number.isFinite(parsed)) return
                                 void updateQuestionScoring(exam.id, q.id, {
                                   manualDeduction: parsed,
                                 })
                               }}
+                              onBlur={clearDeductionDraft}
                               className="w-full min-w-0 rounded-xl border border-white bg-white/12 text-center font-extrabold tabular-nums text-white outline-none"
                             />
                             <button
                               type="button"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
+                                clearDeductionDraft()
                                 void updateQuestionScoring(exam.id, q.id, {
                                   manualDeduction: Math.min(
                                     maxPts,
@@ -1040,7 +1114,7 @@ export function ExamResultPage({
                                   ),
                                 })
                               }}
-                              className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                              className="tap-target rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               +0.5
                             </button>
@@ -1048,6 +1122,7 @@ export function ExamResultPage({
                               type="button"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
+                                clearDeductionDraft()
                                 void updateQuestionScoring(exam.id, q.id, {
                                   manualDeduction: Math.min(
                                     maxPts,
@@ -1055,7 +1130,7 @@ export function ExamResultPage({
                                   ),
                                 })
                               }}
-                              className="tap-target rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                              className="tap-target rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               +1
                             </button>
@@ -1068,12 +1143,13 @@ export function ExamResultPage({
                             type="button"
                             onClick={() => {
                               triggerHaptic(settings.hapticFeedback)
+                              clearDeductionDraft()
                               void updateQuestionScoring(exam.id, q.id, { manualDeduction: 0 })
                             }}
                             className={`tap-target rounded-xl py-2 text-xs font-bold border ${
                               currentDeduction === 0
                                 ? 'border-[#0A84FF] bg-[#0A84FF]/20 text-[#409CFF]'
-                                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                                : 'border-white/10 bg-[#1C1C1E] text-zinc-200'
                             }`}
                           >
                             扣 0（全對）
@@ -1082,11 +1158,16 @@ export function ExamResultPage({
                             type="button"
                             onClick={() => {
                               triggerHaptic(settings.hapticFeedback)
+                              clearDeductionDraft()
                               void updateQuestionScoring(exam.id, q.id, {
-                                manualDeduction: Math.round((maxPts / 2) * 100) / 100,
+                                manualDeduction: halfDeduction,
                               })
                             }}
-                            className="tap-target rounded-xl py-2 text-xs font-bold border border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200"
+                            className={`tap-target rounded-xl py-2 text-xs font-bold border ${
+                              currentDeduction === halfDeduction && halfDeduction > 0
+                                ? 'border-[#FF9F0A] bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                : 'border-white/10 bg-[#1C1C1E] text-zinc-200'
+                            }`}
                           >
                             扣一半
                           </button>
@@ -1094,12 +1175,13 @@ export function ExamResultPage({
                             type="button"
                             onClick={() => {
                               triggerHaptic(settings.hapticFeedback)
+                              clearDeductionDraft()
                               void updateQuestionScoring(exam.id, q.id, { manualDeduction: maxPts })
                             }}
                             className={`tap-target rounded-xl py-2 text-xs font-bold border ${
                               currentDeduction === maxPts
-                                ? 'border-[#FF3B30] dark:border-[#FF453A] bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#FF3B30] dark:text-[#FF453A]'
-                                : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-700 dark:text-neutral-200'
+                                ? 'border-[#FF453A] bg-[#FF453A]/20 text-[#FF453A]'
+                                : 'border-white/10 bg-[#1C1C1E] text-zinc-200'
                             }`}
                           >
                             全扣（0 分）
@@ -1107,9 +1189,9 @@ export function ExamResultPage({
                         </div>
 
                         {/* Question Weight + Reset Row */}
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-black/8 dark:border-white/10">
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">
+                            <span className="text-xs font-bold text-[#8E8E93]">
                               配分
                             </span>
                             <button
@@ -1117,15 +1199,16 @@ export function ExamResultPage({
                               aria-label="減少配分"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
+                                clearDeductionDraft()
                                 void updateQuestionScoring(exam.id, q.id, {
                                   points: Math.max(0.5, maxPts - 1),
                                 })
                               }}
-                              className="h-9 w-9 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                              className="h-9 w-9 rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               −
                             </button>
-                            <span className="min-w-[2.5rem] text-center text-xs font-extrabold tabular-nums text-black dark:text-white">
+                            <span className="min-w-[2.5rem] text-center text-xs font-extrabold tabular-nums text-white">
                               {maxPts} 分
                             </span>
                             <button
@@ -1133,11 +1216,12 @@ export function ExamResultPage({
                               aria-label="增加配分"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
+                                clearDeductionDraft()
                                 void updateQuestionScoring(exam.id, q.id, {
                                   points: Math.min(100, maxPts + 1),
                                 })
                               }}
-                              className="h-9 w-9 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/8 dark:border-white/10 text-xs font-extrabold text-black dark:text-white"
+                              className="h-9 w-9 rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-extrabold text-white"
                             >
                               ＋
                             </button>
@@ -1149,24 +1233,25 @@ export function ExamResultPage({
                                 type="button"
                                 onClick={() => {
                                   triggerHaptic(settings.hapticFeedback)
+                                  clearDeductionDraft()
                                   void updateQuestionScoring(exam.id, q.id, {
                                     manualDeduction: null,
                                   })
                                 }}
-                                className="inline-flex items-center gap-1 rounded-xl bg-black/8 dark:bg-white/12 px-2.5 py-2 text-xs font-bold text-neutral-700 dark:text-neutral-200"
+                                className="inline-flex items-center gap-1 rounded-xl bg-white/12 px-2.5 py-2 text-xs font-bold text-zinc-200"
                               >
                                 <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                                 <span>還原</span>
                               </button>
                             )}
-                            {exam.questions.length > 1 && (
+                            {canDeleteQuestionFromExam(exam, q.id) && (
                               <button
                                 type="button"
                                 onClick={() => {
                                   triggerHaptic(settings.hapticFeedback)
                                   setDeleteTarget(q)
                                 }}
-                                className="inline-flex items-center gap-1 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-2.5 py-2 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
+                                className="inline-flex items-center gap-1 rounded-xl bg-[#FF453A]/18 px-2.5 py-2 text-xs font-bold text-[#FF453A]"
                               >
                                 <Trash2 className="h-3.5 w-3.5 shrink-0" />
                                 <span>刪除此題</span>
@@ -1180,7 +1265,7 @@ export function ExamResultPage({
                 )
               })()}
 
-              {verdict === 'excluded' && exam.questions.length > 1 && (
+              {verdict === 'excluded' && canDeleteQuestionFromExam(exam, q.id) && (
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -1188,7 +1273,7 @@ export function ExamResultPage({
                       triggerHaptic(settings.hapticFeedback)
                       setDeleteTarget(q)
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-3 py-1.5 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A]"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#FF453A]/18 px-3 py-1.5 text-xs font-bold text-[#FF453A]"
                   >
                     <Trash2 className="h-3.5 w-3.5 shrink-0" />
                     <span>刪除此題</span>

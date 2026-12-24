@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 interface RenameDialogProps {
@@ -24,6 +24,16 @@ function RenameDialogForm({
 }: Omit<RenameDialogProps, 'open'>) {
   const [value, setValue] = useState(initialValue)
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) {
+        onCancel()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [saving, onCancel])
 
   const trimmed = value.trim()
 

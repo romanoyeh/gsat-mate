@@ -11,7 +11,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { MathKeypad } from '../components/MathKeypad'
@@ -77,6 +77,15 @@ export function WrongQuestionsPage({
   const [practiceItemId, setPracticeItemId] = useState<string | null>(null)
   const [practiceAnswer, setPracticeAnswer] = useState<AnswerValue | null>(null)
   const [practiceFeedback, setPracticeFeedback] = useState<'correct' | 'wrong' | null>(null)
+
+  useEffect(() => {
+    if (!practiceItemId) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPracticeItemId(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [practiceItemId])
 
   const activeRecords = useMemo(
     () => wrongQuestions.filter((w) => !w.removed),
@@ -313,7 +322,7 @@ export function WrongQuestionsPage({
                         bookName: selectedBook.bookName,
                       })
                     }}
-                    className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-black/6 dark:bg-white/10 text-neutral-600 dark:text-[#AEAEB2]"
+                    className="shrink-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#AEAEB2]"
                   >
                     <Pencil className="h-3.5 w-3.5 shrink-0" />
                   </button>
@@ -356,7 +365,7 @@ export function WrongQuestionsPage({
         /* ============ LEVEL 2: Inside One Workbook ============ */
         <div className="space-y-4">
           {(roundOptions.length > 1 || flaggedInBookCount > 0) && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
               {roundOptions.length > 1 && (
                 <>
                   <button
@@ -537,7 +546,7 @@ export function WrongQuestionsPage({
         /* ============ LEVEL 1: Subject-Categorized Workbook List ============ */
         <div className="space-y-4">
           {/* Subject Filter Chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => {

@@ -58,6 +58,22 @@ export function isAnswerFilled(answer: AnswerValue | null | undefined): boolean 
   return false
 }
 
+export function isQuestionAnswerComplete(
+  answer: AnswerValue | null | undefined,
+  question: Pick<QuestionConfig, 'type' | 'subFields'>,
+): boolean {
+  if (!answer || !isAnswerFilled(answer)) return false
+  if (
+    question.type === 'math_fill' &&
+    answer.kind === 'math_fill' &&
+    question.subFields &&
+    question.subFields.length > 1
+  ) {
+    return question.subFields.every((sf) => sanitizeMathString(answer.fields[sf.id] ?? '').length > 0)
+  }
+  return true
+}
+
 export function formatAnswerDisplay(
   answer: AnswerValue | null | undefined,
   question?: Pick<QuestionConfig, 'subFields' | 'type'>,
@@ -451,11 +467,17 @@ export function computeExamSummary(
   const accuracy =
     scoredQuestions > 0 ? Math.round((correctCount / scoredQuestions) * 1000) / 10 : 0
 
-  // For GSAT Science (full score 128), compute proportional 128-point score: (earned / max) * 128
+  // For GSAT Science (full score 128), compute proportional 128-point score.
+  // When manual non-choice scores are entered (< 128), keep manual scores exact and scale only the objective share to (128 - manualMax).
   const isScienceScaled = subject === 'science' && roundedMax > 0
   const scaledMaxPoints = isScienceScaled ? 128 : undefined
   const scaledScore = isScienceScaled
-    ? Math.round((roundedEarned / roundedMax) * 128 * 10) / 10
+    ? roundedManualMax > 0 && roundedManualMax < 128 && roundedObjMax > 0
+      ? Math.round(
+          ((roundedObjEarned / roundedObjMax) * (128 - roundedManualMax) + roundedManualEarned) *
+            10,
+        ) / 10
+      : Math.round((roundedEarned / roundedMax) * 128 * 10) / 10
     : undefined
 
   return {

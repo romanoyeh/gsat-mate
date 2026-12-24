@@ -9,6 +9,7 @@ import {
 } from '../data/subjects'
 import {
   appendQuestionToExam,
+  canDeleteQuestionFromExam,
   clearAllData,
   createExam,
   db,
@@ -18,6 +19,7 @@ import {
   importDataFromJson,
   seedSampleVerificationData,
   setManualGradeOverride,
+  toggleQuestionFlag,
   updateExamManualScores,
   updateQuestionConfigInExam,
   updateQuestionCorrectAnswer,
@@ -26,7 +28,11 @@ import {
   updateWrongQuestion,
 } from '../db/database'
 import type { ExamRecord } from '../types/exam'
-import { computeCeecMultiPoints, gradeExam } from '../utils/gradingEngine'
+import {
+  computeCeecMultiPoints,
+  gradeExam,
+  isQuestionAnswerComplete,
+} from '../utils/gradingEngine'
 import { compareMathAnswers, joinFractionInput, splitFractionInput } from '../utils/mathEngine'
 
 describe('Math Normalization & Comparison Engine', () => {
@@ -1050,6 +1056,130 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     expect(reverted?.summary?.accuracy).toBe(50)
     expect(reverted?.summary?.scaledScore).toBe(64)
     expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(1)
+  })
+
+  it('keeps graded summary and wrong bank immediately synced on key/config/flag/append edits, guards last gradable question, and handles fraction/incomplete math edge cases', async () => {
+    // 1. Fraction denominator-first input & stray operator guards
+    expect(joinFractionInput('', '', '4')).toBe('/4')
+    expect(splitFractionInput('/4')).toEqual({ sign: '', numerator: '', denominator: '4' })
+    expect(compareMathAnswers('-', '-3', true).verdict).toBe('wrong')
+    expect(compareMathAnswers('√', '√3', true).verdict).toBe('wrong')
+    expect(compareMathAnswers('/4', '1/4', true).verdict).toBe('wrong')
+    expect(compareMathAnswers('3/', '3/4', true).verdict).toBe('wrong')
+
+    // 2. Multi-field completeness helper
+    const multiFillQ = createQuestion({
+      number: '13',
+      type: 'math_fill',
+      points: 5,
+      subFields: [
+        { id: '13-1', label: '13-1' },
+        { id: '13-2', label: '13-2' },
+      ],
+    })
+    expect(
+      isQuestionAnswerComplete({ kind: 'math_fill', fields: { '13-1': '-3' } }, multiFillQ),
+    ).toBe(false)
+    expect(
+      isQuestionAnswerComplete(
+        { kind: 'math_fill', fields: { '13-1': '-3', '13-2': '1/2' } },
+        multiFillQ,
+      ),
+    ).toBe(true)
+
+    // 3. Post-grading sync for updateQuestionCorrectAnswer, updateQuestionConfigInExam, toggleQuestionFlag, appendQuestionToExam
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 5, points: 2 })
+    const q2 = createQuestion({ number: '2', type: 'single', optionCount: 5, points: 2 })
+    const hw = createQuestion({ number: '3', type: 'handwritten_skip' })
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'A' }
+    q2.userAnswer = { kind: 'single', choice: 'B' }
+    q2.correctAnswer = { kind: 'single', choice: 'C' }
+
+    const exam: ExamRecord = {
+      id: createUid('exam_audit_sync'),
+      subject: 'science',
+      title: '自然同步與保護測試',
+      examDate: '2026-12-24',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6600,
+      elapsedSec: 500,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1, q2, hw],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    await createExam(exam)
+    await gradeAndPersistExam(exam.id)
+
+    // Toggle flag after grading immediately updates wrongQuestions
+    await toggleQuestionFlag(exam.id, q2.id)
+    const wrongAfterFlag = await db.wrongQuestions.get(`${exam.id}_${q2.id}`)
+    expect(wrongAfterFlag?.flagged).toBe(true)
+
+    // Edit answer key on graded exam immediately re-grades & removes wrong record
+    const afterKey = await updateQuestionCorrectAnswer(exam.id, q2.id, { kind: 'single', choice: 'B' })
+    expect(afterKey?.summary?.earnedPoints).toBe(4)
+    expect(afterKey?.summary?.accuracy).toBe(100)
+    expect(await db.wrongQuestions.where('examId').equals(exam.id).count()).toBe(0)
+
+    // Change config (points) on graded exam immediately re-grades & clears stale manualDeduction
+    await updateQuestionScoring(exam.id, q1.id, { manualDeduction: 1 })
+    const afterConfig = await updateQuestionConfigInExam(exam.id, q1.id, { points: 4 })
+    expect(afterConfig?.questions[0].points).toBe(4)
+    expect(afterConfig?.questions[0].gradeResult?.manualDeduction).toBeUndefined()
+    expect(afterConfig?.summary?.maxPoints).toBe(6)
+    expect(afterConfig?.summary?.earnedPoints).toBe(6)
+
+    // Append question to graded exam immediately updates totalQuestions & excludedQuestions
+    const afterAppend = await appendQuestionToExam(exam.id, '4')
+    expect(afterAppend?.summary?.totalQuestions).toBe(4)
+    expect(afterAppend?.summary?.excludedQuestions).toBe(2)
+
+    // Deleting a non-gradable handwritten question is allowed, while deleting last gradable question is blocked
+    const gradablesNow = afterAppend!.questions.filter(
+      (q) => q.includeInScore && q.type !== 'handwritten_skip',
+    )
+    expect(gradablesNow).toHaveLength(3)
+    expect(canDeleteQuestionFromExam(afterAppend!, hw.id)).toBe(true)
+    const appendedQ = afterAppend!.questions.find((q) => q.number === '4')!
+    await deleteQuestionFromExam(exam.id, appendedQ.id)
+    const afterDelQ2 = await deleteQuestionFromExam(exam.id, q2.id)
+    expect(canDeleteQuestionFromExam(afterDelQ2!, q1.id)).toBe(false)
+    const blocked = await deleteQuestionFromExam(exam.id, q1.id)
+    expect(blocked?.questions.some((q) => q.id === q1.id)).toBe(true)
+
+    // 4. Science 128-pt proportional scaling with excluded objective questions + manual non-choice score (32 max)
+    const sciQ1 = createQuestion({ number: '1', type: 'single', optionCount: 5, points: 2 })
+    const sciQ2 = createQuestion({ number: '2', type: 'single', optionCount: 5, points: 2 })
+    sciQ1.userAnswer = { kind: 'single', choice: 'A' }
+    sciQ1.correctAnswer = { kind: 'single', choice: 'A' }
+    sciQ2.userAnswer = { kind: 'single', choice: 'B' }
+    sciQ2.correctAnswer = { kind: 'single', choice: 'C' }
+    const sciExam: ExamRecord = {
+      id: createUid('exam_sci_scale_manual'),
+      subject: 'science',
+      title: '自然非選合算換算測試',
+      examDate: '2026-12-24',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6600,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [sciQ1, sciQ2],
+      manualScores: [{ id: 'sci_nonchoice', label: '非選', maxPoints: 32, earnedPoints: 20 }],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    const sciGraded = gradeExam(sciExam)
+    // Objective: 2/4 = 50% scaled to (128 - 32 = 96) => 48. Plus manual 20 => 68.0 / 128
+    expect(sciGraded.summary?.scaledScore).toBe(68)
+    expect(sciGraded.summary?.scaledMaxPoints).toBe(128)
   })
 })
 

@@ -14,19 +14,16 @@ import type { ExamRecord, SubjectId } from '../types/exam'
 
 interface StatisticsPageProps {
   exams: ExamRecord[]
-  resolvedTheme: 'light' | 'dark'
   onBack: () => void
   onOpenResult: (examId: string) => void
 }
 
 export function StatisticsPage({
   exams,
-  resolvedTheme,
   onBack,
   onOpenResult,
 }: StatisticsPageProps) {
   const [selectedSubject, setSelectedSubject] = useState<'all' | SubjectId>('all')
-  const isDark = resolvedTheme === 'dark'
 
   const gradedExams = exams
     .filter((e) => e.status === 'graded' && e.summary)
@@ -93,13 +90,13 @@ export function StatisticsPage({
         >
           <ArrowLeft className="h-5 w-5 shrink-0" />
         </button>
-        <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+        <h1 className="text-2xl font-extrabold tracking-tight text-white">
           成績統計
         </h1>
       </header>
 
       {/* Subject Filter */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setSelectedSubject('all')}
@@ -165,26 +162,23 @@ export function StatisticsPage({
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke={isDark ? '#2C2C2E' : '#E5E7EB'}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="#2C2C2E" />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 11, fill: isDark ? '#8E8E93' : '#64748B' }}
-                  axisLine={{ stroke: isDark ? '#38383A' : '#CBD5E1' }}
+                  tick={{ fontSize: 11, fill: '#8E8E93' }}
+                  axisLine={{ stroke: '#38383A' }}
                 />
                 <YAxis
                   domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: isDark ? '#8E8E93' : '#64748B' }}
-                  axisLine={{ stroke: isDark ? '#38383A' : '#CBD5E1' }}
+                  tick={{ fontSize: 11, fill: '#8E8E93' }}
+                  axisLine={{ stroke: '#38383A' }}
                 />
                 <Tooltip
                   contentStyle={{
                     borderRadius: '16px',
-                    backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
-                    border: isDark ? '1px solid #38383A' : '1px solid #E2E8F0',
-                    color: isDark ? '#FFFFFF' : '#000000',
+                    backgroundColor: '#1C1C1E',
+                    border: '1px solid #38383A',
+                    color: '#FFFFFF',
                     fontSize: '12px',
                   }}
                   formatter={(value) => [`${value}%`, '正確率']}
@@ -202,7 +196,7 @@ export function StatisticsPage({
                   dot={{
                     r: 5,
                     fill: '#FFFFFF',
-                    stroke: isDark ? '#1C1C1E' : '#FFFFFF',
+                    stroke: '#1C1C1E',
                     strokeWidth: 2,
                   }}
                   activeDot={{ r: 7 }}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 interface ConfirmDialogProps {
@@ -10,12 +10,11 @@ interface ConfirmDialogProps {
   danger?: boolean
   requireDoubleConfirm?: boolean
   secondConfirmPrompt?: string
-  onConfirm: () => void
+  onConfirm: () => void | Promise<void>
   onCancel: () => void
 }
 
-export function ConfirmDialog({
-  open,
+function ConfirmDialogContent({
   title,
   description,
   confirmLabel = '確認',
@@ -25,22 +24,36 @@ export function ConfirmDialog({
   secondConfirmPrompt = '請再次點擊下方按鈕以確認此不可復原的操作',
   onConfirm,
   onCancel,
-}: ConfirmDialogProps) {
+}: Omit<ConfirmDialogProps, 'open'>) {
   const [step, setStep] = useState<1 | 2>(1)
+  const [busy, setBusy] = useState(false)
 
-  if (!open) return null
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) {
+        onCancel()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [busy, onCancel])
 
-  const handlePrimary = () => {
+  const handlePrimary = async () => {
+    if (busy) return
     if (requireDoubleConfirm && step === 1) {
       setStep(2)
       return
     }
-    setStep(1)
-    onConfirm()
+    setBusy(true)
+    try {
+      await onConfirm()
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleCancel = () => {
-    setStep(1)
+    if (busy) return
     onCancel()
   }
 
@@ -69,19 +82,21 @@ export function ConfirmDialog({
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
           <button
             type="button"
-            onClick={handlePrimary}
-            className={`tap-target w-full rounded-2xl px-5 py-3.5 text-base font-bold transition-colors ${
+            disabled={busy}
+            onClick={() => void handlePrimary()}
+            className={`tap-target w-full rounded-2xl px-5 py-3.5 text-base font-bold transition-colors disabled:opacity-50 ${
               danger
                 ? 'bg-[#FF453A] text-white hover:opacity-90'
                 : 'bg-white text-black hover:opacity-90'
             }`}
           >
-            {step === 2 ? `確定執行：${confirmLabel}` : confirmLabel}
+            {busy ? '處理中…' : step === 2 ? `確定執行：${confirmLabel}` : confirmLabel}
           </button>
           <button
             type="button"
+            disabled={busy}
             onClick={handleCancel}
-            className="tap-target w-full rounded-2xl bg-[#1C1C1E] border border-white/10 px-5 py-3.5 text-base font-semibold text-white hover:bg-[#2C2C2E] transition-colors"
+            className="tap-target w-full rounded-2xl bg-[#1C1C1E] border border-white/10 px-5 py-3.5 text-base font-semibold text-white hover:bg-[#2C2C2E] transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -90,4 +105,9 @@ export function ConfirmDialog({
     </div>,
     document.body,
   )
+}
+
+export function ConfirmDialog({ open, ...props }: ConfirmDialogProps) {
+  if (!open) return null
+  return <ConfirmDialogContent {...props} />
 }

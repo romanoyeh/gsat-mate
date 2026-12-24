@@ -463,6 +463,26 @@ export function compareMathAnswers(
     }
   }
 
+  // Incomplete stray symbols (e.g. lone '-', '+', '±', '√', '/') are wrong, not manual confirmation
+  if (!/[\da-zA-Zπ]/.test(userNorm)) {
+    return {
+      verdict: 'wrong',
+      note: '作答未輸入完整數字',
+      normalizedUser: userNorm,
+      normalizedCorrect: correctNorm,
+    }
+  }
+
+  // Incomplete fraction missing numerator or denominator (e.g. '/4' or '3/')
+  if (userNorm.startsWith('/') || userNorm.endsWith('/')) {
+    return {
+      verdict: 'wrong',
+      note: '分數未輸入完整',
+      normalizedUser: userNorm,
+      normalizedCorrect: correctNorm,
+    }
+  }
+
   if (!equivalentMode) {
     // Strict mode: check if numerically equivalent to warn / offer manual check instead of silently failing complex radicals
     const uRad = parseQuadraticRadical(userNorm)
@@ -594,5 +614,5 @@ export function joinFractionInput(
   const den = denominator.trim()
   if (!num && !den) return sign
   if (!den) return `${sign}${num}`
-  return `${sign}${num || '0'}/${den}`
+  return `${sign}${num}/${den}`
 }

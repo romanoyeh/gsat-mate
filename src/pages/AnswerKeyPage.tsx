@@ -11,13 +11,14 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import {
+  canDeleteQuestionFromExam,
   deleteQuestionFromExam,
   updateQuestionConfigInExam,
   updateQuestionCorrectAnswer,
@@ -28,6 +29,7 @@ import {
   getGradableQuestions,
   gradeQuestion,
   isAnswerFilled,
+  isQuestionAnswerComplete,
 } from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
 
@@ -46,7 +48,9 @@ export function AnswerKeyPage({
 }: AnswerKeyPageProps) {
   const gradableQuestions = getGradableQuestions(exam.questions)
   const [rawIdx, setRawIdx] = useState<number>(() => {
-    const firstMissing = gradableQuestions.findIndex((q) => !isAnswerFilled(q.correctAnswer))
+    const firstMissing = gradableQuestions.findIndex(
+      (q) => !isQuestionAnswerComplete(q.correctAnswer, q),
+    )
     return firstMissing >= 0 ? firstMissing : 0
   })
   const [showTypeBar, setShowTypeBar] = useState<boolean>(exam.subject === 'science')
@@ -55,14 +59,29 @@ export function AnswerKeyPage({
   const [confirmIncompleteOpen, setConfirmIncompleteOpen] = useState<boolean>(false)
   const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
   const [grading, setGrading] = useState<boolean>(false)
+  const autoAdvanceTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current)
+      }
+    }
+  }, [])
 
   const idx = Math.min(rawIdx, Math.max(0, gradableQuestions.length - 1))
   const current = gradableQuestions[idx]
-  const enteredCount = gradableQuestions.filter((q) => isAnswerFilled(q.correctAnswer)).length
+  const enteredCount = gradableQuestions.filter((q) =>
+    isQuestionAnswerComplete(q.correctAnswer, q),
+  ).length
   const missingCount = gradableQuestions.length - enteredCount
   const subjectMeta = SUBJECTS[exam.subject]
 
   const moveNext = () => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current)
+      autoAdvanceTimerRef.current = null
+    }
     if (idx < gradableQuestions.length - 1) {
       setRawIdx(idx + 1)
     }
@@ -70,6 +89,10 @@ export function AnswerKeyPage({
 
   const handleCorrectAnswerChange = async (nextVal: AnswerValue | null) => {
     if (!current) return
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current)
+      autoAdvanceTimerRef.current = null
+    }
     await updateQuestionCorrectAnswer(exam.id, current.id, nextVal)
 
     if (
@@ -78,9 +101,11 @@ export function AnswerKeyPage({
       settings.autoAdvanceAnswerKey &&
       idx < gradableQuestions.length - 1
     ) {
-      window.setTimeout(() => {
+      const targetIdx = idx
+      autoAdvanceTimerRef.current = window.setTimeout(() => {
+        autoAdvanceTimerRef.current = null
         setRawIdx((prev) =>
-          prev === idx && prev < gradableQuestions.length - 1 ? prev + 1 : prev,
+          prev === targetIdx && prev < gradableQuestions.length - 1 ? prev + 1 : prev,
         )
       }, 160)
     }
@@ -175,7 +200,7 @@ export function AnswerKeyPage({
           <button
             type="button"
             onClick={() => setShowGrid((v) => !v)}
-            className="shrink-0 font-bold text-white"
+            className="min-h-[38px] shrink-0 rounded-full bg-[#1C1C1E] border border-white/14 px-3.5 py-1.5 text-xs font-bold text-white"
           >
             {showGrid ? '收合' : '跳題'}
           </button>
@@ -189,7 +214,7 @@ export function AnswerKeyPage({
           <div className="animate-question-in card-apple p-3.5">
             <div className="grid grid-cols-5 gap-2">
               {gradableQuestions.map((q, i) => {
-                const hasKey = isAnswerFilled(q.correctAnswer)
+                const hasKey = isQuestionAnswerComplete(q.correctAnswer, q)
                 const isCur = i === idx
                 return (
                   <button
@@ -243,7 +268,7 @@ export function AnswerKeyPage({
                   <span>題型</span>
                 </button>
               )}
-              {exam.questions.length > 1 && (
+              {canDeleteQuestionFromExam(exam, current.id) && (
                 <button
                   type="button"
                   aria-label={`刪除第 ${current.number} 題`}
@@ -251,7 +276,7 @@ export function AnswerKeyPage({
                     triggerHaptic(settings.hapticFeedback)
                     setDeleteTarget(current)
                   }}
-                  className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 text-[#FF3B30] dark:text-[#FF453A]"
+                  className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF453A]/18 text-[#FF453A]"
                 >
                   <Trash2 className="h-4 w-4 shrink-0" />
                 </button>
@@ -392,9 +417,13 @@ export function AnswerKeyPage({
             <span>
               {grading
                 ? '批改中…'
-                : missingCount === 0
-                  ? '開始批改'
-                  : `開始批改（剩 ${missingCount} 題）`}
+                : exam.status === 'graded'
+                  ? missingCount === 0
+                    ? '完成並回報告'
+                    : `完成並回報告（剩 ${missingCount} 題未填）`
+                  : missingCount === 0
+                    ? '開始批改'
+                    : `開始批改（剩 ${missingCount} 題）`}
             </span>
           </button>
         </div>

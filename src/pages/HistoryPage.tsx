@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RenameDialog } from '../components/RenameDialog'
@@ -51,6 +51,15 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
   const [actionTarget, setActionTarget] = useState<ExamRecord | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ExamRecord | null>(null)
   const [renameTarget, setRenameTarget] = useState<ExamRecord | null>(null)
+
+  useEffect(() => {
+    if (!actionTarget) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActionTarget(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [actionTarget])
 
   const subjectScoped = useMemo(
     () => exams.filter((e) => subjectFilter === 'all' || e.subject === subjectFilter),
@@ -172,16 +181,16 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="搜尋題本或考試名稱"
-            className="w-full min-h-[46px] rounded-2xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] pl-10 pr-9 py-2.5 text-sm font-semibold text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-[#8E8E93] outline-none focus:border-white"
+            className="w-full min-h-[46px] rounded-2xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] pl-10 pr-11 py-2.5 text-sm font-semibold text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-[#8E8E93] outline-none focus:border-white"
           />
           {searchQuery && (
             <button
               type="button"
               aria-label="清除搜尋"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-black/8 dark:bg-white/12 text-neutral-600 dark:text-neutral-300"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-zinc-200"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -204,7 +213,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
 
       {/* Expandable 1-Tap Sort Pills */}
       {showSortMenu && (
-        <div className="card-apple p-2.5 flex flex-wrap gap-1.5" role="group" aria-label="排序方式">
+        <div className="animate-question-in card-apple p-2.5 flex flex-wrap gap-1.5" role="group" aria-label="排序方式">
           {SORT_OPTIONS.map((opt) => {
             const active = sortMode === opt.id
             return (
@@ -229,7 +238,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
       )}
 
       {/* Subject Filter Chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
         <button
           type="button"
           onClick={() => {
@@ -268,7 +277,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
 
       {/* 1-Tap Workbook Quick-Search Chips (Zero Typing!) */}
       {workbookChips.length > 1 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5" aria-label="快速篩選題本">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5" aria-label="快速篩選題本">
           <button
             type="button"
             onClick={() => setBookFilter(null)}
@@ -398,7 +407,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   type="button"
                   aria-label={`更多操作 ${exam.title}`}
                   onClick={() => setActionTarget(exam)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-neutral-400 dark:text-[#8E8E93] hover:bg-black/5 dark:hover:bg-white/8"
+                  className="tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#8E8E93] hover:bg-white/8"
                 >
                   <MoreHorizontal className="h-5 w-5 shrink-0" />
                 </button>

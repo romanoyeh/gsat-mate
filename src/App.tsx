@@ -73,8 +73,6 @@ export function App() {
   const settingsRecord = useLiveQuery(() => db.settings.get('default'), [])
   const settings = settingsRecord ? { ...DEFAULT_SETTINGS, ...settingsRecord } : DEFAULT_SETTINGS
 
-  const resolvedTheme = 'dark' as const
-
   // Always enforce pure-black dark mode & iPhone status bar theme-color
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
@@ -306,7 +304,6 @@ export function App() {
         {route.page === 'stats' && (
           <StatisticsPage
             exams={exams}
-            resolvedTheme={resolvedTheme}
             onBack={() => navigate({ page: 'home' })}
             onOpenResult={(examId) => navigate({ page: 'result', examId })}
           />

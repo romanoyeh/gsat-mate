@@ -24,6 +24,7 @@ import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import {
   appendQuestionToExam,
+  canDeleteQuestionFromExam,
   computeExamElapsedSec,
   deleteQuestionFromExam,
   toggleQuestionFlag,
@@ -67,10 +68,17 @@ export function ExamTakingPage({
   const runStartMsRef = useRef<number | null>(
     isGradedReview ? null : (exam.timerRunningSince ?? null),
   )
+  const examIdRef = useRef(exam.id)
+  const isGradedReviewRef = useRef(isGradedReview)
   const baseElapsedSecRef = useRef<number>(exam.elapsedSec || 0)
   const overtimeAlertedRef = useRef<boolean>(
     exam.timerEnabled && computeExamElapsedSec(exam) >= exam.timerDurationSec,
   )
+
+  useEffect(() => {
+    examIdRef.current = exam.id
+    isGradedReviewRef.current = isGradedReview
+  }, [exam.id, isGradedReview])
 
   useEffect(() => {
     elapsedSecRef.current = elapsedSec
@@ -79,6 +87,21 @@ export function ExamTakingPage({
   useEffect(() => {
     currentIndexRef.current = currentIndex
   }, [currentIndex])
+
+  // Settle timer cleanly if unmounted via browser back / hashchange (screen-off keeps component mounted)
+  useEffect(() => {
+    return () => {
+      if (!isGradedReviewRef.current && runStartMsRef.current !== null) {
+        const delta = Math.max(0, Math.floor((Date.now() - runStartMsRef.current) / 1000))
+        const settled = baseElapsedSecRef.current + delta
+        runStartMsRef.current = null
+        void updateExamTimerState(examIdRef.current, {
+          elapsedSec: settled,
+          timerRunningSince: null,
+        })
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (!exam.timerEnabled || timerPaused || isGradedReview) {
@@ -362,7 +385,7 @@ export function ExamTakingPage({
 
         {/* Mode Switch + Timer */}
         <div className="flex items-center justify-between gap-2">
-          <div className="grid grid-cols-2 rounded-xl bg-black/6 dark:bg-[#2C2C2E] p-1 flex-1 max-w-[208px]">
+          <div className="grid grid-cols-2 rounded-xl bg-[#1C1C1E] border border-white/10 p-1 flex-1 max-w-[208px]">
             <button
               type="button"
               id="mode-single-btn"
@@ -372,8 +395,8 @@ export function ExamTakingPage({
               }}
               className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                 viewMode === 'single'
-                  ? 'bg-white dark:bg-[#636366] text-black dark:text-white shadow-2xs'
-                  : 'text-neutral-600 dark:text-[#AEAEB2]'
+                  ? 'bg-white text-black shadow-2xs'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <SquareCheckBig className="h-3.5 w-3.5 shrink-0" />
@@ -388,8 +411,8 @@ export function ExamTakingPage({
               }}
               className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                 viewMode === 'sheet'
-                  ? 'bg-white dark:bg-[#636366] text-black dark:text-white shadow-2xs'
-                  : 'text-neutral-600 dark:text-[#AEAEB2]'
+                  ? 'bg-white text-black shadow-2xs'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
@@ -397,7 +420,11 @@ export function ExamTakingPage({
             </button>
           </div>
 
-          {exam.timerEnabled && (
+          {isGradedReview ? (
+            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-[#0A84FF]/35 bg-[#0A84FF]/14 px-3 py-1.5 text-xs font-bold text-[#409CFF]">
+              修改作答・自動重算
+            </span>
+          ) : exam.timerEnabled ? (
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
@@ -405,10 +432,10 @@ export function ExamTakingPage({
                 aria-label={timerPaused ? '繼續計時' : '暫停計時'}
                 className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums border ${
                   isOvertime
-                    ? 'border-[#FF453A]/40 bg-[#FF453A]/15 text-[#FF3B30] dark:text-[#FF453A]'
+                    ? 'border-[#FF453A]/40 bg-[#FF453A]/15 text-[#FF453A]'
                     : timerPaused
-                      ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/15 text-[#C26900] dark:text-[#FF9F0A]'
-                      : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
+                      ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/15 text-[#FF9F0A]'
+                      : 'border-white/10 bg-[#1C1C1E] text-white'
                 }`}
               >
                 <Clock className="h-3.5 w-3.5 shrink-0" />
@@ -428,13 +455,13 @@ export function ExamTakingPage({
                   type="button"
                   onClick={() => void handleResetTimer()}
                   aria-label="重設計時"
-                  className="min-h-[40px] min-w-[40px] shrink-0 inline-flex items-center justify-center rounded-xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]"
+                  className="min-h-[40px] min-w-[40px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 bg-[#1C1C1E] text-zinc-300"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                 </button>
               )}
             </div>
-          )}
+          ) : null}
         </div>
 
         <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
@@ -477,7 +504,7 @@ export function ExamTakingPage({
                     <span>題型</span>
                   </button>
                 )}
-                {exam.questions.length > 1 && (
+                {canDeleteQuestionFromExam(exam, question.id) && (
                   <button
                     type="button"
                     aria-label={`刪除第 ${question.number} 題`}
@@ -485,7 +512,7 @@ export function ExamTakingPage({
                       triggerHaptic(settings.hapticFeedback)
                       setDeleteTarget(question)
                     }}
-                    className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 text-[#FF3B30] dark:text-[#FF453A]"
+                    className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF453A]/18 text-[#FF453A]"
                   >
                     <Trash2 className="h-4 w-4 shrink-0" />
                   </button>
@@ -559,8 +586,8 @@ export function ExamTakingPage({
                   }}
                   className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
                     sheetDeleteMode
-                      ? 'bg-[#FF3B30] dark:bg-[#FF453A] text-white'
-                      : 'bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 text-[#FF3B30] dark:text-[#FF453A]'
+                      ? 'bg-[#FF453A] text-white'
+                      : 'bg-[#FF453A]/18 text-[#FF453A]'
                   }`}
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0" />
@@ -570,8 +597,8 @@ export function ExamTakingPage({
             </div>
 
             {sheetDeleteMode && (
-              <div className="rounded-2xl bg-[#FF3B30]/12 dark:bg-[#FF453A]/18 px-3.5 py-2 text-xs font-bold text-[#FF3B30] dark:text-[#FF453A] text-center">
-                點擊任一題號即可刪除（未作答題目一鍵刪除，已作答題目會先確認）
+              <div className="rounded-2xl bg-[#FF453A]/18 px-3.5 py-2 text-xs font-bold text-[#FF453A] text-center">
+                點擊任一題號即可刪除（未作答題目一鍵刪除，已作答題目會先確認；最後一計分題受保護）
               </div>
             )}
 
@@ -580,6 +607,7 @@ export function ExamTakingPage({
                 const isHandwritten = q.type === 'handwritten_skip'
                 const filled = isAnswerFilled(q.userAnswer)
                 const isCurrent = idx === safeIndex
+                const canDeleteTile = canDeleteQuestionFromExam(exam, q.id)
                 const shortAns = isHandwritten
                   ? '手寫'
                   : filled
@@ -587,16 +615,17 @@ export function ExamTakingPage({
                     : '—'
 
                 let tileStyle =
-                  'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white'
+                  'border-white/10 bg-[#1C1C1E] text-white'
                 if (sheetDeleteMode) {
-                  tileStyle =
-                    'border-[#FF3B30]/55 dark:border-[#FF453A]/55 bg-[#FF3B30]/8 dark:bg-[#FF453A]/14 text-black dark:text-white'
+                  tileStyle = canDeleteTile
+                    ? 'border-[#FF453A]/55 bg-[#FF453A]/14 text-white'
+                    : 'border-white/8 bg-[#1C1C1E]/60 text-zinc-500 opacity-50'
                 } else if (isHandwritten) {
                   tileStyle =
-                    'border-dashed border-neutral-300 dark:border-[#3A3A3C] bg-neutral-100 dark:bg-[#1C1C1E]/50 text-neutral-400 dark:text-[#636366]'
+                    'border-dashed border-[#3A3A3C] bg-[#1C1C1E]/50 text-[#636366]'
                 } else if (q.flagged) {
                   tileStyle =
-                    'border-[#FF9500] dark:border-[#FF9F0A] bg-[#FF9500]/15 dark:bg-[#FF9F0A]/20 text-[#9A5200] dark:text-[#FFD60A]'
+                    'border-[#FF9F0A] bg-[#FF9F0A]/20 text-[#FFD60A]'
                 } else if (filled) {
                   tileStyle =
                     'border-white bg-white text-black'
@@ -606,10 +635,11 @@ export function ExamTakingPage({
                   <button
                     key={q.id}
                     type="button"
+                    disabled={sheetDeleteMode && !canDeleteTile}
                     onClick={() => {
                       triggerHaptic(settings.hapticFeedback)
                       if (sheetDeleteMode) {
-                        if (exam.questions.length <= 1) return
+                        if (!canDeleteTile) return
                         if (filled) {
                           setDeleteTarget(q)
                         } else {
@@ -622,7 +652,7 @@ export function ExamTakingPage({
                     }}
                     className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 py-2 transition-all ${tileStyle} ${
                       isCurrent && !sheetDeleteMode
-                        ? 'ring-2 ring-black dark:ring-white ring-offset-2 ring-offset-[#F2F2F7] dark:ring-offset-black'
+                        ? 'ring-2 ring-white ring-offset-2 ring-offset-black'
                         : ''
                     }`}
                   >
