@@ -574,9 +574,9 @@ export function WrongQuestionsPage({
                   style={
                     subjectFilter === s.id
                       ? {
-                          backgroundColor: `${s.accentColor}26`,
-                          borderColor: s.accentColor,
-                          color: s.accentColor,
+                          backgroundColor: s.accentColor,
+                          borderColor: 'transparent',
+                          color: '#000000',
                         }
                       : undefined
                   }
