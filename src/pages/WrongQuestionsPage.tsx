@@ -395,8 +395,8 @@ export function WrongQuestionsPage({
           }}
           className={`tap-target shrink-0 rounded-full px-3.5 py-2 text-xs font-bold border ${
             showCorrected
-              ? 'border-[#34C77B]/40 bg-[#34C77B]/18 text-[#34C77B]'
-              : 'border-black/8 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-neutral-600 dark:text-[#AEAEB2]'
+              ? 'border-transparent bg-[#34C77B] text-black'
+              : 'border-white/10 bg-[#1C1C1E] text-[#F4F4F6]'
           }`}
         >
           {showCorrected ? '含已訂正' : '僅待訂正'}
@@ -470,11 +470,11 @@ export function WrongQuestionsPage({
                   }}
                   className={`tap-target shrink-0 inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-bold border ${
                     flaggedOnly
-                      ? 'border-[#F5B82E] bg-[#F5B82E] text-black'
-                      : 'border-[#F5B82E]/40 bg-[#F5B82E]/14 text-[#F5B82E]'
+                      ? 'border-transparent bg-[#F5B82E] text-black'
+                      : 'border-white/10 bg-[#1C1C1E] text-[#F4F4F6]'
                   }`}
                 >
-                  <Flag className="h-3.5 w-3.5 fill-current shrink-0" />
+                  <Flag className={`h-3.5 w-3.5 fill-current shrink-0 ${flaggedOnly ? 'text-black' : 'text-[#F5B82E]'}`} />
                   <span>只看標記 ({flaggedInBookCount})</span>
                 </button>
               )}
@@ -506,7 +506,7 @@ export function WrongQuestionsPage({
                             triggerHaptic(settings.hapticFeedback)
                             onOpenResult(round.examId)
                           }}
-                          className="shrink-0 rounded-full bg-[#1C1C1E] border border-white/12 px-3 py-1.5 text-[11px] font-bold text-[#3B96F3] whitespace-nowrap"
+                          className="shrink-0 rounded-full bg-[#3B96F3] px-3 py-1.5 text-[11px] font-bold text-black whitespace-nowrap"
                         >
                           查看報告
                         </button>
@@ -545,7 +545,7 @@ export function WrongQuestionsPage({
                   <article
                     key={item.id}
                     className={`card-apple p-4 space-y-3 ${
-                      item.flagged ? 'ring-1 ring-[#F5B82E]/50' : ''
+                      ''
                     }`}
                   >
                     <div>
@@ -557,13 +557,13 @@ export function WrongQuestionsPage({
                           {item.examDate}
                         </span>
                         {item.flagged && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/18 px-2 py-0.5 text-[11px] font-bold text-[#F5B82E]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E] px-2 py-0.5 text-[11px] font-bold text-black">
                             <Flag className="h-3 w-3 fill-current shrink-0" />
                             <span>當時標記</span>
                           </span>
                         )}
                         {item.corrected && (
-                          <span className="rounded-full bg-[#34C77B]/18 px-2 py-0.5 text-[11px] font-bold text-[#34C77B]">
+                          <span className="rounded-full bg-[#34C77B] px-2 py-0.5 text-[11px] font-bold text-black">
                             ✓ 已訂正
                           </span>
                         )}
@@ -604,10 +604,10 @@ export function WrongQuestionsPage({
                           triggerHaptic(settings.hapticFeedback)
                           void updateWrongQuestion(item.id, { corrected: !item.corrected })
                         }}
-                        className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold border whitespace-nowrap ${
+                        className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold whitespace-nowrap ${
                           item.corrected
-                            ? 'border-[#F5B82E]/35 bg-[#F5B82E]/18 text-[#F5B82E]'
-                            : 'border-[#34C77B]/35 bg-[#34C77B]/16 text-[#34C77B]'
+                            ? 'bg-[#F5B82E] text-black'
+                            : 'bg-[#34C77B] text-black'
                         }`}
                       >
                         <Check className="h-3.5 w-3.5 shrink-0" />
@@ -665,7 +665,7 @@ export function WrongQuestionsPage({
                       ? {
                           backgroundColor: s.accentColor,
                           borderColor: 'transparent',
-                          color: '#000000',
+                          color: s.badgeText,
                         }
                       : undefined
                   }
@@ -734,8 +734,8 @@ export function WrongQuestionsPage({
                           <span
                             className={`rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
                               book.uncorrectedCount > 0
-                                ? 'bg-[#EA4335]/18 text-[#EA4335]'
-                                : 'bg-[#34C77B]/18 text-[#34C77B]'
+                                ? 'bg-[#EA4335] text-white'
+                                : 'bg-[#34C77B] text-black'
                             }`}
                           >
                             {book.uncorrectedCount > 0
@@ -817,13 +817,13 @@ export function WrongQuestionsPage({
                             {focusedWrong.examDate}
                           </span>
                           {focusedWrong.flagged && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/18 px-2 py-0.5 text-[11px] font-bold text-[#F5B82E]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E] px-2 py-0.5 text-[11px] font-bold text-black">
                               <Flag className="h-3 w-3 fill-current shrink-0" />
                               <span>當時標記</span>
                             </span>
                           )}
                           {focusedWrong.corrected && (
-                            <span className="rounded-full bg-[#34C77B]/18 px-2 py-0.5 text-[11px] font-bold text-[#34C77B]">
+                            <span className="rounded-full bg-[#34C77B] px-2 py-0.5 text-[11px] font-bold text-black">
                               ✓ 已訂正
                             </span>
                           )}
@@ -865,10 +865,10 @@ export function WrongQuestionsPage({
                                 corrected: nextCorrected,
                               })
                             }}
-                            className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold border whitespace-nowrap ${
+                            className={`tap-target flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold whitespace-nowrap ${
                               focusedWrong.corrected
-                                ? 'border-[#F5B82E]/35 bg-[#F5B82E]/18 text-[#F5B82E]'
-                                : 'border-[#34C77B]/35 bg-[#34C77B]/16 text-[#34C77B]'
+                                ? 'bg-[#F5B82E] text-black'
+                                : 'bg-[#34C77B] text-black'
                             }`}
                           >
                             <Check className="h-3.5 w-3.5 shrink-0" />
@@ -925,7 +925,9 @@ export function WrongQuestionsPage({
                             className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                               isExcluded
                                 ? 'bg-[#2C2C2E] text-[#AEAEB2]'
-                                : 'bg-[#34C77B]/18 text-[#34C77B]'
+                                : focusedExamQ.gradeResult?.verdict === 'needs_manual'
+                                  ? 'bg-[#7B61FF] text-white'
+                                  : 'bg-[#34C77B] text-black'
                             }`}
                           >
                             {isExcluded

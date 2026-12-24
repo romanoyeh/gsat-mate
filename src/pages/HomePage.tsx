@@ -135,7 +135,7 @@ export function HomePage({
         </h1>
 
         {!isOnline && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/18 px-3 py-1.5 text-xs font-bold text-[#F5B82E]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E] px-3 py-1.5 text-xs font-bold text-black">
             <WifiOff className="h-3.5 w-3.5 shrink-0" />
             <span>離線</span>
           </span>
@@ -225,7 +225,7 @@ export function HomePage({
                     <button
                       type="button"
                       onClick={() => onNavigate({ page: 'answerKey', examId: activeExam.id })}
-                      className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-white"
+                      className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-black"
                     >
                       對答案
                     </button>
@@ -245,7 +245,7 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3B96F3]/18 text-[#3B96F3]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3B96F3] text-black">
               <History className="h-5 w-5" />
             </div>
             <span className="text-2xl font-extrabold text-[#F4F4F6] tabular-nums">
@@ -262,7 +262,7 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EA4335]/18 text-[#EA4335]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EA4335] text-white">
               <BookOpenCheck className="h-5 w-5" />
             </div>
             <span
@@ -283,7 +283,7 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34C77B]/18 text-[#34C77B]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34C77B] text-black">
               <BarChart3 className="h-5 w-5" />
             </div>
             <span className="text-xl font-extrabold text-[#F4F4F6] tabular-nums">
@@ -300,7 +300,7 @@ export function HomePage({
           className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8E9297]/18 text-[#8E9297]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8E9297] text-black">
               <Settings className="h-5 w-5" />
             </div>
           </div>

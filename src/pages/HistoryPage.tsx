@@ -268,7 +268,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   ? {
                       backgroundColor: s.accentColor,
                       borderColor: 'transparent',
-                      color: '#000000',
+                      color: s.badgeText,
                     }
                   : undefined
               }
@@ -510,7 +510,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   setActionTarget(null)
                   setDeleteTarget(target)
                 }}
-                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#EA4335]/18 px-4 py-3 text-sm font-bold text-[#EA4335]"
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#EA4335] px-4 py-3 text-sm font-bold text-white"
               >
                 <Trash2 className="h-4 w-4 shrink-0" />
                 <span>刪除此份紀錄</span>

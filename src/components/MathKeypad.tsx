@@ -408,7 +408,7 @@ export function MathKeypad({
                           className={`tap-target rounded-full text-base font-bold border-2 transition-colors ${
                             active
                               ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
-                              : 'border-neutral-300 dark:border-[#48484A] bg-transparent text-neutral-800 dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-300'
+                              : 'border-neutral-300 border-white/20 bg-transparent text-neutral-800 dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-300'
                           }`}
                         >
                           {tok === '-' ? '−' : tok}
@@ -461,7 +461,7 @@ export function MathKeypad({
               type="button"
               onClick={handleBackspace}
               aria-label="刪除一字"
-              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#F5B82E]/18 text-[#F5B82E] font-bold"
+              className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#F5B82E] text-black font-bold"
             >
               <Delete className="h-5 w-5 shrink-0" />
               <span className="text-sm">刪除</span>

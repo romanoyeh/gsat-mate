@@ -118,7 +118,7 @@ export function StatisticsPage({
                 ? {
                     backgroundColor: s.accentColor,
                     borderColor: 'transparent',
-                    color: '#000000',
+                    color: s.badgeText,
                   }
                 : undefined
             }

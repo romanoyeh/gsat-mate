@@ -46,7 +46,7 @@ function IosToggleSwitch({
       aria-label={label}
       onClick={onChange}
       className={`relative inline-flex h-[32px] w-[54px] shrink-0 items-center rounded-full transition-colors duration-200 ${
-        checked ? 'bg-[#34C77B]' : 'bg-[#8E9297]/35'
+        checked ? 'bg-[#34C77B]' : 'bg-[#39393D]'
       }`}
     >
       <span
@@ -165,8 +165,8 @@ export function SettingsPage({
           role="status"
           className={`rounded-2xl p-3.5 text-sm font-bold flex items-center gap-2 ${
             statusMessage.type === 'ok'
-              ? 'bg-[#34C77B]/18 text-[#34C77B]'
-              : 'bg-[#EA4335]/18 text-[#EA4335]'
+              ? 'bg-[#34C77B] text-black'
+              : 'bg-[#EA4335] text-white'
           }`}
         >
           <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -343,7 +343,7 @@ export function SettingsPage({
             type="button"
             id="settings-clear-all"
             onClick={() => setClearConfirmOpen(true)}
-            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#EA4335]/18 px-4 py-3 text-xs font-bold text-[#EA4335]"
+            className="tap-target flex items-center justify-center gap-1.5 rounded-full bg-[#EA4335] px-4 py-3 text-xs font-bold text-white"
           >
             <Trash2 className="h-4 w-4 shrink-0" />
             <span>清除資料</span>
@@ -357,7 +357,7 @@ export function SettingsPage({
             const count = await syncAndRegradeExistingExams(true)
             showToast('ok', `已套用新規則更新 ${count} 份舊紀錄`)
           }}
-          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#3B96F3]/14 border border-[#3B96F3]/35 px-4 py-3 text-xs font-bold text-[#3B96F3]"
+          className="tap-target w-full flex items-center justify-center gap-1.5 rounded-full bg-[#3B96F3] px-4 py-3 text-xs font-bold text-black"
         >
           <RefreshCw className="h-4 w-4 shrink-0" />
           <span>套用新規則重算全部舊紀錄</span>

@@ -94,13 +94,17 @@ export function ReviewAnswerSheetLegend({
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EA4335] inline-block" />
             待訂正
           </span>
+          <span className="inline-flex items-center gap-1 text-[#F5B82E]">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
+            未答/部分
+          </span>
           <span className="inline-flex items-center gap-1 text-[#34C77B]">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#34C77B] inline-block" />
             已訂正
           </span>
           {hasFullExamContext && (
             <span className="inline-flex items-center gap-1 text-[#8E9297]">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/25 bg-[#141416] inline-block" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/25 bg-[#1C1C1E] inline-block" />
               原答對
             </span>
           )}
@@ -115,14 +119,14 @@ export function ReviewAnswerSheetLegend({
 }
 
 const TILE_STATE_CLASSES: Record<ReviewSheetTileState, string> = {
-  correct: 'border-[#34C77B]/55 bg-[#34C77B]/16 text-[#34C77B]',
-  corrected: 'border-[#34C77B] bg-[#34C77B]/22 text-[#34C77B]',
-  originally_ok: 'border-white/10 bg-[#141416] text-[#8E9297]',
-  wrong: 'border-[#EA4335] bg-[#EA4335]/20 text-[#EA4335]',
-  partial: 'border-[#F5B82E] bg-[#F5B82E]/20 text-[#F5B82E]',
-  unanswered: 'border-[#F5B82E]/60 bg-[#F5B82E]/14 text-[#F5B82E]',
-  needs_manual: 'border-[#7B61FF] bg-[#7B61FF]/20 text-[#9B87FF]',
-  excluded: 'border-dashed border-[#3A3A3C] bg-[#111111]/70 text-[#636366]',
+  correct: 'border-transparent bg-[#34C77B] text-black',
+  corrected: 'border-transparent bg-[#34C77B] text-black',
+  originally_ok: 'border-white/10 bg-[#1C1C1E] text-[#F4F4F6]',
+  wrong: 'border-transparent bg-[#EA4335] text-white',
+  partial: 'border-transparent bg-[#F5B82E] text-black',
+  unanswered: 'border-transparent bg-[#F5B82E] text-black',
+  needs_manual: 'border-transparent bg-[#7B61FF] text-white',
+  excluded: 'border-white/10 bg-[#141416] text-[#8E9297]',
 }
 
 interface ReviewAnswerSheetProps {
@@ -142,6 +146,11 @@ export function ReviewAnswerSheet({
     <div className="grid grid-cols-5 gap-2" role="grid" aria-label={ariaLabel}>
       {tiles.map((tile) => {
         const isActive = activeTileId === tile.id
+        const isDarkInk =
+          tile.state === 'correct' ||
+          tile.state === 'corrected' ||
+          tile.state === 'partial' ||
+          tile.state === 'unanswered'
         return (
           <button
             key={tile.id}
@@ -149,10 +158,10 @@ export function ReviewAnswerSheet({
             aria-label={tile.ariaLabel}
             aria-pressed={isActive}
             onClick={() => onSelectTile(tile.id)}
-            className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 py-2 transition-all min-w-0 ${
+            className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-2 transition-all min-w-0 ${
               TILE_STATE_CLASSES[tile.state]
             } ${tile.dimmed ? 'opacity-25' : ''} ${
-              isActive ? 'ring-2 ring-[#F4F4F6] ring-offset-2 ring-offset-black' : ''
+              isActive ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''
             }`}
           >
             <span className="inline-flex max-w-full items-center justify-center gap-0.5 leading-tight">
@@ -160,17 +169,33 @@ export function ReviewAnswerSheet({
                 {tile.number}
               </span>
               {tile.isMulti && (
-                <span className="shrink-0 rounded bg-white/14 px-1 text-[9px] font-extrabold leading-tight text-[#F4F4F6]">
+                <span
+                  className={`shrink-0 rounded px-1 text-[9px] font-extrabold leading-tight ${
+                    isDarkInk ? 'bg-black/15 text-black' : 'bg-white/20 text-white'
+                  }`}
+                >
                   多
                 </span>
               )}
               {tile.flagged && (
-                <Flag className="h-3 w-3 shrink-0 fill-[#F5B82E] text-[#F5B82E]" />
+                <Flag
+                  className={`h-3 w-3 shrink-0 ${
+                    tile.state === 'originally_ok' || tile.state === 'excluded'
+                      ? 'fill-[#F5B82E] text-[#F5B82E]'
+                      : 'fill-current text-current'
+                  }`}
+                />
               )}
             </span>
             <span
               className={`max-w-full truncate px-0.5 text-[11px] font-bold leading-tight tabular-nums ${
-                tile.state === 'originally_ok' ? 'text-[#34C77B]/75' : 'opacity-90'
+                tile.state === 'originally_ok'
+                  ? 'text-[#34C77B]'
+                  : tile.state === 'excluded'
+                    ? 'text-[#8E9297]'
+                    : isDarkInk
+                      ? 'text-black/85'
+                      : 'text-white/95'
               }`}
             >
               {tile.subLabel}

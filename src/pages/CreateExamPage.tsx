@@ -379,23 +379,27 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 style={
                   active
                     ? {
-                        borderColor: s.accentColor,
-                        backgroundColor: s.softBg,
+                        backgroundColor: s.accentColor,
+                        color: s.badgeText,
                       }
                     : undefined
                 }
-                className={`tap-target rounded-[20px] p-3.5 text-left border-2 transition-colors ${
+                className={`tap-target rounded-[20px] p-3.5 text-left border transition-colors ${
                   active
-                    ? ''
-                    : 'border-white/8 bg-[#111111]'
+                    ? 'border-transparent'
+                    : 'border-white/8 bg-[#111111] text-[#F4F4F6]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-base font-extrabold text-black dark:text-white">
+                  <span className="text-base font-extrabold">
                     {s.name}
                   </span>
                   {active && (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-black">
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                        s.badgeText === '#FFFFFF' ? 'bg-white text-black' : 'bg-black text-white'
+                      }`}
+                    >
                       <Check className="h-3.5 w-3.5 shrink-0 stroke-[3]" />
                     </span>
                   )}
@@ -692,7 +696,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 onClick={() => setMathEquivalentMode((v) => !v)}
                 className={`tap-target rounded-xl px-3.5 py-2 text-xs font-bold ${
                   mathEquivalentMode
-                    ? 'bg-[#3B96F3]/18 text-[#3B96F3]'
+                    ? 'bg-[#3B96F3] text-black'
                     : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
                 }`}
               >
@@ -880,7 +884,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     setQuestions([])
                     setBatchStartNumber('')
                   }}
-                  className="tap-target rounded-xl bg-[#EA4335]/18 px-3.5 py-2.5 text-xs font-bold text-[#EA4335]"
+                  className="tap-target rounded-xl bg-[#EA4335] px-3.5 py-2.5 text-xs font-bold text-white"
                 >
                   清空重配
                 </button>
@@ -930,7 +934,7 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                       type="button"
                       aria-label={`刪除第 ${q.number} 題`}
                       onClick={() => removeQuestion(q.id)}
-                      className="h-9 w-9 shrink-0 rounded-xl bg-[#EA4335]/18 text-[#EA4335] flex items-center justify-center"
+                      className="h-9 w-9 shrink-0 rounded-xl bg-[#EA4335] text-white flex items-center justify-center"
                     >
                       <Trash2 className="h-4 w-4 shrink-0" />
                     </button>

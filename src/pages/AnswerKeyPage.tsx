@@ -224,16 +224,16 @@ export function AnswerKeyPage({
                       setRawIdx(i)
                       setShowGrid(false)
                     }}
-                    className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2 px-1 text-xs font-bold ${
+                    className={`tap-target flex flex-col items-center justify-center gap-0.5 rounded-xl border py-2 px-1 text-xs font-bold ${
                       hasKey
-                        ? 'border-[#3B96F3] bg-[#3B96F3]/16 text-[#3B96F3]'
+                        ? 'border-transparent bg-[#3B96F3] text-black'
                         : 'border-white/10 bg-[#111111] text-[#8E9297]'
                     } ${isCur ? 'ring-2 ring-white' : ''}`}
                   >
                     <span className="inline-flex items-center gap-0.5 text-sm font-extrabold">
                       <span>{q.number}</span>
                       {q.type === 'multi' && (
-                        <span className="text-[10px] text-white">多</span>
+                        <span className={`text-[10px] ${hasKey ? 'text-black/80' : 'text-white/80'}`}>多</span>
                       )}
                     </span>
                     <span className="truncate max-w-full px-1 text-[10px] opacity-85">
@@ -252,7 +252,7 @@ export function AnswerKeyPage({
               <h2 className="text-3xl font-extrabold tracking-tight text-black dark:text-white tabular-nums">
                 {current.number}
               </h2>
-              <span className="rounded-lg bg-[#3B96F3]/18 px-2.5 py-0.5 text-xs font-bold text-[#3B96F3]">
+              <span className="rounded-lg bg-[#3B96F3] px-2.5 py-0.5 text-xs font-bold text-black">
                 解答
               </span>
             </div>
@@ -276,7 +276,7 @@ export function AnswerKeyPage({
                     triggerHaptic(settings.hapticFeedback)
                     setDeleteTarget(current)
                   }}
-                  className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#EA4335]/18 text-[#EA4335]"
+                  className="tap-target shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-[#EA4335] text-white"
                 >
                   <Trash2 className="h-4 w-4 shrink-0" />
                 </button>
@@ -306,12 +306,12 @@ export function AnswerKeyPage({
                 <span
                   className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     liveResult.verdict === 'correct'
-                      ? 'bg-[#34C77B]/18 text-[#34C77B]'
+                      ? 'bg-[#34C77B] text-black'
                       : liveResult.verdict === 'partial'
-                        ? 'bg-[#F5B82E]/18 text-[#F5B82E]'
+                        ? 'bg-[#F5B82E] text-black'
                         : liveResult.verdict === 'needs_manual'
-                          ? 'bg-[#7B61FF]/20 text-[#9B87FF]'
-                          : 'bg-[#EA4335]/18 text-[#EA4335]'
+                          ? 'bg-[#7B61FF] text-white'
+                          : 'bg-[#EA4335] text-white'
                   }`}
                 >
                   {liveResult.verdict === 'correct' && (
@@ -411,7 +411,7 @@ export function AnswerKeyPage({
             id="start-grading-btn"
             disabled={grading}
             onClick={handleStartGradingClick}
-            className="tap-target w-full rounded-2xl bg-[#3B96F3] px-6 py-4 text-lg font-extrabold text-white flex items-center justify-center gap-2"
+            className="tap-target w-full rounded-2xl bg-[#3B96F3] px-6 py-4 text-lg font-extrabold text-black flex items-center justify-center gap-2"
           >
             <Sparkles className="h-5 w-5 shrink-0" />
             <span>
