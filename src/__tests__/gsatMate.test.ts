@@ -27,9 +27,12 @@ import {
   updateQuestionUserAnswer,
   updateWrongQuestion,
 } from '../db/database'
-import type { ExamRecord } from '../types/exam'
+import type { ExamRecord, WrongQuestionRecord } from '../types/exam'
 import {
+  buildExamResultSheetTiles,
+  buildWrongBookSheetTiles,
   computeCeecMultiPoints,
+  formatCompactAnswer,
   gradeExam,
   isQuestionAnswerComplete,
 } from '../utils/gradingEngine'
@@ -1180,6 +1183,228 @@ describe('115 GSAT Official Option Labels & Persistent Screen-Off Timer', () => 
     // Objective: 2/4 = 50% scaled to (128 - 32 = 96) => 48. Plus manual 20 => 68.0 / 128
     expect(sciGraded.summary?.scaledScore).toBe(68)
     expect(sciGraded.summary?.scaledMaxPoints).toBe(128)
+  })
+})
+
+describe('Review Answer Sheet Formatter & Tile Builders', () => {
+  it('formats compact tile answers for single, multi alpha/numeric, math fill, and unanswered', () => {
+    expect(formatCompactAnswer(null)).toBe('—')
+    expect(formatCompactAnswer({ kind: 'single', choice: 'B' })).toBe('B')
+    expect(formatCompactAnswer({ kind: 'multi', choices: ['E', 'A', 'C'] })).toBe('ACE')
+    expect(formatCompactAnswer({ kind: 'multi', choices: ['5', '1', '3'] })).toBe('1·3·5')
+    expect(formatCompactAnswer({ kind: 'multi', choices: ['A', '10'] })).toBe('10·A')
+    expect(
+      formatCompactAnswer(
+        { kind: 'math_fill', fields: { main: '-3/4' } },
+        { type: 'math_fill', subFields: [{ id: 'main', label: '13' }] },
+      ),
+    ).toBe('-3/4')
+    expect(
+      formatCompactAnswer(
+        { kind: 'math_fill', fields: { '13-1': '2', '13-2': '' } },
+        {
+          type: 'math_fill',
+          subFields: [
+            { id: '13-1', label: '13-1' },
+            { id: '13-2', label: '13-2' },
+          ],
+        },
+      ),
+    ).toBe('2,—')
+  })
+
+  it('builds ExamResult sheet tiles covering all verdicts, flags, and filter dimming without dropping tiles', () => {
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })
+    q1.gradeResult = { verdict: 'correct', earnedPoints: 2, maxPoints: 2 }
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'A' }
+
+    const q2 = createQuestion({ number: '2', type: 'single', optionCount: 4, points: 2 })
+    q2.flagged = true
+    q2.gradeResult = { verdict: 'wrong', earnedPoints: 0, maxPoints: 2 }
+    q2.userAnswer = { kind: 'single', choice: 'B' }
+    q2.correctAnswer = { kind: 'single', choice: 'C' }
+
+    const q3 = createQuestion({ number: '3', type: 'multi', optionCount: 5, points: 4 })
+    q3.gradeResult = { verdict: 'partial', earnedPoints: 2.4, maxPoints: 4 }
+    q3.userAnswer = { kind: 'multi', choices: ['A', 'C'] }
+    q3.correctAnswer = { kind: 'multi', choices: ['A', 'C', 'E'] }
+
+    const q4 = createQuestion({ number: '4', type: 'single', optionCount: 4, points: 2 })
+    q4.gradeResult = { verdict: 'unanswered', earnedPoints: 0, maxPoints: 2 }
+    q4.userAnswer = null
+    q4.correctAnswer = { kind: 'single', choice: 'D' }
+
+    const q5 = createQuestion({ number: '5', type: 'math_fill', points: 5 })
+    q5.gradeResult = { verdict: 'needs_manual', earnedPoints: 0, maxPoints: 5 }
+    q5.userAnswer = { kind: 'math_fill', fields: { '5-1': '(1+√2)/2' } }
+    q5.correctAnswer = { kind: 'math_fill', fields: { '5-1': '0.5+√2/2' } }
+
+    const q6 = createQuestion({ number: '6', type: 'handwritten_skip', points: 0 })
+    q6.gradeResult = { verdict: 'excluded', earnedPoints: 0, maxPoints: 0 }
+
+    const exam: ExamRecord = {
+      id: 'exam_sheet_1',
+      subject: 'science',
+      title: '復盤答案卡測試',
+      examDate: '2026-12-24',
+      status: 'graded',
+      timerEnabled: false,
+      timerDurationSec: 3600,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'ceec_partial',
+      mathEquivalentMode: true,
+      questions: [q1, q2, q3, q4, q5, q6],
+      createdAt: 1,
+      updatedAt: 1,
+    }
+
+    const allTiles = buildExamResultSheetTiles(exam, 'all')
+    expect(allTiles).toHaveLength(6)
+    expect(allTiles.map((t) => t.state)).toEqual([
+      'correct',
+      'wrong',
+      'partial',
+      'unanswered',
+      'needs_manual',
+      'excluded',
+    ])
+    expect(allTiles[0].subLabel).toBe('✓ A')
+    expect(allTiles[1].subLabel).toBe('B→C')
+    expect(allTiles[1].flagged).toBe(true)
+    expect(allTiles[2].isMulti).toBe(true)
+    expect(allTiles[2].subLabel).toBe('AC→ACE')
+    expect(allTiles[3].subLabel).toBe('—→D')
+    expect(allTiles[4].subLabel).toBe('? (1+√2)/2')
+    expect(allTiles[5].subLabel).toBe('手寫')
+    expect(allTiles.every((t) => !t.dimmed)).toBe(true)
+
+    const wrongDimmed = buildExamResultSheetTiles(exam, 'wrong')
+    expect(wrongDimmed).toHaveLength(6)
+    expect(wrongDimmed.map((t) => t.dimmed)).toEqual([true, false, false, false, true, true])
+
+    const flagDimmed = buildExamResultSheetTiles(exam, 'flagged')
+    expect(flagDimmed.map((t) => t.dimmed)).toEqual([true, false, true, true, true, true])
+
+    const manualDimmed = buildExamResultSheetTiles(exam, 'manual')
+    expect(manualDimmed.map((t) => t.dimmed)).toEqual([true, true, true, true, false, true])
+  })
+
+  it('builds WrongBook sheet tiles with full exam context and orphan fallback', () => {
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })
+    q1.gradeResult = { verdict: 'correct', earnedPoints: 2, maxPoints: 2 }
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'A' }
+
+    const q2 = createQuestion({ number: '2', type: 'single', optionCount: 4, points: 2 })
+    q2.gradeResult = { verdict: 'wrong', earnedPoints: 0, maxPoints: 2 }
+    q2.userAnswer = { kind: 'single', choice: 'B' }
+    q2.correctAnswer = { kind: 'single', choice: 'C' }
+
+    const q3 = createQuestion({ number: '3', type: 'single', optionCount: 4, points: 2 })
+    q3.gradeResult = { verdict: 'wrong', earnedPoints: 0, maxPoints: 2 }
+    q3.userAnswer = { kind: 'single', choice: 'D' }
+    q3.correctAnswer = { kind: 'single', choice: 'A' }
+
+    const q4 = createQuestion({ number: '4', type: 'handwritten_skip', points: 0 })
+    q4.gradeResult = { verdict: 'excluded', earnedPoints: 0, maxPoints: 0 }
+
+    const exam: ExamRecord = {
+      id: 'exam_wb_1',
+      subject: 'english',
+      title: '刷霸 第 1 回',
+      examDate: '2026-12-24',
+      status: 'graded',
+      timerEnabled: false,
+      timerDurationSec: 3600,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1, q2, q3, q4],
+      createdAt: 1,
+      updatedAt: 1,
+    }
+
+    const wrongItems: WrongQuestionRecord[] = [
+      {
+        id: 'w2',
+        examId: exam.id,
+        questionId: q2.id,
+        subject: 'english',
+        examTitle: exam.title,
+        examDate: exam.examDate,
+        questionNumber: '2',
+        questionType: 'single',
+        optionCount: 4,
+        userAnswer: { kind: 'single', choice: 'B' },
+        correctAnswer: { kind: 'single', choice: 'C' },
+        flagged: true,
+        corrected: false,
+        removed: false,
+        practiceHistory: [],
+        createdAt: 1,
+        updatedAt: 1,
+      },
+      {
+        id: 'w3',
+        examId: exam.id,
+        questionId: q3.id,
+        subject: 'english',
+        examTitle: exam.title,
+        examDate: exam.examDate,
+        questionNumber: '3',
+        questionType: 'single',
+        optionCount: 4,
+        userAnswer: { kind: 'single', choice: 'D' },
+        correctAnswer: { kind: 'single', choice: 'A' },
+        flagged: false,
+        corrected: true,
+        removed: false,
+        practiceHistory: [],
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ]
+
+    const fullTiles = buildWrongBookSheetTiles({
+      exam,
+      wrongItems,
+      flaggedOnly: false,
+      showCorrected: false,
+    })
+    expect(fullTiles).toHaveLength(4)
+    expect(fullTiles.map((t) => t.state)).toEqual([
+      'originally_ok',
+      'wrong',
+      'corrected',
+      'excluded',
+    ])
+    expect(fullTiles[1].flagged).toBe(true)
+    expect(fullTiles[1].dimmed).toBe(false)
+    // Corrected tile dimmed when showCorrected is false
+    expect(fullTiles[2].dimmed).toBe(true)
+    expect(fullTiles[2].subLabel).toBe('✓訂 A')
+
+    const flaggedTiles = buildWrongBookSheetTiles({
+      exam,
+      wrongItems,
+      flaggedOnly: true,
+      showCorrected: true,
+    })
+    expect(flaggedTiles.map((t) => t.dimmed)).toEqual([true, false, true, true])
+
+    // Orphan fallback when exam is null
+    const orphanTiles = buildWrongBookSheetTiles({
+      exam: null,
+      wrongItems,
+      flaggedOnly: false,
+      showCorrected: false,
+    })
+    expect(orphanTiles).toHaveLength(1)
+    expect(orphanTiles[0].number).toBe('2')
+    expect(orphanTiles[0].state).toBe('wrong')
   })
 })
 

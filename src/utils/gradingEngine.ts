@@ -552,3 +552,227 @@ export function extractWrongQuestionsFromExam(
 export function getGradableQuestions(questions: QuestionConfig[]): QuestionConfig[] {
   return questions.filter((q) => q.includeInScore && q.type !== 'handwritten_skip')
 }
+
+export type ReviewSheetTileState =
+  | 'correct'
+  | 'originally_ok'
+  | 'corrected'
+  | 'wrong'
+  | 'partial'
+  | 'unanswered'
+  | 'needs_manual'
+  | 'excluded'
+
+export interface ReviewSheetTileItem {
+  id: string
+  number: string
+  isMulti?: boolean
+  flagged?: boolean
+  state: ReviewSheetTileState
+  subLabel: string
+  dimmed?: boolean
+  ariaLabel: string
+}
+
+export function formatCompactAnswer(
+  answer: AnswerValue | null | undefined,
+  question?: Pick<QuestionConfig, 'subFields' | 'type'>,
+): string {
+  if (!answer || !isAnswerFilled(answer)) return '—'
+  if (answer.kind === 'single') {
+    return answer.choice.trim() || '—'
+  }
+  if (answer.kind === 'multi') {
+    const sorted = [...answer.choices].sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true }),
+    )
+    const useSeparator =
+      sorted.some((c) => c.length > 1) || sorted.every((c) => /^\d+$/.test(c))
+    return sorted.join(useSeparator ? '·' : '')
+  }
+  if (answer.kind === 'math_fill') {
+    const subFields = question?.subFields
+    if (subFields && subFields.length > 1) {
+      return subFields
+        .map((sf) => answer.fields[sf.id]?.trim() || '—')
+        .join(',')
+    }
+    const firstKey = subFields?.[0]?.id ?? Object.keys(answer.fields)[0]
+    return (firstKey ? answer.fields[firstKey]?.trim() : '') || '—'
+  }
+  return '—'
+}
+
+export function buildExamResultSheetTiles(
+  exam: ExamRecord,
+  filter: 'all' | 'wrong' | 'flagged' | 'manual',
+): ReviewSheetTileItem[] {
+  return exam.questions.map((q) => {
+    const verdict = q.gradeResult?.verdict ?? 'unanswered'
+    const userCompact = formatCompactAnswer(q.userAnswer, q)
+    const correctCompact = formatCompactAnswer(q.correctAnswer, q)
+
+    let state: ReviewSheetTileState = 'unanswered'
+    let subLabel = `—→${correctCompact}`
+    let statusText = '未作答'
+
+    if (verdict === 'correct') {
+      state = 'correct'
+      subLabel = `✓ ${userCompact}`
+      statusText = '正確'
+    } else if (verdict === 'wrong') {
+      state = 'wrong'
+      subLabel = `${userCompact}→${correctCompact}`
+      statusText = '錯誤'
+    } else if (verdict === 'partial') {
+      state = 'partial'
+      subLabel = `${userCompact}→${correctCompact}`
+      statusText = '部分得分'
+    } else if (verdict === 'unanswered') {
+      state = 'unanswered'
+      subLabel = `—→${correctCompact}`
+      statusText = '未作答'
+    } else if (verdict === 'needs_manual') {
+      state = 'needs_manual'
+      subLabel = `? ${userCompact}`
+      statusText = '待人工確認'
+    } else if (verdict === 'excluded') {
+      state = 'excluded'
+      subLabel = q.type === 'handwritten_skip' ? '手寫' : '不計'
+      statusText = q.type === 'handwritten_skip' ? '紙本手寫不計分' : '無解答不計分'
+    }
+
+    let dimmed = false
+    if (filter === 'wrong') {
+      dimmed = !(verdict === 'wrong' || verdict === 'partial' || verdict === 'unanswered')
+    } else if (filter === 'flagged') {
+      dimmed = !q.flagged
+    } else if (filter === 'manual') {
+      dimmed = verdict !== 'needs_manual'
+    }
+
+    return {
+      id: q.id,
+      number: q.number,
+      isMulti: q.type === 'multi',
+      flagged: q.flagged,
+      state,
+      subLabel,
+      dimmed,
+      ariaLabel: `第 ${q.number} 題，${statusText}${q.flagged ? '，已標記' : ''}`,
+    }
+  })
+}
+
+export function buildWrongBookSheetTiles(params: {
+  exam?: ExamRecord | null
+  wrongItems: WrongQuestionRecord[]
+  flaggedOnly?: boolean
+  showCorrected?: boolean
+}): ReviewSheetTileItem[] {
+  const { exam, wrongItems, flaggedOnly = false, showCorrected = true } = params
+
+  if (exam) {
+    const byId = new Map<string, WrongQuestionRecord>()
+    const byNum = new Map<string, WrongQuestionRecord>()
+    for (const w of wrongItems) {
+      byId.set(w.questionId, w)
+      byNum.set(w.questionNumber, w)
+    }
+
+    return exam.questions.map((q) => {
+      const wrongItem = byId.get(q.id) ?? byNum.get(q.number)
+      const isExcluded =
+        q.type === 'handwritten_skip' || q.gradeResult?.verdict === 'excluded'
+      const flagged = Boolean(wrongItem?.flagged ?? q.flagged)
+
+      let state: ReviewSheetTileState = 'originally_ok'
+      let subLabel = `✓ ${formatCompactAnswer(q.userAnswer, q)}`
+      let statusText = '原本答對'
+
+      if (isExcluded) {
+        state = 'excluded'
+        subLabel = q.type === 'handwritten_skip' ? '手寫' : '不計'
+        statusText = q.type === 'handwritten_skip' ? '紙本手寫不計分' : '無解答不計分'
+      } else if (wrongItem) {
+        const userCompact = formatCompactAnswer(wrongItem.userAnswer, q)
+        const correctCompact = formatCompactAnswer(wrongItem.correctAnswer, q)
+        if (wrongItem.corrected) {
+          state = 'corrected'
+          subLabel = `✓訂 ${correctCompact}`
+          statusText = '已訂正'
+        } else if (q.gradeResult?.verdict === 'partial') {
+          state = 'partial'
+          subLabel = `${userCompact}→${correctCompact}`
+          statusText = '部分得分・待訂正'
+        } else if (!isAnswerFilled(wrongItem.userAnswer)) {
+          state = 'unanswered'
+          subLabel = `—→${correctCompact}`
+          statusText = '未作答・待訂正'
+        } else {
+          state = 'wrong'
+          subLabel = `${userCompact}→${correctCompact}`
+          statusText = '待訂正'
+        }
+      } else if (q.gradeResult?.verdict === 'needs_manual') {
+        state = 'needs_manual'
+        subLabel = `? ${formatCompactAnswer(q.userAnswer, q)}`
+        statusText = '待人工確認'
+      }
+
+      const dimmed = flaggedOnly
+        ? !flagged
+        : !showCorrected && Boolean(wrongItem?.corrected)
+
+      return {
+        id: q.id,
+        number: q.number,
+        isMulti: q.type === 'multi',
+        flagged,
+        state,
+        subLabel,
+        dimmed,
+        ariaLabel: `第 ${q.number} 題，${statusText}${flagged ? '，已標記' : ''}`,
+      }
+    })
+  }
+
+  // Fallback for orphan wrong questions without a matching ExamRecord
+  return wrongItems
+    .filter((w) => showCorrected || !w.corrected)
+    .sort((a, b) =>
+      a.questionNumber.localeCompare(b.questionNumber, undefined, { numeric: true }),
+    )
+    .map((item) => {
+      const syntheticQ = { subFields: item.subFields, type: item.questionType }
+      const userCompact = formatCompactAnswer(item.userAnswer, syntheticQ)
+      const correctCompact = formatCompactAnswer(item.correctAnswer, syntheticQ)
+      const flagged = Boolean(item.flagged)
+
+      let state: ReviewSheetTileState = 'wrong'
+      let subLabel = `${userCompact}→${correctCompact}`
+      let statusText = '待訂正'
+
+      if (item.corrected) {
+        state = 'corrected'
+        subLabel = `✓訂 ${correctCompact}`
+        statusText = '已訂正'
+      } else if (!isAnswerFilled(item.userAnswer)) {
+        state = 'unanswered'
+        subLabel = `—→${correctCompact}`
+        statusText = '未作答・待訂正'
+      }
+
+      return {
+        id: item.questionId,
+        number: item.questionNumber,
+        isMulti: item.questionType === 'multi',
+        flagged,
+        state,
+        subLabel,
+        dimmed: flaggedOnly && !flagged,
+        ariaLabel: `第 ${item.questionNumber} 題，${statusText}${flagged ? '，已標記' : ''}`,
+      }
+    })
+}
+

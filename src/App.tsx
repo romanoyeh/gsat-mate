@@ -296,8 +296,10 @@ export function App() {
         {route.page === 'wrongs' && (
           <WrongQuestionsPage
             wrongQuestions={wrongQuestions}
+            exams={exams}
             settings={settings}
             onBack={() => navigate({ page: 'home' })}
+            onOpenResult={(examId) => navigate({ page: 'result', examId })}
           />
         )}
 
