@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { BarChart3, BookOpenCheck, History, Home, Settings } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CloudSyncProvider } from './cloud/cloudSync'
 import {
   createExam,
   db,
@@ -148,6 +149,7 @@ export function App() {
   const routeKey = 'examId' in route ? `${route.page}-${route.examId}` : route.page
 
   return (
+    <CloudSyncProvider>
     <div className="h-full w-full flex flex-col overflow-hidden bg-black text-white">
       {pwaBanner && (
         <div className="shrink-0 mx-auto w-full max-w-xl px-4 pt-2 safe-pt">
@@ -369,6 +371,7 @@ export function App() {
         </nav>
       )}
     </div>
+    </CloudSyncProvider>
   )
 }
 

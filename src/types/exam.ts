@@ -152,6 +152,16 @@ export interface AppSettings {
   hapticFeedback: boolean
   oneHandedLayout: boolean
   customTitlePresets?: string[]
+  updatedAt?: number
+}
+
+export interface DeletedRecord {
+  id: string
+  kind: 'exam' | 'wrong'
+  examId?: string
+  subject?: SubjectId
+  createdAt: number
+  deletedAt: number
 }
 
 export interface BackupPayload {

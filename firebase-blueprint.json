@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "CloudExamDoc": {
+      "title": "Cloud Exam Record",
+      "description": "Serialized GSAT Mate exam record or deletion tombstone owned by a single Firebase Auth user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "recordId": {
+          "type": "string",
+          "description": "Sanitized local exam record ID (immutable).",
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "description": "GSAT subject identifier.",
+          "enum": ["chinese", "english", "mathA", "mathB", "science"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Exam title (or 'deleted' for tombstones).",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "description": "Current exam workflow status.",
+          "enum": ["in_progress", "answer_key_input", "graded"]
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "True when this record is a deletion tombstone."
+        },
+        "createdAt": {
+          "type": "integer",
+          "description": "Epoch milliseconds when created (immutable)."
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Epoch milliseconds of the last modification or deletion."
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "JSON-serialized ExamRecord payload (or '{}' for tombstones).",
+          "maxLength": 450000
+        }
+      },
+      "required": [
+        "ownerId",
+        "recordId",
+        "subject",
+        "title",
+        "status",
+        "deleted",
+        "createdAt",
+        "updatedAt",
+        "payloadJson"
+      ]
+    },
+    "CloudWrongDoc": {
+      "title": "Cloud Wrong Question Record",
+      "description": "Serialized GSAT Mate wrong question record or deletion tombstone owned by a single Firebase Auth user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "recordId": {
+          "type": "string",
+          "description": "Sanitized local wrong question record ID (immutable).",
+          "maxLength": 200,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "examId": {
+          "type": "string",
+          "description": "Sanitized parent exam ID (immutable).",
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "description": "GSAT subject identifier.",
+          "enum": ["chinese", "english", "mathA", "mathB", "science"]
+        },
+        "corrected": {
+          "type": "boolean",
+          "description": "Whether the student marked this wrong question as corrected."
+        },
+        "removed": {
+          "type": "boolean",
+          "description": "Whether the student hid/removed this wrong question from the wrong bank."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "True when this record is a deletion tombstone."
+        },
+        "createdAt": {
+          "type": "integer",
+          "description": "Epoch milliseconds when created (immutable)."
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Epoch milliseconds of the last modification or deletion."
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "JSON-serialized WrongQuestionRecord payload (or '{}' for tombstones).",
+          "maxLength": 100000
+        }
+      },
+      "required": [
+        "ownerId",
+        "recordId",
+        "examId",
+        "subject",
+        "corrected",
+        "removed",
+        "deleted",
+        "createdAt",
+        "updatedAt",
+        "payloadJson"
+      ]
+    },
+    "CloudSettingsDoc": {
+      "title": "Cloud App Settings",
+      "description": "Per-user GSAT Mate preferences synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Epoch milliseconds of the last settings change."
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "JSON-serialized AppSettings payload.",
+          "maxLength": 50000
+        }
+      },
+      "required": ["ownerId", "updatedAt", "payloadJson"]
+    }
+  },
+  "firestore": {
+    "/cloudExams/{docId}": {
+      "schema": "CloudExamDoc",
+      "description": "Per-user exam records and deletion tombstones (docId = {ownerId}__{recordId})."
+    },
+    "/cloudWrongs/{docId}": {
+      "schema": "CloudWrongDoc",
+      "description": "Per-user wrong question records and correction states (docId = {ownerId}__{recordId})."
+    },
+    "/cloudSettings/{userId}": {
+      "schema": "CloudSettingsDoc",
+      "description": "Per-user app preferences keyed by Firebase Auth UID."
+    }
+  }
+}

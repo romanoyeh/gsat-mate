@@ -1,15 +1,22 @@
 import {
   ArrowLeft,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   Database,
   Download,
+  ExternalLink,
+  LogOut,
   RefreshCw,
+  RotateCcw,
   Sparkles,
   Trash2,
   Type,
   Upload,
+  WifiOff,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useCloudSync } from '../cloud/cloudSyncContext'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import {
   clearAllData,
@@ -27,6 +34,20 @@ interface SettingsPageProps {
   examCount: number
   wrongCount: number
   onBack: () => void
+}
+
+function formatSyncTime(ts: number | null): string {
+  if (!ts) return '尚未同步'
+  try {
+    return new Date(ts).toLocaleTimeString('zh-TW', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    })
+  } catch {
+    return '剛剛'
+  }
 }
 
 function IosToggleSwitch({
@@ -64,10 +85,27 @@ export function SettingsPage({
   wrongCount,
   onBack,
 }: SettingsPageProps) {
+  const {
+    user,
+    authReady,
+    syncStatus,
+    lastSyncedAt,
+    cloudExamCount,
+    cloudWrongCount,
+    syncError,
+    needsOpenInBrowserFallback,
+    standaloneBrowserUrl,
+    signInWithGoogle,
+    signOutCloud,
+    syncNow,
+    restoreFromCloud,
+  } = useCloudSync()
+
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null,
   )
+  const [cloudBusy, setCloudBusy] = useState<'signin' | 'sync' | 'restore' | 'signout' | null>(null)
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
   const [swInfo, setSwInfo] = useState<{ active: boolean; cacheCount: number }>({
     active: false,
@@ -100,6 +138,53 @@ export function SettingsPage({
 
   const showToast = (type: 'ok' | 'err', text: string) => {
     setStatusMessage({ type, text })
+  }
+
+  const handleCloudSignIn = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    setCloudBusy('signin')
+    try {
+      await signInWithGoogle()
+    } finally {
+      setCloudBusy(null)
+    }
+  }
+
+  const handleCloudSyncNow = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    setCloudBusy('sync')
+    try {
+      await syncNow()
+      showToast('ok', '已立即完成雲端同步與備份')
+    } catch {
+      showToast('err', '雲端同步失敗，請確認網路後再試')
+    } finally {
+      setCloudBusy(null)
+    }
+  }
+
+  const handleCloudRestore = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    setCloudBusy('restore')
+    try {
+      const res = await restoreFromCloud()
+      showToast('ok', `已從雲端還原 ${res.examsRestored} 模考・${res.wrongsRestored} 錯題`)
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : '從雲端還原失敗')
+    } finally {
+      setCloudBusy(null)
+    }
+  }
+
+  const handleCloudSignOut = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    setCloudBusy('signout')
+    try {
+      await signOutCloud()
+      showToast('ok', '已登出雲端帳號（本機資料仍保留）')
+    } finally {
+      setCloudBusy(null)
+    }
   }
 
   const handleExport = async () => {
@@ -143,8 +228,25 @@ export function SettingsPage({
   const handleClearAll = async () => {
     await clearAllData()
     setClearConfirmOpen(false)
-    showToast('ok', '已清除全部資料')
+    showToast(
+      'ok',
+      user ? '已清除本機資料（同步刪除雲端紀錄中）' : '已清除全部資料',
+    )
   }
+
+  const statusPill = (() => {
+    if (!user) return { label: '未登入', cls: 'bg-[#1C1C21] text-[#8E9297]' }
+    if (syncStatus === 'offline') {
+      return { label: '離線待同步', cls: 'bg-[#F5B82E]/[0.16] text-[#FBBF24]' }
+    }
+    if (syncStatus === 'syncing' || syncStatus === 'connecting') {
+      return { label: '同步中…', cls: 'bg-[#3B96F3]/[0.16] text-[#60A5FA]' }
+    }
+    if (syncStatus === 'error') {
+      return { label: '需重試', cls: 'bg-[#EA4335]/[0.16] text-[#F87171]' }
+    }
+    return { label: '已同步', cls: 'bg-[#34C77B]/[0.15] text-[#4ADE80]' }
+  })()
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-4 safe-pt space-y-4">
@@ -173,6 +275,135 @@ export function SettingsPage({
           <span>{statusMessage.text}</span>
         </div>
       )}
+
+      {/* Cloud Sync & Backup */}
+      <section className="card-apple p-4 space-y-3.5" aria-label="雲端同步與備份">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#F4F4F6]">
+            {syncStatus === 'offline' ? (
+              <WifiOff className="h-4 w-4 shrink-0 text-[#FBBF24]" />
+            ) : user ? (
+              <Cloud className="h-4 w-4 shrink-0 text-[#4ADE80]" />
+            ) : (
+              <CloudOff className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+            )}
+            <span>雲端同步與備份</span>
+          </div>
+          <span
+            id="settings-cloud-status-pill"
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${statusPill.cls}`}
+          >
+            {statusPill.label}
+          </span>
+        </div>
+
+        {syncError && (
+          <div
+            role="alert"
+            className="rounded-2xl bg-[#EA4335]/[0.14] px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5] leading-relaxed"
+          >
+            {syncError}
+          </div>
+        )}
+
+        {!user ? (
+          <div className="space-y-3">
+            <p className="text-xs leading-relaxed text-[#A1A1AA]">
+              登入 Google 帳號後，所有模考紀錄、錯題訂正與偏好設定都會自動備份到雲端並跨裝置即時同步；沒有網路時仍可照常作答，連線後自動補傳。
+            </p>
+            <button
+              type="button"
+              id="cloud-google-signin-btn"
+              disabled={!authReady || cloudBusy === 'signin'}
+              onClick={() => void handleCloudSignIn()}
+              className="tap-target w-full rounded-2xl bg-[#F4F4F6] px-4 py-3 text-sm font-extrabold text-[#09090B] flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              <Cloud className="h-4 w-4 shrink-0" />
+              <span>{cloudBusy === 'signin' ? '登入中…' : '使用 Google 帳號登入'}</span>
+            </button>
+            {needsOpenInBrowserFallback && standaloneBrowserUrl && (
+              <a
+                href={standaloneBrowserUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap-target w-full rounded-2xl bg-[#1A1A20] px-4 py-2.5 text-xs font-bold text-[#60A5FA] flex items-center justify-center gap-1.5"
+              >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <span>在新分頁開啟以登入 Google</span>
+              </a>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-[#18181D] p-3 flex items-center gap-3">
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="h-10 w-10 rounded-full object-cover shrink-0 bg-[#25252D]"
+                />
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3B96F3]/[0.18] text-sm font-extrabold text-[#7DD3FC]">
+                  {(user.displayName || user.email || 'G').slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-bold text-[#F4F4F6]">
+                  {user.displayName || 'Google 使用者'}
+                </div>
+                <div className="truncate text-xs text-[#8E9297]">{user.email}</div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#8E9297] px-0.5 tabular-nums">
+              <span>
+                雲端已備份 {cloudExamCount} 模考・{cloudWrongCount} 錯題
+              </span>
+              <span>同步 {formatSyncTime(lastSyncedAt)}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                id="cloud-sync-now-btn"
+                disabled={cloudBusy !== null || syncStatus === 'offline'}
+                onClick={() => void handleCloudSyncNow()}
+                className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#3B96F3] px-3 py-3 text-xs font-bold text-white disabled:opacity-45"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 shrink-0 ${
+                    cloudBusy === 'sync' || syncStatus === 'syncing' ? 'animate-spin' : ''
+                  }`}
+                />
+                <span>{cloudBusy === 'sync' ? '同步中…' : '立即同步備份'}</span>
+              </button>
+
+              <button
+                type="button"
+                id="cloud-restore-btn"
+                disabled={cloudBusy !== null || syncStatus === 'offline'}
+                onClick={() => void handleCloudRestore()}
+                className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#1A1A20] px-3 py-3 text-xs font-bold text-[#F4F4F6] disabled:opacity-45"
+              >
+                <RotateCcw className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                <span>{cloudBusy === 'restore' ? '還原中…' : '從雲端還原'}</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              id="cloud-signout-btn"
+              disabled={cloudBusy !== null}
+              onClick={() => void handleCloudSignOut()}
+              className="tap-target w-full flex items-center justify-center gap-1.5 rounded-2xl bg-[#16161A] px-4 py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-[#F4F4F6] disabled:opacity-45"
+            >
+              <LogOut className="h-3.5 w-3.5 shrink-0" />
+              <span>登出雲端帳號</span>
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Font & Defaults */}
       <section className="card-apple p-4 space-y-4">
@@ -284,12 +515,12 @@ export function SettingsPage({
         </div>
       </section>
 
-      {/* Backup & Data */}
+      {/* Local Backup & Data */}
       <section className="card-apple p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
             <Database className="h-4 w-4 shrink-0 text-[#2CC597]" />
-            <span>備份與資料</span>
+            <span>本機檔案備份與資料</span>
           </div>
           <span
             data-testid="pwa-sw-status"
@@ -367,14 +598,23 @@ export function SettingsPage({
       <ConfirmDialog
         open={clearConfirmOpen}
         title="清除全部資料？"
-        description={`將刪除 ${examCount} 份模考與 ${wrongCount} 筆錯題，無法復原。`}
+        description={
+          user
+            ? `將刪除 ${examCount} 份模考與 ${wrongCount} 筆錯題，並同步清除已連結雲端帳號的紀錄，無法復原（若只想清空此裝置，請先登出雲端帳號）。`
+            : `將刪除 ${examCount} 份模考與 ${wrongCount} 筆錯題，無法復原。`
+        }
         confirmLabel="清除"
         danger
         requireDoubleConfirm
-        secondConfirmPrompt="再次確認：確定永久清除全部本機資料？"
+        secondConfirmPrompt={
+          user
+            ? '再次確認：確定永久清除本機與已連結雲端帳號的全部資料？'
+            : '再次確認：確定永久清除全部本機資料？'
+        }
         onConfirm={handleClearAll}
         onCancel={() => setClearConfirmOpen(false)}
       />
     </div>
   )
 }
+

@@ -2,14 +2,18 @@ import {
   BarChart3,
   BookOpenCheck,
   ChevronRight,
+  Cloud,
+  CloudOff,
   FilePlus2,
   History,
   Play,
+  RefreshCw,
   Settings,
   Sparkles,
   WifiOff,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useCloudSync } from '../cloud/cloudSyncContext'
 import { SUBJECTS } from '../data/subjects'
 import type { ExamRecord, WrongQuestionRecord } from '../types/exam'
 import { getGradableQuestions, isAnswerFilled } from '../utils/gradingEngine'
@@ -91,6 +95,7 @@ export function HomePage({
   onNavigate,
   onLoadDemoData,
 }: HomePageProps) {
+  const { user, syncStatus } = useCloudSync()
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   )
@@ -137,12 +142,49 @@ export function HomePage({
           <p className="text-xs font-semibold text-[#8E9297]">學測數位答案卡</p>
         </div>
 
-        {!isOnline && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/[0.16] px-3 py-1.5 text-xs font-bold text-[#FBBF24]">
-            <WifiOff className="h-3.5 w-3.5 shrink-0" />
-            <span>離線</span>
-          </span>
-        )}
+        <button
+          type="button"
+          id="home-cloud-sync-pill"
+          onClick={() => onNavigate({ page: 'settings' })}
+          className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
+            !isOnline || syncStatus === 'offline'
+              ? 'bg-[#F5B82E]/[0.16] text-[#FBBF24]'
+              : !user
+                ? 'bg-[#16161A] hover:bg-[#1E1E24] text-[#A1A1AA]'
+                : syncStatus === 'syncing' || syncStatus === 'connecting'
+                  ? 'bg-[#3B96F3]/[0.16] text-[#60A5FA]'
+                  : syncStatus === 'error'
+                    ? 'bg-[#EA4335]/[0.16] text-[#F87171]'
+                    : 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
+          }`}
+        >
+          {!isOnline || syncStatus === 'offline' ? (
+            <>
+              <WifiOff className="h-3.5 w-3.5 shrink-0" />
+              <span>{user ? '離線待同步' : '離線'}</span>
+            </>
+          ) : !user ? (
+            <>
+              <CloudOff className="h-3.5 w-3.5 shrink-0" />
+              <span>雲端備份</span>
+            </>
+          ) : syncStatus === 'syncing' || syncStatus === 'connecting' ? (
+            <>
+              <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              <span>同步中…</span>
+            </>
+          ) : syncStatus === 'error' ? (
+            <>
+              <CloudOff className="h-3.5 w-3.5 shrink-0" />
+              <span>同步重試</span>
+            </>
+          ) : (
+            <>
+              <Cloud className="h-3.5 w-3.5 shrink-0" />
+              <span>已雲端同步</span>
+            </>
+          )}
+        </button>
       </header>
 
       {/* Primary Hero CTA */}

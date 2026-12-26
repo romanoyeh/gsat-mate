@@ -20,3 +20,7 @@ __pycache__/
 /index.html
 /.oxlintrc.json
 /package-lock.json
+/firestore.rules
+/firebase-blueprint.json
+/firebase-applet-config.json
+

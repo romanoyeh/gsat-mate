@@ -9,6 +9,7 @@ import type {
   AnswerValue,
   AppSettings,
   BackupPayload,
+  DeletedRecord,
   ExamRecord,
   ManualScoreItem,
   OptionStyle,
@@ -42,12 +43,50 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hapticFeedback: true,
   oneHandedLayout: true,
   customTitlePresets: DEFAULT_TITLE_PRESETS,
+  updatedAt: 0,
+}
+
+let applyingRemoteDepth = 0
+let notifyQueued = false
+const localChangeListeners = new Set<() => void>()
+
+export function isApplyingRemoteChanges(): boolean {
+  return applyingRemoteDepth > 0
+}
+
+export async function runApplyingRemoteChanges<T>(fn: () => Promise<T>): Promise<T> {
+  applyingRemoteDepth += 1
+  try {
+    return await fn()
+  } finally {
+    applyingRemoteDepth = Math.max(0, applyingRemoteDepth - 1)
+  }
+}
+
+export function onLocalDbChanged(listener: () => void): () => void {
+  localChangeListeners.add(listener)
+  return () => {
+    localChangeListeners.delete(listener)
+  }
+}
+
+function scheduleLocalChangeNotify(): void {
+  if (applyingRemoteDepth > 0 || notifyQueued || localChangeListeners.size === 0) return
+  notifyQueued = true
+  queueMicrotask(() => {
+    notifyQueued = false
+    if (applyingRemoteDepth > 0) return
+    for (const listener of localChangeListeners) {
+      listener()
+    }
+  })
 }
 
 class GsatMateDatabase extends Dexie {
   exams!: EntityTable<ExamRecord, 'id'>
   wrongQuestions!: EntityTable<WrongQuestionRecord, 'id'>
   settings!: EntityTable<AppSettings, 'id'>
+  deletedRecords!: EntityTable<DeletedRecord, 'id'>
 
   constructor() {
     super('gsat_mate_db')
@@ -56,6 +95,24 @@ class GsatMateDatabase extends Dexie {
       wrongQuestions: 'id, examId, subject, examDate, corrected, removed, updatedAt',
       settings: 'id',
     })
+    this.version(2).stores({
+      exams: 'id, subject, status, examDate, updatedAt, createdAt',
+      wrongQuestions: 'id, examId, subject, examDate, corrected, removed, updatedAt',
+      settings: 'id',
+      deletedRecords: 'id, kind, deletedAt',
+    })
+
+    for (const table of [this.exams, this.wrongQuestions, this.settings]) {
+      table.hook('creating', () => {
+        scheduleLocalChangeNotify()
+      })
+      table.hook('updating', () => {
+        scheduleLocalChangeNotify()
+      })
+      table.hook('deleting', () => {
+        scheduleLocalChangeNotify()
+      })
+    }
   }
 }
 
@@ -77,28 +134,68 @@ export async function requestPersistentStorage(): Promise<boolean> {
 export async function getSettings(): Promise<AppSettings> {
   const existing = await db.settings.get('default')
   if (existing) return { ...DEFAULT_SETTINGS, ...existing, id: 'default' }
-  await db.settings.put(DEFAULT_SETTINGS)
+  await runApplyingRemoteChanges(() => db.settings.put(DEFAULT_SETTINGS))
   return DEFAULT_SETTINGS
 }
 
 export async function updateSettings(patch: Partial<Omit<AppSettings, 'id'>>): Promise<AppSettings> {
   const current = await getSettings()
-  const next: AppSettings = { ...current, ...patch, id: 'default' }
+  const next: AppSettings = { ...current, ...patch, id: 'default', updatedAt: Date.now() }
   await db.settings.put(next)
   return next
 }
 
 export async function createExam(exam: ExamRecord): Promise<ExamRecord> {
-  await db.exams.put(exam)
+  await db.transaction('rw', db.exams, db.deletedRecords, async () => {
+    if (!isApplyingRemoteChanges()) {
+      await db.deletedRecords.delete(exam.id)
+    }
+    await db.exams.put(exam)
+  })
   return exam
 }
 
 export async function saveExam(exam: ExamRecord): Promise<void> {
-  await db.exams.put({ ...exam, updatedAt: Date.now() })
+  await db.transaction('rw', db.exams, db.deletedRecords, async () => {
+    if (!isApplyingRemoteChanges()) {
+      await db.deletedRecords.delete(exam.id)
+    }
+    await db.exams.put({ ...exam, updatedAt: Date.now() })
+  })
 }
 
 export async function deleteExam(examId: string): Promise<void> {
-  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+  await db.transaction('rw', db.exams, db.wrongQuestions, db.deletedRecords, async () => {
+    const existingExam = await db.exams.get(examId)
+    const existingWrongs = await db.wrongQuestions.where('examId').equals(examId).toArray()
+    const now = Date.now()
+
+    if (!isApplyingRemoteChanges()) {
+      const tombstones: DeletedRecord[] = []
+      if (existingExam) {
+        tombstones.push({
+          id: existingExam.id,
+          kind: 'exam',
+          subject: existingExam.subject,
+          createdAt: existingExam.createdAt || now,
+          deletedAt: now,
+        })
+      }
+      for (const w of existingWrongs) {
+        tombstones.push({
+          id: w.id,
+          kind: 'wrong',
+          examId: w.examId,
+          subject: w.subject,
+          createdAt: w.createdAt || now,
+          deletedAt: now,
+        })
+      }
+      if (tombstones.length > 0) {
+        await db.deletedRecords.bulkPut(tombstones)
+      }
+    }
+
     await db.exams.delete(examId)
     await db.wrongQuestions.where('examId').equals(examId).delete()
   })
@@ -625,12 +722,25 @@ export async function deleteQuestionFromExam(
 ): Promise<ExamRecord | undefined> {
   let updated: ExamRecord | undefined
 
-  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+  await db.transaction('rw', db.exams, db.wrongQuestions, db.deletedRecords, async () => {
     const exam = await db.exams.get(examId)
     if (!exam) return
     if (!canDeleteQuestionFromExam(exam, questionId)) {
       updated = exam
       return
+    }
+
+    const wrongId = `${examId}_${questionId}`
+    const existingWrong = await db.wrongQuestions.get(wrongId)
+    if (existingWrong && !isApplyingRemoteChanges()) {
+      await db.deletedRecords.put({
+        id: existingWrong.id,
+        kind: 'wrong',
+        examId: existingWrong.examId,
+        subject: existingWrong.subject,
+        createdAt: existingWrong.createdAt || Date.now(),
+        deletedAt: Date.now(),
+      })
     }
 
     const nextQuestions = exam.questions.filter((q) => q.id !== questionId)
@@ -649,7 +759,7 @@ export async function deleteQuestionFromExam(
     }
 
     await db.exams.put(updated)
-    await db.wrongQuestions.delete(`${examId}_${questionId}`)
+    await db.wrongQuestions.delete(wrongId)
   })
 
   return updated
@@ -665,20 +775,38 @@ export async function gradeAndPersistExam(examId: string): Promise<ExamRecord | 
     elapsedSec: settledElapsed,
     timerRunningSince: null,
   })
-  await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+  await db.transaction('rw', db.exams, db.wrongQuestions, db.deletedRecords, async () => {
     await db.exams.put(graded)
     const existingList = await db.wrongQuestions.where('examId').equals(examId).toArray()
     const existingMap = new Map(existingList.map((w) => [w.id, w]))
     const nextWrongs = extractWrongQuestionsFromExam(graded, existingMap)
     const nextIds = new Set(nextWrongs.map((w) => w.id))
+    const now = Date.now()
 
     // Remove records that became correct after re-grading or manual override
+    const removedTombstones: DeletedRecord[] = []
     for (const old of existingList) {
       if (!nextIds.has(old.id)) {
         await db.wrongQuestions.delete(old.id)
+        if (!isApplyingRemoteChanges()) {
+          removedTombstones.push({
+            id: old.id,
+            kind: 'wrong',
+            examId: old.examId,
+            subject: old.subject,
+            createdAt: old.createdAt || now,
+            deletedAt: now,
+          })
+        }
       }
     }
+    if (removedTombstones.length > 0) {
+      await db.deletedRecords.bulkPut(removedTombstones)
+    }
     if (nextWrongs.length > 0) {
+      if (!isApplyingRemoteChanges()) {
+        await db.deletedRecords.bulkDelete(nextWrongs.map((w) => w.id))
+      }
       await db.wrongQuestions.bulkPut(nextWrongs)
     }
   })
@@ -870,17 +998,35 @@ export async function syncAndRegradeExistingExams(forceAll = false): Promise<num
           gradedAt: exam.gradedAt ?? regraded.gradedAt,
         }
 
-        await db.transaction('rw', db.exams, db.wrongQuestions, async () => {
+        await db.transaction('rw', db.exams, db.wrongQuestions, db.deletedRecords, async () => {
           await db.exams.put(finalExam)
           const existingMap = new Map(existingWrongs.map((w) => [w.id, w]))
           const nextWrongs = extractWrongQuestionsFromExam(finalExam, existingMap)
           const nextIds = new Set(nextWrongs.map((w) => w.id))
+          const now = Date.now()
+          const removedTombstones: DeletedRecord[] = []
           for (const old of existingWrongs) {
             if (!nextIds.has(old.id)) {
               await db.wrongQuestions.delete(old.id)
+              if (!isApplyingRemoteChanges()) {
+                removedTombstones.push({
+                  id: old.id,
+                  kind: 'wrong',
+                  examId: old.examId,
+                  subject: old.subject,
+                  createdAt: old.createdAt || now,
+                  deletedAt: now,
+                })
+              }
             }
           }
+          if (removedTombstones.length > 0) {
+            await db.deletedRecords.bulkPut(removedTombstones)
+          }
           if (nextWrongs.length > 0) {
+            if (!isApplyingRemoteChanges()) {
+              await db.deletedRecords.bulkDelete(nextWrongs.map((w) => w.id))
+            }
             await db.wrongQuestions.bulkPut(nextWrongs)
           }
         })
@@ -949,23 +1095,84 @@ export async function importDataFromJson(
   const payload = parsed as BackupPayload
   const exams = payload.exams
   const wrongs = Array.isArray(payload.wrongQuestions) ? payload.wrongQuestions : []
-  const settings = payload.settings ? { ...DEFAULT_SETTINGS, ...payload.settings, id: 'default' as const } : null
+  const now = Date.now()
+  const settings = payload.settings
+    ? {
+        ...DEFAULT_SETTINGS,
+        ...payload.settings,
+        id: 'default' as const,
+        updatedAt:
+          payload.settings.updatedAt && payload.settings.updatedAt > 0
+            ? payload.settings.updatedAt
+            : now,
+      }
+    : null
 
-  await db.transaction('rw', db.exams, db.wrongQuestions, db.settings, async () => {
-    if (mode === 'replace') {
-      await db.exams.clear()
-      await db.wrongQuestions.clear()
-    }
-    if (exams.length > 0) {
-      await db.exams.bulkPut(exams)
-    }
-    if (wrongs.length > 0) {
-      await db.wrongQuestions.bulkPut(wrongs)
-    }
-    if (settings) {
-      await db.settings.put(settings)
-    }
-  })
+  await db.transaction(
+    'rw',
+    db.exams,
+    db.wrongQuestions,
+    db.settings,
+    db.deletedRecords,
+    async () => {
+      const importedExamIds = new Set(exams.map((e) => e.id))
+      const importedWrongIds = new Set(wrongs.map((w) => w.id))
+
+      if (mode === 'replace') {
+        if (!isApplyingRemoteChanges()) {
+          const [prevExams, prevWrongs] = await Promise.all([
+            db.exams.toArray(),
+            db.wrongQuestions.toArray(),
+          ])
+          const tombstones: DeletedRecord[] = []
+          for (const e of prevExams) {
+            if (!importedExamIds.has(e.id)) {
+              tombstones.push({
+                id: e.id,
+                kind: 'exam',
+                subject: e.subject,
+                createdAt: e.createdAt || now,
+                deletedAt: now,
+              })
+            }
+          }
+          for (const w of prevWrongs) {
+            if (!importedWrongIds.has(w.id)) {
+              tombstones.push({
+                id: w.id,
+                kind: 'wrong',
+                examId: w.examId,
+                subject: w.subject,
+                createdAt: w.createdAt || now,
+                deletedAt: now,
+              })
+            }
+          }
+          if (tombstones.length > 0) {
+            await db.deletedRecords.bulkPut(tombstones)
+          }
+        }
+        await db.exams.clear()
+        await db.wrongQuestions.clear()
+      }
+
+      if (!isApplyingRemoteChanges()) {
+        const idsToClear = [...importedExamIds, ...importedWrongIds]
+        if (idsToClear.length > 0) {
+          await db.deletedRecords.bulkDelete(idsToClear)
+        }
+      }
+      if (exams.length > 0) {
+        await db.exams.bulkPut(exams)
+      }
+      if (wrongs.length > 0) {
+        await db.wrongQuestions.bulkPut(wrongs)
+      }
+      if (settings) {
+        await db.settings.put(settings)
+      }
+    },
+  )
 
   await syncAndRegradeExistingExams()
 
@@ -973,11 +1180,45 @@ export async function importDataFromJson(
 }
 
 export async function clearAllData(): Promise<void> {
-  await db.transaction('rw', db.exams, db.wrongQuestions, db.settings, async () => {
-    await db.exams.clear()
-    await db.wrongQuestions.clear()
-    await db.settings.put(DEFAULT_SETTINGS)
-  })
+  await db.transaction(
+    'rw',
+    db.exams,
+    db.wrongQuestions,
+    db.settings,
+    db.deletedRecords,
+    async () => {
+      const now = Date.now()
+      if (!isApplyingRemoteChanges()) {
+        const [prevExams, prevWrongs] = await Promise.all([
+          db.exams.toArray(),
+          db.wrongQuestions.toArray(),
+        ])
+        const tombstones: DeletedRecord[] = [
+          ...prevExams.map((e) => ({
+            id: e.id,
+            kind: 'exam' as const,
+            subject: e.subject,
+            createdAt: e.createdAt || now,
+            deletedAt: now,
+          })),
+          ...prevWrongs.map((w) => ({
+            id: w.id,
+            kind: 'wrong' as const,
+            examId: w.examId,
+            subject: w.subject,
+            createdAt: w.createdAt || now,
+            deletedAt: now,
+          })),
+        ]
+        if (tombstones.length > 0) {
+          await db.deletedRecords.bulkPut(tombstones)
+        }
+      }
+      await db.exams.clear()
+      await db.wrongQuestions.clear()
+      await db.settings.put({ ...DEFAULT_SETTINGS, updatedAt: now })
+    },
+  )
 }
 
 /**

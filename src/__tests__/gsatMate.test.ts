@@ -13,6 +13,8 @@ import {
   clearAllData,
   createExam,
   db,
+  DEFAULT_SETTINGS,
+  deleteExam,
   deleteQuestionFromExam,
   exportAllDataAsJson,
   gradeAndPersistExam,
@@ -27,7 +29,16 @@ import {
   updateQuestionUserAnswer,
   updateWrongQuestion,
 } from '../db/database'
-import type { ExamRecord, WrongQuestionRecord } from '../types/exam'
+import {
+  computeOutboundDiffs,
+  reconcileExamsSnapshot,
+  reconcileSettingsSnapshot,
+  reconcileWrongsSnapshot,
+  serializeExamDoc,
+  serializeSettingsDoc,
+  serializeWrongDoc,
+} from '../cloud/syncMerge'
+import type { DeletedRecord, ExamRecord, WrongQuestionRecord } from '../types/exam'
 import {
   buildExamResultSheetTiles,
   buildWrongBookSheetTiles,
@@ -1403,6 +1414,195 @@ describe('Review Answer Sheet Formatter & Tile Builders', () => {
     expect(orphanTiles[0].state).toBe('wrong')
   })
 })
+
+describe('Cloud Sync Merge, Tombstones & Immutability', () => {
+  beforeEach(async () => {
+    await clearAllData()
+    await db.deletedRecords.clear()
+  })
+
+  it('merges exams via Last-Write-Wins and preserves immutable createdAt on cloud updates', () => {
+    const baseExam: ExamRecord = {
+      id: 'exam_sync_1',
+      subject: 'science',
+      title: '115 自然模考',
+      examDate: '2026-12-20',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6600,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [createQuestion({ number: '1', type: 'single', optionCount: 5, points: 2 })],
+      createdAt: 1000,
+      updatedAt: 2000,
+    }
+    const remoteNewerExam: ExamRecord = { ...baseExam, title: '115 自然模考（雲端更新）', updatedAt: 5000 }
+    const remoteDoc = serializeExamDoc('uid_1', remoteNewerExam)
+
+    const merged = reconcileExamsSnapshot([remoteDoc], [baseExam], [])
+    expect(merged.toPut).toHaveLength(1)
+    expect(merged.toPut[0].title).toBe('115 自然模考（雲端更新）')
+    expect(merged.toPut[0].updatedAt).toBe(5000)
+
+    // When local updates after remote, immutable createdAt must stay tied to remoteMeta.createdAt
+    const localNewerExam: ExamRecord = { ...remoteNewerExam, createdAt: 9999, updatedAt: 8000 }
+    const diffs = computeOutboundDiffs({
+      uid: 'uid_1',
+      localExams: [localNewerExam],
+      localWrongs: [],
+      localSettings: DEFAULT_SETTINGS,
+      localTombstones: [],
+      remoteExamMap: new Map([
+        [
+          remoteDoc.recordId,
+          {
+            docId: 'uid_1__exam_sync_1',
+            recordId: remoteDoc.recordId,
+            subject: 'science',
+            deleted: false,
+            createdAt: 1000,
+            updatedAt: 5000,
+          },
+        ],
+      ]),
+      remoteWrongMap: new Map(),
+      remoteSettingsMeta: null,
+    })
+    expect(diffs).toHaveLength(1)
+    expect(diffs[0].collection).toBe('cloudExams')
+    expect((diffs[0].data as { createdAt: number; updatedAt: number }).createdAt).toBe(1000)
+    expect((diffs[0].data as { createdAt: number; updatedAt: number }).updatedAt).toBe(8000)
+  })
+
+  it('prevents deleted records from resurrecting unless explicitly restored', () => {
+    const exam: ExamRecord = {
+      id: 'exam_del_1',
+      subject: 'english',
+      title: '115 英文模考',
+      examDate: '2026-12-20',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [createQuestion({ number: '1', type: 'single', optionCount: 4, points: 1 })],
+      createdAt: 1000,
+      updatedAt: 2000,
+    }
+    const remoteActive = serializeExamDoc('uid_1', exam)
+    const tomb: DeletedRecord = {
+      id: exam.id,
+      kind: 'exam',
+      subject: exam.subject,
+      createdAt: 1000,
+      deletedAt: 3000,
+    }
+
+    // Normal sync ignores older remote active record when local tombstone is newer
+    const normalRes = reconcileExamsSnapshot([remoteActive], [], [tomb])
+    expect(normalRes.toPut).toHaveLength(0)
+
+    // Outbound diff pushes tombstone to cloud
+    const outbound = computeOutboundDiffs({
+      uid: 'uid_1',
+      localExams: [],
+      localWrongs: [],
+      localSettings: DEFAULT_SETTINGS,
+      localTombstones: [tomb],
+      remoteExamMap: new Map([
+        [
+          remoteActive.recordId,
+          {
+            docId: 'uid_1__exam_del_1',
+            recordId: remoteActive.recordId,
+            subject: 'english',
+            deleted: false,
+            createdAt: 1000,
+            updatedAt: 2000,
+          },
+        ],
+      ]),
+      remoteWrongMap: new Map(),
+      remoteSettingsMeta: null,
+    })
+    expect(outbound).toHaveLength(1)
+    expect((outbound[0].data as { deleted: boolean; payloadJson: string }).deleted).toBe(true)
+    expect((outbound[0].data as { deleted: boolean; payloadJson: string }).payloadJson).toBe('{}')
+
+    // Explicit restore mode brings back non-deleted cloud exam and clears local tombstone
+    const restoreRes = reconcileExamsSnapshot([remoteActive], [], [tomb], { restoreMode: true })
+    expect(restoreRes.toPut).toHaveLength(1)
+    expect(restoreRes.clearTombstoneIds).toEqual([exam.id])
+
+    // Remote tombstone deletes older local exam
+    const remoteTomb = { ...remoteActive, deleted: true, updatedAt: 4000, payloadJson: '{}' }
+    const deleteRes = reconcileExamsSnapshot([remoteTomb], [exam], [])
+    expect(deleteRes.toDeleteIds).toEqual([exam.id])
+    expect(deleteRes.putTombstones).toHaveLength(1)
+  })
+
+  it('yields untouched default settings to cloud settings and syncs wrong-question tombstones', async () => {
+    const cloudSettings = { ...DEFAULT_SETTINGS, fontScale: 'large' as const, updatedAt: 5000 }
+    const remoteSettings = serializeSettingsDoc('uid_1', cloudSettings)
+    const nextSettings = reconcileSettingsSnapshot(remoteSettings, DEFAULT_SETTINGS)
+    expect(nextSettings?.fontScale).toBe('large')
+    expect(nextSettings?.updatedAt).toBe(5000)
+
+    const wrong: WrongQuestionRecord = {
+      id: 'exam_w_1_q1',
+      examId: 'exam_w_1',
+      questionId: 'q1',
+      subject: 'mathA',
+      examTitle: '115 數 A',
+      examDate: '2026-12-20',
+      questionNumber: '1',
+      questionType: 'single',
+      optionCount: 5,
+      userAnswer: { kind: 'single', choice: '1' },
+      correctAnswer: { kind: 'single', choice: '2' },
+      corrected: false,
+      removed: false,
+      createdAt: 1000,
+      updatedAt: 2000,
+    }
+    const remoteWrong = serializeWrongDoc('uid_1', { ...wrong, corrected: true, updatedAt: 4000 })
+    const wrongRes = reconcileWrongsSnapshot([remoteWrong], [wrong], [])
+    expect(wrongRes.toPut).toHaveLength(1)
+    expect(wrongRes.toPut[0].corrected).toBe(true)
+
+    // Dexie deleteExam writes tombstones for both the exam and its wrong questions
+    const seededExam: ExamRecord = {
+      id: 'exam_w_1',
+      subject: 'mathA',
+      title: '115 數 A',
+      examDate: '2026-12-20',
+      status: 'graded',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [createQuestion({ number: '1', type: 'single', optionCount: 5, points: 5 })],
+      createdAt: 1000,
+      updatedAt: 2000,
+    }
+    await createExam(seededExam)
+    await db.wrongQuestions.put(wrong)
+    await deleteExam(seededExam.id)
+
+    const tombstones = await db.deletedRecords.toArray()
+    expect(tombstones.map((t) => `${t.kind}:${t.id}`).sort()).toEqual([
+      'exam:exam_w_1',
+      'wrong:exam_w_1_q1',
+    ])
+  })
+})
+
 
 
 

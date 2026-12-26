@@ -1,0 +1,224 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection cloudExams (ID: {ownerId}__{recordId}) ->
+//     ownerId: string (required, immutable, 1..128 chars, == request.auth.uid)
+//     recordId: string (required, immutable, 1..120 chars, ^[a-zA-Z0-9_-]+$)
+//     subject: string (required, enum: chinese|english|mathA|mathB|science)
+//     title: string (required, 1..200 chars)
+//     status: string (required, enum: in_progress|answer_key_input|graded)
+//     deleted: bool (required)
+//     createdAt: int (required, immutable, >= 0)
+//     updatedAt: int (required, >= 0)
+//     payloadJson: string (required, 2..450000 chars)
+// - Collection cloudWrongs (ID: {ownerId}__{recordId}) ->
+//     ownerId: string (required, immutable, 1..128 chars, == request.auth.uid)
+//     recordId: string (required, immutable, 1..200 chars, ^[a-zA-Z0-9_-]+$)
+//     examId: string (required, immutable, 1..120 chars, ^[a-zA-Z0-9_-]+$)
+//     subject: string (required, enum: chinese|english|mathA|mathB|science)
+//     corrected: bool (required)
+//     removed: bool (required)
+//     deleted: bool (required)
+//     createdAt: int (required, immutable, >= 0)
+//     updatedAt: int (required, >= 0)
+//     payloadJson: string (required, 2..100000 chars)
+// - Collection cloudSettings (ID: {userId}) ->
+//     ownerId: string (required, immutable, 1..128 chars, == request.auth.uid)
+//     updatedAt: int (required, >= 0)
+//     payloadJson: string (required, 2..50000 chars)
+//
+// Access Matrix:
+// - cloudExams -> get/list: owner only (ownerId == request.auth.uid);
+//     create: owner only with docId == uid + '__' + recordId and valid schema;
+//     update: owner only with immutable ownerId/recordId/createdAt and valid schema;
+//     delete: owner only.
+// - cloudWrongs -> get/list: owner only (ownerId == request.auth.uid);
+//     create: owner only with docId == uid + '__' + recordId and valid schema;
+//     update: owner only with immutable ownerId/recordId/examId/createdAt and valid schema;
+//     delete: owner only.
+// - cloudSettings -> get/list/delete: owner only (userId == request.auth.uid);
+//     create: owner only with ownerId == userId and valid schema;
+//     update: owner only with immutable ownerId and valid schema.
+// - All other paths are denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidSubject(subject) {
+      return subject is string
+        && subject in ['chinese', 'english', 'mathA', 'mathB', 'science'];
+    }
+
+    function isValidExamStatus(status) {
+      return status is string
+        && status in ['in_progress', 'answer_key_input', 'graded'];
+    }
+
+    function isValidCloudExam(data) {
+      return hasRequiredFields([
+          'ownerId',
+          'recordId',
+          'subject',
+          'title',
+          'status',
+          'deleted',
+          'createdAt',
+          'updatedAt',
+          'payloadJson',
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId',
+          'recordId',
+          'subject',
+          'title',
+          'status',
+          'deleted',
+          'createdAt',
+          'updatedAt',
+          'payloadJson',
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.recordId is string
+        && data.recordId.size() >= 1
+        && data.recordId.size() <= 120
+        && data.recordId.matches("^[a-zA-Z0-9_-]+$")
+        && isValidSubject(data.subject)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && isValidExamStatus(data.status)
+        && data.deleted is bool
+        && data.createdAt is int
+        && data.createdAt >= 0
+        && data.updatedAt is int
+        && data.updatedAt >= 0
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 2
+        && data.payloadJson.size() <= 450000;
+    }
+
+    function isValidCloudWrong(data) {
+      return hasRequiredFields([
+          'ownerId',
+          'recordId',
+          'examId',
+          'subject',
+          'corrected',
+          'removed',
+          'deleted',
+          'createdAt',
+          'updatedAt',
+          'payloadJson',
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId',
+          'recordId',
+          'examId',
+          'subject',
+          'corrected',
+          'removed',
+          'deleted',
+          'createdAt',
+          'updatedAt',
+          'payloadJson',
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.recordId is string
+        && data.recordId.size() >= 1
+        && data.recordId.size() <= 200
+        && data.recordId.matches("^[a-zA-Z0-9_-]+$")
+        && data.examId is string
+        && data.examId.size() >= 1
+        && data.examId.size() <= 120
+        && data.examId.matches("^[a-zA-Z0-9_-]+$")
+        && isValidSubject(data.subject)
+        && data.corrected is bool
+        && data.removed is bool
+        && data.deleted is bool
+        && data.createdAt is int
+        && data.createdAt >= 0
+        && data.updatedAt is int
+        && data.updatedAt >= 0
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 2
+        && data.payloadJson.size() <= 100000;
+    }
+
+    function isValidCloudSettings(data) {
+      return hasRequiredFields(['ownerId', 'updatedAt', 'payloadJson'])
+        && hasOnlyAllowedFields(['ownerId', 'updatedAt', 'payloadJson'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.updatedAt is int
+        && data.updatedAt >= 0
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 2
+        && data.payloadJson.size() <= 50000;
+    }
+
+    match /cloudExams/{docId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && docId == request.auth.uid + '__' + request.resource.data.recordId
+        && isValidCloudExam(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'recordId', 'createdAt'])
+        && isValidCloudExam(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /cloudWrongs/{docId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && docId == request.auth.uid + '__' + request.resource.data.recordId
+        && isValidCloudWrong(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'recordId', 'examId', 'createdAt'])
+        && isValidCloudWrong(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /cloudSettings/{userId} {
+      allow get, list, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidCloudSettings(request.resource.data);
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == userId
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidCloudSettings(request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
