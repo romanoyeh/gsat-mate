@@ -16,12 +16,14 @@ interface StatisticsPageProps {
   exams: ExamRecord[]
   onBack: () => void
   onOpenResult: (examId: string) => void
+  embedded?: boolean
 }
 
 export function StatisticsPage({
   exams,
   onBack,
   onOpenResult,
+  embedded = false,
 }: StatisticsPageProps) {
   const [selectedSubject, setSelectedSubject] = useState<'all' | SubjectId>('all')
 
@@ -80,20 +82,28 @@ export function StatisticsPage({
   })
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-5">
-      <header className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="返回"
-          className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-        >
-          <ArrowLeft className="h-5 w-5 shrink-0" />
-        </button>
-        <h1 className="text-2xl font-extrabold tracking-tight text-white">
-          統計
-        </h1>
-      </header>
+    <div
+      className={
+        embedded
+          ? 'space-y-5'
+          : 'mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-5'
+      }
+    >
+      {!embedded && (
+        <header className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="返回"
+            className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+          >
+            <ArrowLeft className="h-5 w-5 shrink-0" />
+          </button>
+          <h1 className="text-2xl font-extrabold tracking-tight text-white">
+            統計
+          </h1>
+        </header>
+      )}
 
       {/* Subject Filter */}
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">

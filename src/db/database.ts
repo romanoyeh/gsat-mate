@@ -17,12 +17,19 @@ import type {
   WrongQuestionRecord,
 } from '../types/exam'
 import {
+  DEFAULT_PLANNER_STATE,
+  type PlannerSectionKey,
+  type PlannerState,
+  type TodoItem,
+} from '../types/planner'
+import {
   computeExamSummary,
   extractWrongQuestionsFromExam,
   gradeExam,
   inferWorkbookMeta,
   isAnswerFilled,
 } from '../utils/gradingEngine'
+import { normalizePlannerState } from '../utils/plannerUtils'
 
 export const DEFAULT_TITLE_PRESETS = [
   '115 學測模擬考',
@@ -144,6 +151,231 @@ export async function updateSettings(patch: Partial<Omit<AppSettings, 'id'>>): P
   const next: AppSettings = { ...current, ...patch, id: 'default', updatedAt: Date.now() }
   await db.settings.put(next)
   return next
+}
+
+export function getPlannerState(settings?: AppSettings): PlannerState {
+  return normalizePlannerState(settings?.planner)
+}
+
+export async function updatePlannerSection(
+  section: PlannerSectionKey,
+  updater: (current: PlannerState) => Partial<PlannerState>,
+): Promise<PlannerState> {
+  let nextPlanner: PlannerState = normalizePlannerState(DEFAULT_PLANNER_STATE)
+  await db.transaction('rw', db.settings, async () => {
+    const existing = await db.settings.get('default')
+    const baseSettings: AppSettings = existing
+      ? { ...DEFAULT_SETTINGS, ...existing, id: 'default' }
+      : { ...DEFAULT_SETTINGS }
+    const current = normalizePlannerState(baseSettings.planner)
+    const patch = updater(current)
+    const now = Date.now()
+    nextPlanner = normalizePlannerState({
+      ...current,
+      ...patch,
+      sectionUpdatedAt: {
+        ...current.sectionUpdatedAt,
+        [section]: now,
+      },
+    })
+    await db.settings.put({
+      ...baseSettings,
+      planner: nextPlanner,
+      id: 'default',
+      updatedAt: now,
+    })
+  })
+  return nextPlanner
+}
+
+const LEGACY_PLANNER_KEYS = [
+  'romano_cache_timetable',
+  'romano_cache_swaps',
+  'romano_cache_titles',
+  'romano_cache_times',
+  'romano_cache_subjects',
+  'romano_cache_subj_colors',
+  'romano_cache_settings',
+  'romano_gsat_date',
+  'romano_carrier_code',
+  'romano_quick_links',
+  'romano_visible_cals',
+  'cal_selected_calendar',
+  'romano_cache_tasks',
+] as const
+
+function safeReadLocalStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function safeParseJsonValue(raw: string | null): unknown {
+  if (!raw) return undefined
+  try {
+    return JSON.parse(raw) as unknown
+  } catch {
+    return undefined
+  }
+}
+
+function readPlainOrJsonString(raw: string | null): string | undefined {
+  if (raw === null) return undefined
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  const parsed = safeParseJsonValue(trimmed)
+  return typeof parsed === 'string' ? parsed : trimmed
+}
+
+export async function migrateLegacyAllInOneStorage(): Promise<boolean> {
+  if (typeof localStorage === 'undefined') return false
+
+  const currentSettings = await getSettings()
+  if (currentSettings.planner?.legacyAllInOneImported) return false
+
+  const values = new Map<string, string>()
+  for (const key of LEGACY_PLANNER_KEYS) {
+    const val = safeReadLocalStorage(key)
+    if (val !== null) {
+      values.set(key, val)
+    }
+  }
+  if (values.size === 0) return false
+
+  const now = Date.now()
+  const base = normalizePlannerState(currentSettings.planner ?? DEFAULT_PLANNER_STATE)
+  const draft: Partial<PlannerState> = { ...base }
+  const importedSections = new Set<PlannerSectionKey>()
+
+  const timetable = safeParseJsonValue(values.get('romano_cache_timetable') ?? null)
+  if (Array.isArray(timetable)) {
+    draft.timetable = timetable as string[][]
+    importedSections.add('timetable')
+  }
+
+  const legacySettings = safeParseJsonValue(values.get('romano_cache_settings') ?? null)
+  if (legacySettings && typeof legacySettings === 'object' && !Array.isArray(legacySettings)) {
+    const rec = legacySettings as { totalPeriods?: unknown; showSwapPulse?: unknown }
+    if (typeof rec.totalPeriods === 'number' && Number.isFinite(rec.totalPeriods)) {
+      draft.totalPeriods = rec.totalPeriods
+      importedSections.add('timetable')
+    }
+    if (typeof rec.showSwapPulse === 'boolean') {
+      draft.showSwapPulse = rec.showSwapPulse
+      importedSections.add('timetable')
+    }
+  }
+
+  const swaps = safeParseJsonValue(values.get('romano_cache_swaps') ?? null)
+  if (Array.isArray(swaps)) {
+    draft.swaps = swaps as PlannerState['swaps']
+    importedSections.add('swaps')
+  }
+
+  const titles = safeParseJsonValue(values.get('romano_cache_titles') ?? null)
+  if (Array.isArray(titles)) {
+    draft.titlePresets = titles.filter((item): item is string => typeof item === 'string')
+    importedSections.add('presets')
+  }
+
+  const times = safeParseJsonValue(values.get('romano_cache_times') ?? null)
+  if (Array.isArray(times)) {
+    draft.timeSlots = times as PlannerState['timeSlots']
+    importedSections.add('presets')
+  }
+
+  const subjects = safeParseJsonValue(values.get('romano_cache_subjects') ?? null)
+  if (Array.isArray(subjects)) {
+    draft.subjects = subjects.filter((item): item is string => typeof item === 'string')
+    importedSections.add('presets')
+  }
+
+  const subjectColors = safeParseJsonValue(values.get('romano_cache_subj_colors') ?? null)
+  if (subjectColors && typeof subjectColors === 'object' && !Array.isArray(subjectColors)) {
+    draft.subjectColors = subjectColors as Record<string, string>
+    importedSections.add('presets')
+  }
+
+  const selectedCal = readPlainOrJsonString(values.get('cal_selected_calendar') ?? null)
+  if (selectedCal) {
+    draft.selectedCalendarId = selectedCal
+    importedSections.add('presets')
+  }
+
+  const gsatDate = readPlainOrJsonString(values.get('romano_gsat_date') ?? null)
+  if (gsatDate) {
+    draft.gsatTargetDate = gsatDate
+    importedSections.add('widgets')
+  }
+
+  const carrierCode = readPlainOrJsonString(values.get('romano_carrier_code') ?? null)
+  if (carrierCode !== undefined) {
+    draft.carrierCode = carrierCode
+    importedSections.add('widgets')
+  }
+
+  const quickLinks = safeParseJsonValue(values.get('romano_quick_links') ?? null)
+  if (Array.isArray(quickLinks)) {
+    draft.quickLinks = quickLinks as PlannerState['quickLinks']
+    importedSections.add('widgets')
+  }
+
+  const visibleCals = safeParseJsonValue(values.get('romano_visible_cals') ?? null)
+  if (Array.isArray(visibleCals)) {
+    draft.visibleCalendarIds = visibleCals.filter((id): id is string => typeof id === 'string')
+    importedSections.add('widgets')
+  }
+
+  const rawTasks = safeParseJsonValue(values.get('romano_cache_tasks') ?? null)
+  if (Array.isArray(rawTasks)) {
+    const mappedTodos: TodoItem[] = []
+    for (const item of rawTasks) {
+      if (!item || typeof item !== 'object') continue
+      const t = item as {
+        id?: unknown
+        title?: unknown
+        text?: unknown
+        done?: unknown
+        completed?: unknown
+        createdAt?: unknown
+        updatedAt?: unknown
+      }
+      const title =
+        typeof t.title === 'string'
+          ? t.title
+          : typeof t.text === 'string'
+            ? t.text
+            : ''
+      if (!title.trim()) continue
+      mappedTodos.push({
+        id: typeof t.id === 'string' && t.id ? t.id : createUid('todo'),
+        title,
+        done: Boolean(t.done ?? t.completed),
+        createdAt:
+          typeof t.createdAt === 'number' && Number.isFinite(t.createdAt) ? t.createdAt : now,
+        updatedAt:
+          typeof t.updatedAt === 'number' && Number.isFinite(t.updatedAt) ? t.updatedAt : now,
+      })
+    }
+    draft.todos = mappedTodos
+    importedSections.add('todos')
+  }
+
+  const nextTimestamps = { ...base.sectionUpdatedAt }
+  for (const section of importedSections) {
+    nextTimestamps[section] = now
+  }
+
+  const next = normalizePlannerState({
+    ...draft,
+    legacyAllInOneImported: true,
+    sectionUpdatedAt: nextTimestamps,
+  })
+
+  await updateSettings({ planner: next })
+  return true
 }
 
 export async function createExam(exam: ExamRecord): Promise<ExamRecord> {

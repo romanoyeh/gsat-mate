@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
+  CalendarDays,
   CheckCircle2,
+  ChevronDown,
   Cloud,
   CloudOff,
   Database,
@@ -14,21 +16,37 @@ import {
   Type,
   Upload,
   WifiOff,
+  X,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCloudSync } from '../cloud/cloudSyncContext'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import {
   clearAllData,
   exportAllDataAsJson,
+  getPlannerState,
   importDataFromJson,
   seedSampleVerificationData,
   syncAndRegradeExistingExams,
+  updatePlannerSection,
   updateSettings,
 } from '../db/database'
 import { SUBJECT_LIST } from '../data/subjects'
 import type { AppSettings, FontScale, MathInputMode } from '../types/exam'
+import {
+  DEFAULT_GAS_API_URL,
+  SUBJECT_COLOR_SWATCHES,
+  type CalendarInfo,
+} from '../types/planner'
+import {
+  CALENDAR_QUEUE_UPDATED_EVENT,
+  fetchUserCalendars,
+  flushCalendarOfflineQueue,
+  getCalendarOfflineQueue,
+  getCachedCalendars,
+} from '../utils/calendarApi'
 import { getTodayDateString, triggerHaptic } from '../utils/haptics'
+import { parseLocalDateString, validateCarrierCode } from '../utils/plannerUtils'
 import {
   normalizeTargetSubjects,
   toggleTargetSubject,
@@ -113,8 +131,182 @@ export function SettingsPage({
   const [cloudBusy, setCloudBusy] = useState<'signin' | 'sync' | 'restore' | 'signout' | null>(null)
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
 
+  const planner = getPlannerState(settings)
+  const [calendars, setCalendars] = useState<CalendarInfo[]>(() => getCachedCalendars())
+  const [calendarsLoading, setCalendarsLoading] = useState(false)
+  const [calendarError, setCalendarError] = useState<string | null>(null)
+  const [newSubjectName, setNewSubjectName] = useState('')
+  const [subjectError, setSubjectError] = useState<string | null>(null)
+  const [carrierState, setCarrierState] = useState({
+    synced: planner.carrierCode,
+    draft: planner.carrierCode,
+  })
+  const carrierDraft =
+    carrierState.synced === planner.carrierCode ? carrierState.draft : planner.carrierCode
+  const [carrierError, setCarrierError] = useState<string | null>(null)
+  const [gasUrlState, setGasUrlState] = useState({
+    synced: planner.gasApiUrl,
+    draft: planner.gasApiUrl,
+  })
+  const gasUrlDraft =
+    gasUrlState.synced === planner.gasApiUrl ? gasUrlState.draft : planner.gasApiUrl
+  const [gasUrlError, setGasUrlError] = useState<string | null>(null)
+  const [queuedCount, setQueuedCount] = useState<number>(() => getCalendarOfflineQueue().length)
+  const [flushingQueue, setFlushingQueue] = useState(false)
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  )
+
+  useEffect(() => {
+    const onQueueUpdate = () => setQueuedCount(getCalendarOfflineQueue().length)
+    const onOnline = () => setIsOnline(true)
+    const onOffline = () => setIsOnline(false)
+    window.addEventListener(CALENDAR_QUEUE_UPDATED_EVENT, onQueueUpdate)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener(CALENDAR_QUEUE_UPDATED_EVENT, onQueueUpdate)
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [])
+
   const showToast = (type: 'ok' | 'err', text: string) => {
     setStatusMessage({ type, text })
+  }
+
+  const handleRefreshCalendars = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    if (!isOnline) {
+      setCalendarError('目前離線，無法重新整理日曆清單')
+      return
+    }
+    setCalendarsLoading(true)
+    setCalendarError(null)
+    try {
+      const list = await fetchUserCalendars(planner.gasApiUrl)
+      setCalendars(list)
+      showToast('ok', `已更新 ${list.length} 個 Google 日曆`)
+    } catch (err) {
+      setCalendarError(err instanceof Error ? err.message : '取得日曆清單失敗')
+    } finally {
+      setCalendarsLoading(false)
+    }
+  }
+
+  const handleToggleVisibleCalendar = (calendarId: string) => {
+    triggerHaptic(settings.hapticFeedback)
+    void updatePlannerSection('widgets', (cur) => {
+      const exists = cur.visibleCalendarIds.includes(calendarId)
+      return {
+        visibleCalendarIds: exists
+          ? cur.visibleCalendarIds.filter((id) => id !== calendarId)
+          : [...cur.visibleCalendarIds, calendarId],
+      }
+    })
+  }
+
+  const handleAddSubject = () => {
+    const trimmed = newSubjectName.trim()
+    if (!trimmed) {
+      setSubjectError('請輸入科目名稱')
+      return
+    }
+    if (planner.subjects.includes(trimmed)) {
+      setSubjectError('此科目已存在')
+      return
+    }
+    triggerHaptic(settings.hapticFeedback)
+    setSubjectError(null)
+    setNewSubjectName('')
+    void updatePlannerSection('presets', (cur) =>
+      cur.subjects.includes(trimmed) ? {} : { subjects: [...cur.subjects, trimmed] },
+    )
+  }
+
+  const handleRemoveSubject = (subj: string) => {
+    triggerHaptic(settings.hapticFeedback)
+    void updatePlannerSection('presets', (cur) => {
+      const nextColors = { ...cur.subjectColors }
+      delete nextColors[subj]
+      return {
+        subjects: cur.subjects.filter((s) => s !== subj),
+        subjectColors: nextColors,
+      }
+    })
+  }
+
+  const handleSetSubjectColor = (subj: string, colorHex: string) => {
+    triggerHaptic(settings.hapticFeedback)
+    void updatePlannerSection('presets', (cur) => ({
+      subjectColors: { ...cur.subjectColors, [subj]: colorHex },
+    }))
+  }
+
+  const handleSaveCarrier = async () => {
+    const { valid, normalized } = validateCarrierCode(carrierDraft)
+    if (!valid) {
+      setCarrierError('格式需為 / 開頭共 8 碼（0-9、A-Z、. - +）')
+      return
+    }
+    triggerHaptic(settings.hapticFeedback)
+    setCarrierError(null)
+    await updatePlannerSection('widgets', () => ({ carrierCode: normalized }))
+    setCarrierState({ synced: normalized, draft: normalized })
+    showToast('ok', '已儲存手機載具條碼')
+  }
+
+  const handleSaveGasUrl = async () => {
+    const trimmed = gasUrlDraft.trim()
+    if (!trimmed) {
+      setGasUrlError('請輸入 Apps Script 網址')
+      return
+    }
+    try {
+      const parsed = new URL(trimmed)
+      if (parsed.protocol !== 'https:') {
+        setGasUrlError('網址必須以 https:// 開頭')
+        return
+      }
+    } catch {
+      setGasUrlError('網址格式不正確')
+      return
+    }
+    triggerHaptic(settings.hapticFeedback)
+    setGasUrlError(null)
+    await updatePlannerSection('widgets', () => ({ gasApiUrl: trimmed }))
+    setGasUrlState({ synced: trimmed, draft: trimmed })
+    showToast('ok', '已儲存 Google 日曆橋接網址')
+  }
+
+  const handleResetGasUrl = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    setGasUrlError(null)
+    await updatePlannerSection('widgets', () => ({ gasApiUrl: DEFAULT_GAS_API_URL }))
+    setGasUrlState({ synced: DEFAULT_GAS_API_URL, draft: DEFAULT_GAS_API_URL })
+    showToast('ok', '已重設為預設 Apps Script 網址')
+  }
+
+  const handleFlushQueue = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    if (!isOnline) {
+      showToast('err', '目前離線，連線後將自動補傳')
+      return
+    }
+    setFlushingQueue(true)
+    try {
+      const res = await flushCalendarOfflineQueue(planner.gasApiUrl)
+      setQueuedCount(res.remaining)
+      if (res.flushed > 0 && res.remaining === 0) {
+        showToast('ok', `已補傳 ${res.flushed} 筆行程`)
+      } else if (res.flushed > 0) {
+        showToast('ok', `已補傳 ${res.flushed} 筆，尚有 ${res.remaining} 筆待補傳`)
+      } else if (res.remaining > 0) {
+        showToast('err', `補傳未完成，尚有 ${res.remaining} 筆待補傳`)
+      }
+    } finally {
+      setFlushingQueue(false)
+    }
   }
 
   const handleCloudSignIn = async () => {
@@ -527,6 +719,320 @@ export function SettingsPage({
               />
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Timetable & Calendar Settings */}
+      <section className="card-apple p-4 space-y-4" aria-label="課表與行事曆">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#F4F4F6]">
+          <CalendarDays className="h-4 w-4 shrink-0 text-[#3B96F3]" />
+          <span>課表與行事曆</span>
+        </div>
+
+        {/* Visible Google Calendars */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-[#F4F4F6]">首頁顯示日曆</span>
+            <button
+              type="button"
+              disabled={calendarsLoading}
+              onClick={() => void handleRefreshCalendars()}
+              className="min-h-[36px] shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#1A1A20] hover:bg-[#24242C] px-3 py-1.5 text-xs font-bold text-[#60A5FA] disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 shrink-0 ${calendarsLoading ? 'animate-spin' : ''}`}
+              />
+              <span>{calendarsLoading ? '更新中…' : '重新整理'}</span>
+            </button>
+          </div>
+
+          {calendarError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-[#EA4335]/[0.14] px-3 py-2 text-xs font-semibold text-[#FCA5A5]"
+            >
+              {calendarError}
+            </div>
+          )}
+
+          {calendars.length === 0 ? (
+            <p className="rounded-2xl bg-[#18181D] px-3.5 py-3 text-xs text-[#8E9297] leading-relaxed">
+              尚未載入日曆清單，請點選「重新整理」取得 Google 日曆。
+            </p>
+          ) : (
+            <div className="space-y-1.5">
+              {calendars.map((cal) => {
+                const checked = planner.visibleCalendarIds.includes(cal.id)
+                return (
+                  <label
+                    key={cal.id}
+                    className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl bg-[#18181D] px-3 py-2 text-sm font-semibold text-[#F4F4F6]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleToggleVisibleCalendar(cal.id)}
+                      className="h-4 w-4 shrink-0 rounded accent-[#3B96F3]"
+                    />
+                    <span className="min-w-0 flex-1 truncate">{cal.name}</span>
+                  </label>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Timetable Options */}
+        <div className="space-y-3 pt-3 border-t border-white/[0.06]">
+          <div className="text-sm font-bold text-[#F4F4F6]">課表設定</div>
+
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="settings-total-periods" className="text-sm font-semibold text-[#D4D4D8]">
+              每日節數
+            </label>
+            <div className="relative w-28 shrink-0">
+              <select
+                id="settings-total-periods"
+                value={planner.totalPeriods}
+                onChange={(e) => {
+                  const nextPeriods = Number(e.target.value)
+                  triggerHaptic(settings.hapticFeedback)
+                  void updatePlannerSection('timetable', () => ({ totalPeriods: nextPeriods }))
+                }}
+                className="w-full min-w-0 max-w-full min-h-[42px] appearance-none rounded-xl border border-white/[0.08] bg-[#18181D] pl-3.5 pr-9 py-2 text-base font-bold text-[#F4F4F6] outline-none focus:border-white/30"
+              >
+                {[6, 7, 8, 9, 10].map((n) => (
+                  <option key={n} value={n} className="bg-[#18181D] text-[#F4F4F6]">
+                    {n} 節
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9297]" />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-[#D4D4D8]">調課橘點提示</span>
+            <IosToggleSwitch
+              checked={planner.showSwapPulse}
+              label="調課橘點提示"
+              onChange={() => {
+                triggerHaptic(settings.hapticFeedback)
+                void updatePlannerSection('timetable', (cur) => ({
+                  showSwapPulse: !cur.showSwapPulse,
+                }))
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Subjects & Color Swatches */}
+        <div className="space-y-2.5 pt-3 border-t border-white/[0.06]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-[#F4F4F6]">科目與色票</span>
+            <span className="text-xs font-semibold text-[#8E9297] tabular-nums">
+              {planner.subjects.length} 科
+            </span>
+          </div>
+
+          <div className="space-y-2 max-h-[320px] overflow-y-auto pr-0.5">
+            {planner.subjects.map((subj) => {
+              const currentColor = planner.subjectColors[subj]?.toUpperCase() ?? ''
+              return (
+                <div key={subj} className="rounded-xl bg-[#18181D] p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full border border-white/25"
+                        style={{
+                          backgroundColor: planner.subjectColors[subj] || '#52525B',
+                        }}
+                      />
+                      <span className="truncate text-sm font-bold text-[#F4F4F6]">{subj}</span>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`移除 ${subj}`}
+                      onClick={() => handleRemoveSubject(subj)}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#8E9297] hover:bg-white/[0.08] hover:text-[#F87171]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {SUBJECT_COLOR_SWATCHES.map((hex) => {
+                      const active = currentColor === hex.toUpperCase()
+                      const isBlack = hex.toUpperCase() === '#111111'
+                      return (
+                        <button
+                          key={hex}
+                          type="button"
+                          aria-label={`${subj} 色票 ${hex}`}
+                          aria-pressed={active}
+                          onClick={() => handleSetSubjectColor(subj, hex)}
+                          style={{ backgroundColor: hex }}
+                          className={`h-6 w-6 shrink-0 rounded-full transition-transform ${
+                            isBlack ? 'border border-white/35' : 'border border-white/10'
+                          } ${
+                            active
+                              ? 'ring-2 ring-[#F4F4F6] ring-offset-2 ring-offset-[#18181D]'
+                              : ''
+                          }`}
+                        />
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <form
+            className="flex items-center gap-2 pt-0.5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleAddSubject()
+            }}
+          >
+            <input
+              type="text"
+              value={newSubjectName}
+              onChange={(e) => {
+                setNewSubjectName(e.target.value)
+                if (subjectError) setSubjectError(null)
+              }}
+              placeholder="新增自訂科目"
+              aria-label="新增自訂科目"
+              className="min-w-0 flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[#18181D] px-3 py-2 text-base font-semibold text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-white/30"
+            />
+            <button
+              type="submit"
+              className="min-h-[44px] shrink-0 rounded-xl bg-[#F4F4F6] px-4 py-2 text-sm font-bold text-[#09090B]"
+            >
+              新增
+            </button>
+          </form>
+          {subjectError && (
+            <p role="alert" className="text-xs font-semibold text-[#F87171]">
+              {subjectError}
+            </p>
+          )}
+        </div>
+
+        {/* GSAT Target Date & Carrier Code */}
+        <div className="space-y-3 pt-3 border-t border-white/[0.06]">
+          <div className="space-y-1.5">
+            <label htmlFor="settings-gsat-date" className="block text-sm font-bold text-[#F4F4F6]">
+              學測倒數日期
+            </label>
+            <input
+              id="settings-gsat-date"
+              type="date"
+              value={planner.gsatTargetDate}
+              onChange={(e) => {
+                const nextDate = e.target.value
+                if (!parseLocalDateString(nextDate)) return
+                triggerHaptic(settings.hapticFeedback)
+                void updatePlannerSection('widgets', () => ({ gsatTargetDate: nextDate }))
+              }}
+              className="w-full min-w-0 max-w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-[#18181D] px-3 py-2 text-base font-semibold text-[#F4F4F6] outline-none focus:border-white/30"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="settings-carrier-code" className="block text-sm font-bold text-[#F4F4F6]">
+              手機載具條碼
+            </label>
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void handleSaveCarrier()
+              }}
+            >
+              <input
+                id="settings-carrier-code"
+                type="text"
+                value={carrierDraft}
+                onChange={(e) => {
+                  setCarrierState({ synced: planner.carrierCode, draft: e.target.value })
+                  if (carrierError) setCarrierError(null)
+                }}
+                placeholder="/ABC1234"
+                autoCapitalize="characters"
+                spellCheck={false}
+                className="min-w-0 flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[#18181D] px-3 py-2 text-base font-mono font-semibold text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-white/30"
+              />
+              <button
+                type="submit"
+                className="min-h-[44px] shrink-0 rounded-xl bg-[#F4F4F6] px-4 py-2 text-sm font-bold text-[#09090B]"
+              >
+                儲存
+              </button>
+            </form>
+            {carrierError && (
+              <p role="alert" className="text-xs font-semibold text-[#F87171]">
+                {carrierError}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Google Calendar GAS Bridge */}
+        <div className="space-y-2.5 pt-3 border-t border-white/[0.06]">
+          <label htmlFor="settings-gas-url" className="block text-sm font-bold text-[#F4F4F6]">
+            Google 日曆橋接 (Apps Script)
+          </label>
+          <input
+            id="settings-gas-url"
+            type="url"
+            value={gasUrlDraft}
+            onChange={(e) => {
+              setGasUrlState({ synced: planner.gasApiUrl, draft: e.target.value })
+              if (gasUrlError) setGasUrlError(null)
+            }}
+            placeholder="https://script.google.com/macros/s/..."
+            spellCheck={false}
+            className="w-full min-w-0 max-w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-[#18181D] px-3 py-2 text-base font-medium text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-white/30"
+          />
+          {gasUrlError && (
+            <p role="alert" className="text-xs font-semibold text-[#F87171]">
+              {gasUrlError}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => void handleSaveGasUrl()}
+              className="min-h-[44px] rounded-xl bg-[#F4F4F6] px-3 py-2 text-sm font-bold text-[#09090B]"
+            >
+              儲存
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleResetGasUrl()}
+              className="min-h-[44px] rounded-xl bg-[#1A1A20] px-3 py-2 text-sm font-bold text-[#D4D4D8]"
+            >
+              重設預設
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#18181D] px-3 py-2.5">
+            <span className="text-xs font-semibold text-[#8E9297] tabular-nums">
+              {queuedCount > 0 ? `離線佇列：${queuedCount} 筆待補傳` : '離線佇列：無待補傳行程'}
+            </span>
+            {queuedCount > 0 && (
+              <button
+                type="button"
+                disabled={flushingQueue || !isOnline}
+                onClick={() => void handleFlushQueue()}
+                className="min-h-[34px] shrink-0 rounded-lg bg-[#F5B82E]/[0.18] px-3 py-1 text-xs font-bold text-[#FBBF24] disabled:opacity-50"
+              >
+                {flushingQueue ? '補傳中…' : '立即補傳'}
+              </button>
+            )}
+          </div>
         </div>
       </section>
 

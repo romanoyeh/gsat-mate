@@ -25,6 +25,7 @@ import type { AppRoute } from './HomePage'
 interface HistoryPageProps {
   exams: ExamRecord[]
   onNavigate: (route: AppRoute) => void
+  embedded?: boolean
 }
 
 type SortMode = 'recent' | 'date_desc' | 'book_asc' | 'score_desc' | 'score_asc'
@@ -42,7 +43,7 @@ function getComparableScoreRatio(exam: ExamRecord): number | null {
   return exam.summary.earnedPoints / exam.summary.maxPoints
 }
 
-export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
+export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPageProps) {
   const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>('all')
   const [bookFilter, setBookFilter] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -140,36 +141,44 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-3.5">
+    <div
+      className={
+        embedded
+          ? 'space-y-3.5'
+          : 'mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-3.5'
+      }
+    >
       {/* Header */}
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      {!embedded && (
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'home' })}
+              aria-label="返回"
+              className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+            >
+              <ArrowLeft className="h-5 w-5 shrink-0" />
+            </button>
+            <div className="flex items-baseline gap-2">
+              <h1 className="text-2xl font-extrabold tracking-tight text-[#F4F4F6] leading-tight">
+                歷史
+              </h1>
+              <span className="text-sm font-bold text-[#8E9297] tabular-nums">
+                {filteredAndSorted.length}
+              </span>
+            </div>
+          </div>
           <button
             type="button"
-            onClick={() => onNavigate({ page: 'home' })}
-            aria-label="返回"
-            className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+            onClick={() => onNavigate({ page: 'create' })}
+            className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black"
           >
-            <ArrowLeft className="h-5 w-5 shrink-0" />
+            <FilePlus2 className="h-4 w-4 shrink-0" />
+            <span>新增</span>
           </button>
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#F4F4F6] leading-tight">
-              歷史
-            </h1>
-            <span className="text-sm font-bold text-[#8E9297] tabular-nums">
-              {filteredAndSorted.length}
-            </span>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'create' })}
-          className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black"
-        >
-          <FilePlus2 className="h-4 w-4 shrink-0" />
-          <span>新增</span>
-        </button>
-      </header>
+        </header>
+      )}
 
       {/* Search + Sort Row */}
       <div className="flex items-center gap-2">

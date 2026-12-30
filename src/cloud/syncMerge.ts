@@ -6,6 +6,21 @@ import type {
   SubjectId,
   WrongQuestionRecord,
 } from '../types/exam'
+import type { PlannerSectionKey } from '../types/planner'
+import {
+  mergePlannerStates,
+  normalizePlannerState,
+  prunePlannerForCloudLimit,
+} from '../utils/plannerUtils'
+
+const MAX_CLOUD_SETTINGS_BYTES = 49000
+const PLANNER_SECTION_KEYS: readonly PlannerSectionKey[] = [
+  'timetable',
+  'swaps',
+  'todos',
+  'presets',
+  'widgets',
+]
 
 export interface CloudExamDoc {
   ownerId: string
@@ -160,10 +175,27 @@ export function serializeWrongTombstone(
 }
 
 export function serializeSettingsDoc(uid: string, settings: AppSettings): CloudSettingsDoc {
+  const candidate: AppSettings = settings.planner
+    ? { ...settings, planner: normalizePlannerState(settings.planner) }
+    : settings
+  let payloadJson = JSON.stringify(candidate)
+
+  if (candidate.planner && payloadJson.length > MAX_CLOUD_SETTINGS_BYTES) {
+    const baseOverhead = JSON.stringify({ ...candidate, planner: {} }).length
+    const budget = Math.max(1000, MAX_CLOUD_SETTINGS_BYTES - baseOverhead)
+    let prunedPlanner = prunePlannerForCloudLimit(candidate.planner, budget)
+    payloadJson = JSON.stringify({ ...candidate, planner: prunedPlanner })
+    if (payloadJson.length > MAX_CLOUD_SETTINGS_BYTES) {
+      const tightBudget = Math.max(0, MAX_CLOUD_SETTINGS_BYTES - baseOverhead)
+      prunedPlanner = prunePlannerForCloudLimit(prunedPlanner, tightBudget)
+      payloadJson = JSON.stringify({ ...candidate, planner: prunedPlanner })
+    }
+  }
+
   return {
     ownerId: uid,
     updatedAt: toSafeEpochMs(settings.updatedAt ?? 0),
-    payloadJson: JSON.stringify(settings),
+    payloadJson,
   }
 }
 
@@ -327,15 +359,38 @@ export function reconcileSettingsSnapshot(
   if (!remoteDoc) return null
   const remoteUpdated = toSafeEpochMs(remoteDoc.updatedAt)
   const localUpdated = toSafeEpochMs(localSettings.updatedAt ?? 0)
-  if (remoteUpdated <= localUpdated) return null
-
   const parsed = safeParseJson<AppSettings>(remoteDoc.payloadJson)
   if (!parsed) return null
+
+  if (!localSettings.planner && !parsed.planner) {
+    if (remoteUpdated <= localUpdated) return null
+    return {
+      ...localSettings,
+      ...parsed,
+      id: 'default',
+      updatedAt: remoteUpdated,
+    }
+  }
+
+  const localPlanner = normalizePlannerState(localSettings.planner)
+  const remotePlanner = normalizePlannerState(parsed.planner)
+  const remoteHasNewerPlannerSection = PLANNER_SECTION_KEYS.some(
+    (key) => remotePlanner.sectionUpdatedAt[key] > localPlanner.sectionUpdatedAt[key],
+  )
+
+  if (remoteUpdated <= localUpdated && !remoteHasNewerPlannerSection) {
+    return null
+  }
+
+  const mergedPlanner = mergePlannerStates(localPlanner, remotePlanner)
+  const base =
+    remoteUpdated > localUpdated ? { ...localSettings, ...parsed } : { ...localSettings }
+
   return {
-    ...localSettings,
-    ...parsed,
+    ...base,
+    planner: mergedPlanner,
     id: 'default',
-    updatedAt: remoteUpdated,
+    updatedAt: Math.max(localUpdated, remoteUpdated),
   }
 }
 

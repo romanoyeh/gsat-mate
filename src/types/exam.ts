@@ -1,3 +1,5 @@
+import type { PlannerState } from './planner'
+
 export type SubjectId = 'chinese' | 'english' | 'mathA' | 'mathB' | 'science'
 
 export type QuestionType = 'single' | 'multi' | 'math_fill' | 'handwritten_skip'
@@ -153,6 +155,7 @@ export interface AppSettings {
   oneHandedLayout: boolean
   customTitlePresets?: string[]
   targetSubjects?: SubjectId[]
+  planner?: PlannerState
   updatedAt?: number
 }
 

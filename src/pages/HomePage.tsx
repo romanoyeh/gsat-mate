@@ -4,12 +4,18 @@ import {
   CloudOff,
   FilePlus2,
   Play,
+  Plus,
   RefreshCw,
   Sparkles,
   WifiOff,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useCloudSync } from '../cloud/cloudSyncContext'
+import {
+  MidSwipeCard,
+  NextClassAndTodoSplit,
+  TopSwipeCard,
+} from '../components/HomePlannerWidgets'
 import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
 import { updateSettings } from '../db/database'
 import type { AppSettings, ExamRecord, SubjectId, WrongQuestionRecord } from '../types/exam'
@@ -22,6 +28,7 @@ import {
 
 export type AppRoute =
   | { page: 'home' }
+  | { page: 'schedule'; tab?: 'timetable' | 'add' }
   | { page: 'create'; initialSubject?: SubjectId }
   | { page: 'take'; examId: string }
   | { page: 'answerKey'; examId: string }
@@ -146,55 +153,70 @@ export function HomePage({
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-5 safe-pt space-y-3.5">
       {/* Clean Minimal Header */}
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-[#F4F4F6]">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="whitespace-nowrap text-[26px] leading-tight font-extrabold tracking-tight text-[#F4F4F6]">
           GSAT Mate
         </h1>
 
-        <button
-          type="button"
-          id="home-cloud-sync-pill"
-          onClick={() => onNavigate({ page: 'settings' })}
-          className={`min-h-[38px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-            !isOnline || syncStatus === 'offline'
-              ? 'bg-[#F5B82E]/[0.16] text-[#FBBF24]'
-              : !user
-                ? 'bg-[#16161A] hover:bg-[#1E1E24] text-[#A1A1AA]'
-                : syncStatus === 'syncing' || syncStatus === 'connecting'
-                  ? 'bg-[#3B96F3]/[0.16] text-[#60A5FA]'
-                  : syncStatus === 'error'
-                    ? 'bg-[#EA4335]/[0.16] text-[#F87171]'
-                    : 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
-          }`}
-        >
-          {!isOnline || syncStatus === 'offline' ? (
-            <>
-              <WifiOff className="h-3.5 w-3.5 shrink-0" />
-              <span>離線</span>
-            </>
-          ) : !user ? (
-            <>
-              <CloudOff className="h-3.5 w-3.5 shrink-0" />
-              <span>備份</span>
-            </>
-          ) : syncStatus === 'syncing' || syncStatus === 'connecting' ? (
-            <>
-              <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
-              <span>同步中</span>
-            </>
-          ) : syncStatus === 'error' ? (
-            <>
-              <CloudOff className="h-3.5 w-3.5 shrink-0" />
-              <span>重試</span>
-            </>
-          ) : (
-            <>
-              <Cloud className="h-3.5 w-3.5 shrink-0" />
-              <span>已同步</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate({ page: 'schedule', tab: 'add' })}
+            aria-label="新增行程"
+            className="min-h-[38px] shrink-0 inline-flex items-center gap-1 rounded-full bg-[#1A1A20] hover:bg-[#24242C] px-3 py-1.5 text-xs font-bold text-[#F4F4F6] transition-colors whitespace-nowrap"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" />
+            <span>行程</span>
+          </button>
+
+          <button
+            type="button"
+            id="home-cloud-sync-pill"
+            onClick={() => onNavigate({ page: 'settings' })}
+            className={`min-h-[38px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+              !isOnline || syncStatus === 'offline'
+                ? 'bg-[#F5B82E]/[0.16] text-[#FBBF24]'
+                : !user
+                  ? 'bg-[#16161A] hover:bg-[#1E1E24] text-[#A1A1AA]'
+                  : syncStatus === 'syncing' || syncStatus === 'connecting'
+                    ? 'bg-[#3B96F3]/[0.16] text-[#60A5FA]'
+                    : syncStatus === 'error'
+                      ? 'bg-[#EA4335]/[0.16] text-[#F87171]'
+                      : 'bg-[#34C77B]/[0.15] text-[#4ADE80]'
+            }`}
+          >
+            {!isOnline || syncStatus === 'offline' ? (
+              <>
+                <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                <span>離線</span>
+              </>
+            ) : !user ? (
+              <>
+                <CloudOff className="h-3.5 w-3.5 shrink-0" />
+                <span>備份</span>
+              </>
+            ) : syncStatus === 'syncing' || syncStatus === 'connecting' ? (
+              <>
+                <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                <span>同步中</span>
+              </>
+            ) : syncStatus === 'error' ? (
+              <>
+                <CloudOff className="h-3.5 w-3.5 shrink-0" />
+                <span>重試</span>
+              </>
+            ) : (
+              <>
+                <Cloud className="h-3.5 w-3.5 shrink-0" />
+                <span>已同步</span>
+              </>
+            )}
+          </button>
+        </div>
       </header>
+
+      {/* Top Swipe Card: GSAT Countdown / Mobile Carrier Barcode */}
+      <TopSwipeCard settings={settings} />
 
       {/* Primary Hero CTA */}
       <button
@@ -211,6 +233,70 @@ export function HomePage({
         </div>
         <ChevronRight className="h-5 w-5 shrink-0 opacity-60" />
       </button>
+
+      {/* Continue In-Progress Exam Card */}
+      {inProgressExam &&
+        (() => {
+          const prog = getExamProgress(inProgressExam)
+          return (
+            <section className="card-apple p-4 space-y-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${SUBJECTS[inProgressExam.subject].pillClass}`}
+                    >
+                      {SUBJECTS[inProgressExam.subject].shortName}
+                    </span>
+                    <span className="text-xs text-[#8E9297] tabular-nums">
+                      {prog.answered}/{prog.total} 題
+                    </span>
+                  </div>
+                  <h2 className="truncate text-base font-bold text-[#F4F4F6]">
+                    {inProgressExam.title}
+                  </h2>
+                </div>
+
+                <ActivityRing
+                  percent={prog.pct}
+                  color={SUBJECTS[inProgressExam.subject].accentColor}
+                  label={`${Math.round(prog.pct)}%`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  id="home-continue-exam"
+                  onClick={() => onNavigate({ page: 'take', examId: inProgressExam.id })}
+                  className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B]"
+                >
+                  <Play className="h-4 w-4 shrink-0 fill-current" />
+                  <span>繼續</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'answerKey', examId: inProgressExam.id })}
+                  className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-white"
+                >
+                  對答案
+                </button>
+              </div>
+            </section>
+          )
+        })()}
+
+      {/* Split Row: Next Class Status & Local To-Do */}
+      <NextClassAndTodoSplit
+        settings={settings}
+        onOpenTimetable={() => onNavigate({ page: 'schedule', tab: 'timetable' })}
+      />
+
+      {/* Mid Swipe Card: Upcoming Events / Quick Links */}
+      <MidSwipeCard
+        settings={settings}
+        onQuickAddEvent={() => onNavigate({ page: 'schedule', tab: 'add' })}
+      />
 
       {/* Non-mandatory Daily Subject Recommendation */}
       <section
@@ -373,58 +459,6 @@ export function HomePage({
           })}
         </div>
       </section>
-
-      {/* Continue In-Progress Exam Card */}
-      {inProgressExam &&
-        (() => {
-          const prog = getExamProgress(inProgressExam)
-          return (
-            <section className="card-apple p-4 space-y-3.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${SUBJECTS[inProgressExam.subject].pillClass}`}
-                    >
-                      {SUBJECTS[inProgressExam.subject].shortName}
-                    </span>
-                    <span className="text-xs text-[#8E9297] tabular-nums">
-                      {prog.answered}/{prog.total} 題
-                    </span>
-                  </div>
-                  <h2 className="truncate text-base font-bold text-[#F4F4F6]">
-                    {inProgressExam.title}
-                  </h2>
-                </div>
-
-                <ActivityRing
-                  percent={prog.pct}
-                  color={SUBJECTS[inProgressExam.subject].accentColor}
-                  label={`${Math.round(prog.pct)}%`}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  id="home-continue-exam"
-                  onClick={() => onNavigate({ page: 'take', examId: inProgressExam.id })}
-                  className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B]"
-                >
-                  <Play className="h-4 w-4 shrink-0 fill-current" />
-                  <span>繼續</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'answerKey', examId: inProgressExam.id })}
-                  className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-white"
-                >
-                  對答案
-                </button>
-              </div>
-            </section>
-          )
-        })()}
 
       {/* Compact 3-Column KPI Strip */}
       <section className="grid grid-cols-3 gap-2.5" aria-label="摘要數據">

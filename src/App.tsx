@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BarChart3, BookOpenCheck, History, Home, Settings } from 'lucide-react'
+import { BarChart3, BookOpenCheck, CalendarDays, Home, Settings } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CloudSyncProvider } from './cloud/cloudSync'
 import {
@@ -7,6 +7,7 @@ import {
   db,
   DEFAULT_SETTINGS,
   gradeAndPersistExam,
+  migrateLegacyAllInOneStorage,
   requestPersistentStorage,
   seedSampleVerificationData,
   syncAndRegradeExistingExams,
@@ -15,12 +16,13 @@ import { AnswerKeyPage } from './pages/AnswerKeyPage'
 import { CreateExamPage } from './pages/CreateExamPage'
 import { ExamResultPage } from './pages/ExamResultPage'
 import { ExamTakingPage } from './pages/ExamTakingPage'
-import { HistoryPage } from './pages/HistoryPage'
 import { type AppRoute, HomePage } from './pages/HomePage'
+import { RecordsPage } from './pages/RecordsPage'
+import { SchedulePage } from './pages/SchedulePage'
 import { SettingsPage } from './pages/SettingsPage'
-import { StatisticsPage } from './pages/StatisticsPage'
 import { WrongQuestionsPage } from './pages/WrongQuestionsPage'
 import type { ExamRecord, SubjectId } from './types/exam'
+import { flushCalendarOfflineQueue } from './utils/calendarApi'
 import { ALL_SUBJECT_IDS, computeSubjectRecommendations } from './utils/studyRecommendation'
 
 function parseHashToRoute(hash: string): AppRoute {
@@ -28,13 +30,16 @@ function parseHashToRoute(hash: string): AppRoute {
   const parts = clean.split('/').filter(Boolean)
   if (parts.length === 0) return { page: 'home' }
   const [head, id] = parts
+  if (head === 'schedule') {
+    return { page: 'schedule', tab: id === 'add' ? 'add' : 'timetable' }
+  }
   if (head === 'create') {
     if (id && (ALL_SUBJECT_IDS as readonly string[]).includes(id)) {
       return { page: 'create', initialSubject: id as SubjectId }
     }
     return { page: 'create' }
   }
-  if (head === 'history') return { page: 'history' }
+  if (head === 'records' || head === 'history') return { page: 'history' }
   if (head === 'wrongs') return { page: 'wrongs' }
   if (head === 'stats') return { page: 'stats' }
   if (head === 'settings') return { page: 'settings' }
@@ -48,6 +53,8 @@ function routeToHash(route: AppRoute): string {
   switch (route.page) {
     case 'home':
       return '#/'
+    case 'schedule':
+      return route.tab === 'add' ? '#/schedule/add' : '#/schedule'
     case 'create':
       return route.initialSubject ? `#/create/${route.initialSubject}` : '#/create'
     case 'history':
@@ -113,12 +120,30 @@ export function App() {
   useEffect(() => {
     void requestPersistentStorage()
     void syncAndRegradeExistingExams()
+    void migrateLegacyAllInOneStorage()
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      void flushCalendarOfflineQueue()
+    }
     const onOfflineReady = () => {
       setPwaBanner('離線就緒')
       window.setTimeout(() => setPwaBanner(null), 2600)
     }
     window.addEventListener('gsat-pwa-offline-ready', onOfflineReady)
     return () => window.removeEventListener('gsat-pwa-offline-ready', onOfflineReady)
+  }, [])
+
+  // Keep latest GAS API URL in a ref and flush queued calendar events on reconnect
+  const gasApiUrlRef = useRef(settings.planner?.gasApiUrl)
+  useEffect(() => {
+    gasApiUrlRef.current = settings.planner?.gasApiUrl
+  }, [settings.planner?.gasApiUrl])
+
+  useEffect(() => {
+    const onOnline = () => {
+      void flushCalendarOfflineQueue(gasApiUrlRef.current)
+    }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
   }, [])
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -160,6 +185,7 @@ export function App() {
 
   const showBottomNav =
     route.page === 'home' ||
+    route.page === 'schedule' ||
     route.page === 'history' ||
     route.page === 'wrongs' ||
     route.page === 'stats' ||
@@ -170,9 +196,13 @@ export function App() {
   const routeKey =
     route.page === 'create'
       ? `create-${route.initialSubject ?? 'auto'}`
-      : 'examId' in route
-        ? `${route.page}-${route.examId}`
-        : route.page
+      : route.page === 'schedule'
+        ? 'schedule'
+        : route.page === 'history' || route.page === 'stats'
+          ? 'records'
+          : 'examId' in route
+            ? `${route.page}-${route.examId}`
+            : route.page
 
   return (
     <CloudSyncProvider>
@@ -323,21 +353,30 @@ export function App() {
             )
           })()}
 
-        {route.page === 'history' && <HistoryPage exams={exams} onNavigate={navigate} />}
+        {route.page === 'schedule' && (
+          <SchedulePage
+            settings={settings}
+            initialTab={route.tab ?? 'timetable'}
+            onTabChange={(tab) => navigate({ page: 'schedule', tab })}
+            onOpenSettings={() => navigate({ page: 'settings' })}
+          />
+        )}
+
+        {(route.page === 'history' || route.page === 'stats') && (
+          <RecordsPage
+            activeTab={route.page === 'stats' ? 'stats' : 'history'}
+            onSwitchTab={(tab) => navigate({ page: tab })}
+            exams={exams}
+            onNavigate={navigate}
+            onOpenResult={(examId) => navigate({ page: 'result', examId })}
+          />
+        )}
 
         {route.page === 'wrongs' && (
           <WrongQuestionsPage
             wrongQuestions={wrongQuestions}
             exams={exams}
             settings={settings}
-            onBack={() => navigate({ page: 'home' })}
-            onOpenResult={(examId) => navigate({ page: 'result', examId })}
-          />
-        )}
-
-        {route.page === 'stats' && (
-          <StatisticsPage
-            exams={exams}
             onBack={() => navigate({ page: 'home' })}
             onOpenResult={(examId) => navigate({ page: 'result', examId })}
           />
@@ -363,30 +402,60 @@ export function App() {
           <div className="mx-auto max-w-xl grid grid-cols-5">
             {(
               [
-                { page: 'home', label: '首頁', icon: Home },
-                { page: 'history', label: '歷史', icon: History },
-                { page: 'wrongs', label: '錯題', icon: BookOpenCheck, badge: activeWrongBadge },
-                { page: 'stats', label: '統計', icon: BarChart3 },
-                { page: 'settings', label: '設定', icon: Settings },
+                {
+                  key: 'home',
+                  label: '首頁',
+                  icon: Home,
+                  active: route.page === 'home',
+                  target: { page: 'home' } as AppRoute,
+                },
+                {
+                  key: 'schedule',
+                  label: '課表',
+                  icon: CalendarDays,
+                  active: route.page === 'schedule',
+                  target: { page: 'schedule', tab: 'timetable' } as AppRoute,
+                },
+                {
+                  key: 'wrongs',
+                  label: '錯題',
+                  icon: BookOpenCheck,
+                  active: route.page === 'wrongs',
+                  target: { page: 'wrongs' } as AppRoute,
+                  badge: activeWrongBadge,
+                },
+                {
+                  key: 'records',
+                  label: '紀錄',
+                  icon: BarChart3,
+                  active: route.page === 'history' || route.page === 'stats',
+                  target: { page: 'history' } as AppRoute,
+                },
+                {
+                  key: 'settings',
+                  label: '設定',
+                  icon: Settings,
+                  active: route.page === 'settings',
+                  target: { page: 'settings' } as AppRoute,
+                },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon
-              const active = route.page === tab.page
               return (
                 <button
-                  key={tab.page}
+                  key={tab.key}
                   type="button"
-                  onClick={() => navigate({ page: tab.page })}
-                  className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                    active ? 'text-[#F4F4F6]' : 'text-[#8E9297]'
+                  onClick={() => navigate(tab.target)}
+                  className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    tab.active ? 'text-[#F4F4F6]' : 'text-[#8E9297]'
                   }`}
                 >
                   <span className="inline-flex items-center justify-center h-6 w-6">
                     <Icon
-                      className={`h-[21px] w-[21px] shrink-0 ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
+                      className={`h-[21px] w-[21px] shrink-0 ${tab.active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
                     />
                   </span>
-                  <span className="inline-flex items-center justify-center gap-1 leading-none">
+                  <span className="inline-flex items-center justify-center gap-1 leading-none whitespace-nowrap">
                     <span>{tab.label}</span>
                     {'badge' in tab && tab.badge > 0 && (
                       <span className="inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#EA4335] px-1 text-[10px] font-bold leading-none text-white tabular-nums">
