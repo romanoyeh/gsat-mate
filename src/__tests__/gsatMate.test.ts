@@ -1757,7 +1757,7 @@ describe('Daily Subject Recommendation Engine', () => {
       todayStr,
     })
     expect(rec.allTargetsTouchedToday).toBe(true)
-    expect(rec.primary.detailReason).toContain('狀態很棒')
+    expect(rec.primary.detailReason).toBe('今日皆已練 ✓')
   })
 })
 

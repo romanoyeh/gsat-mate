@@ -419,11 +419,11 @@ export function AnswerKeyPage({
                 ? '批改中…'
                 : exam.status === 'graded'
                   ? missingCount === 0
-                    ? '完成並回報告'
-                    : `完成並回報告（剩 ${missingCount} 題未填）`
+                    ? '完成'
+                    : `完成（剩 ${missingCount} 題）`
                   : missingCount === 0
                     ? '開始批改'
-                    : `開始批改（剩 ${missingCount} 題）`}
+                    : `批改（剩 ${missingCount} 題）`}
             </span>
           </button>
         </div>
@@ -434,10 +434,10 @@ export function AnswerKeyPage({
         title={`尚餘 ${missingCount} 題未填解答`}
         description={
           exam.subject === 'science'
-            ? '未填解答的題目會自動視為超綱／不存在（不計分），並依實際計分題數按比例換算為滿分 128 分。確定開始批改嗎？'
-            : '未填解答的題目將自動視為不計分（之後仍可補填解答重新批改）。確定開始批改嗎？'
+            ? '未填題目將自動排除，並按比例換算為 128 分。'
+            : '未填題目將暫不計分，之後仍可補填。'
         }
-        confirmLabel="立即批改"
+        confirmLabel="批改"
         cancelLabel="繼續輸入"
         onConfirm={async () => {
           setConfirmIncompleteOpen(false)

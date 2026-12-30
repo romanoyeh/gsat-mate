@@ -425,22 +425,22 @@ export function CreateExamPage({
                   <div className="mt-1 pl-[18px] text-[11px] font-semibold truncate">
                     {isPrimaryRec ? (
                       <span className="text-[#FBBF24]">
-                        今日建議 ·{' '}
+                        建議 ·{' '}
                         {stat.daysSinceLastTouch === null
-                          ? '尚未寫過'
-                          : `${stat.daysSinceLastTouch} 天未碰`}
+                          ? '未寫'
+                          : `${stat.daysSinceLastTouch}天`}
                       </span>
                     ) : stat.freshnessLevel === 'today' ? (
-                      <span className="text-[#4ADE80]">今天已寫 ✓</span>
+                      <span className="text-[#4ADE80]">今天 ✓</span>
                     ) : stat.daysSinceLastTouch === null ? (
-                      <span className="text-[#8E9297]">尚未寫過</span>
+                      <span className="text-[#8E9297]">未寫</span>
                     ) : stat.freshnessLevel === 'overdue' ? (
-                      <span className="text-[#FBBF24]">{stat.daysSinceLastTouch} 天沒碰</span>
+                      <span className="text-[#FBBF24]">{stat.daysSinceLastTouch}天</span>
                     ) : (
                       <span className="text-[#8E9297]">
                         {stat.daysSinceLastTouch === 1
-                          ? '昨天練過'
-                          : `${stat.daysSinceLastTouch} 天前`}
+                          ? '昨天'
+                          : `${stat.daysSinceLastTouch}天`}
                       </span>
                     )}
                   </div>
@@ -464,21 +464,14 @@ export function CreateExamPage({
                 key={tmpl.id}
                 type="button"
                 onClick={() => handleSelectTemplate(tmpl.id)}
-                className={`tap-target w-full rounded-[20px] p-4 text-left transition-all ${
+                className={`tap-target w-full rounded-[18px] p-3.5 text-left transition-all ${
                   active
                     ? 'bg-[#1D1D24] ring-1 ring-white/75'
                     : 'bg-[#131316] hover:bg-[#19191E]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-base font-bold text-black dark:text-white">{tmpl.name}</div>
-                  {active && (
-                    <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-black">
-                      已選
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-xs text-neutral-500 dark:text-[#8E8E93]">
+                <div className="text-base font-bold text-[#F4F4F6]">{tmpl.name}</div>
+                <p className="mt-0.5 text-xs text-[#8E9297]">
                   {tmpl.description}
                 </p>
               </button>
@@ -488,12 +481,12 @@ export function CreateExamPage({
       </section>
 
       {/* Step 3: Exam Info (Custom Book Presets + 1-Tap Round Picker) */}
-      <section className="card-apple p-4 space-y-4">
+      <section className="card-apple p-4 space-y-3.5">
         {/* Book Name Presets + Customizer */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93]">
-              題本預選
+            <span className="text-xs font-bold uppercase tracking-wider text-[#8E9297]">
+              題本
             </span>
             <button
               type="button"
@@ -503,8 +496,8 @@ export function CreateExamPage({
               }}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
                 editingPresets
-                  ? 'bg-white text-black'
-                  : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-[#AEAEB2]'
+                  ? 'bg-[#F4F4F6] text-[#09090B]'
+                  : 'bg-[#18181D] text-[#A1A1AA]'
               }`}
             >
               <Pencil className="h-3 w-3 shrink-0" />
@@ -518,10 +511,10 @@ export function CreateExamPage({
               return (
                 <div
                   key={preset}
-                  className={`inline-flex items-center rounded-full border transition-colors ${
+                  className={`inline-flex items-center rounded-full transition-colors ${
                     active && !editingPresets
-                      ? 'border-white bg-white text-black'
-                      : 'border-transparent bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-800 dark:text-neutral-200'
+                      ? 'bg-[#F4F4F6] text-[#09090B]'
+                      : 'bg-[#18181D] text-[#D4D4D8]'
                   }`}
                 >
                   <button
@@ -554,14 +547,14 @@ export function CreateExamPage({
                     void handleAddPreset()
                   }
                 }}
-                placeholder="輸入常用題本（例：刷霸、大滿貫）"
-                className="min-w-0 flex-1 rounded-xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 text-sm font-semibold text-black dark:text-white focus:border-white focus:outline-none"
+                placeholder="輸入題本名稱"
+                className="min-w-0 flex-1 rounded-xl bg-[#18181D] px-3.5 py-2.5 text-sm font-semibold text-[#F4F4F6] focus:outline-none focus:ring-1 focus:ring-white/30"
               />
               <button
                 type="button"
                 disabled={!newPresetText.trim()}
                 onClick={() => void handleAddPreset()}
-                className="tap-target shrink-0 inline-flex items-center gap-1 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-black disabled:opacity-40"
+                className="tap-target shrink-0 inline-flex items-center gap-1 rounded-xl bg-[#F4F4F6] px-4 py-2.5 text-xs font-bold text-[#09090B] disabled:opacity-40"
               >
                 <Plus className="h-4 w-4 shrink-0" />
                 <span>新增</span>
@@ -570,13 +563,13 @@ export function CreateExamPage({
           )}
         </div>
 
-        {/* 1-Tap Round Picker (Zero typing!) */}
-        <div className="space-y-2 pt-3 border-t border-black/6 dark:border-white/10">
+        {/* 1-Tap Round Picker (Horizontal Scroll Pill Row) */}
+        <div className="space-y-2 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#8E9297]">
               回數
             </span>
-            {roundNumber !== null ? (
+            {roundNumber !== null && (
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -584,37 +577,33 @@ export function CreateExamPage({
                   onClick={() =>
                     handleSelectRound(roundNumber > 1 ? roundNumber - 1 : null)
                   }
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181D] text-[#F4F4F6]"
                 >
                   <Minus className="h-3.5 w-3.5 shrink-0" />
                 </button>
-                <span className="min-w-[54px] text-center text-xs font-extrabold text-white tabular-nums">
+                <span className="min-w-[54px] text-center text-xs font-extrabold text-[#F4F4F6] tabular-nums">
                   第 {roundNumber} 回
                 </span>
                 <button
                   type="button"
                   aria-label="增加回數"
                   onClick={() => handleSelectRound(Math.min(50, roundNumber + 1))}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181D] text-[#F4F4F6]"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </div>
-            ) : (
-              <span className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-                不指定
-              </span>
             )}
           </div>
 
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
             <button
               type="button"
               onClick={() => handleSelectRound(null)}
-              className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
+              className={`shrink-0 min-w-[44px] min-h-[40px] rounded-xl px-2.5 text-xs font-bold transition-colors ${
                 roundNumber === null
-                  ? 'bg-black dark:bg-white text-white dark:text-black'
-                  : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-neutral-300'
+                  ? 'bg-[#F4F4F6] text-[#09090B]'
+                  : 'bg-[#18181D] text-[#A1A1AA]'
               }`}
             >
               無
@@ -624,10 +613,10 @@ export function CreateExamPage({
                 key={num}
                 type="button"
                 onClick={() => handleSelectRound(num)}
-                className={`min-h-[42px] rounded-xl text-sm font-extrabold tabular-nums transition-colors ${
+                className={`shrink-0 min-w-[44px] min-h-[40px] rounded-xl px-2 text-sm font-extrabold tabular-nums transition-colors ${
                   roundNumber === num
-                    ? 'bg-white text-black'
-                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white'
+                    ? 'bg-[#F4F4F6] text-[#09090B]'
+                    : 'bg-[#18181D] text-[#D4D4D8]'
                 }`}
               >
                 {num}
@@ -649,14 +638,14 @@ export function CreateExamPage({
             }
           }}
           placeholder="考試名稱"
-          className="w-full rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-base font-semibold text-black dark:text-white focus:border-white focus:outline-none"
+          className="w-full rounded-2xl bg-[#18181D] px-4 py-3 text-base font-semibold text-[#F4F4F6] focus:outline-none focus:ring-1 focus:ring-white/30"
         />
 
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-2.5 overflow-hidden">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#18181D] px-4 py-2.5 overflow-hidden">
             <label
               htmlFor="exam-date-input"
-              className="shrink-0 text-sm font-bold text-neutral-600 dark:text-[#AEAEB2]"
+              className="shrink-0 text-sm font-bold text-[#A1A1AA]"
             >
               日期
             </label>
@@ -666,7 +655,7 @@ export function CreateExamPage({
               aria-label="考試日期"
               value={examDate}
               onChange={(e) => setExamDate(e.target.value)}
-              className="min-w-0 max-w-full appearance-none bg-transparent text-right text-sm font-bold text-black dark:text-white focus:outline-none"
+              className="min-w-0 max-w-full appearance-none bg-transparent text-right text-sm font-bold text-[#F4F4F6] focus:outline-none"
             />
           </div>
 
@@ -676,17 +665,16 @@ export function CreateExamPage({
               triggerHaptic(settings.hapticFeedback)
               setTimerEnabled((v) => !v)
             }}
-            className={`tap-target w-full rounded-2xl border px-4 py-3 text-sm font-bold flex items-center justify-between gap-2 ${
+            className={`tap-target w-full rounded-2xl px-4 py-3 text-sm font-bold flex items-center justify-between gap-2 transition-colors ${
               timerEnabled
-                ? 'border-white/50 bg-white/14 text-white'
-                : 'border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
+                ? 'bg-[#22222B] text-[#F4F4F6]'
+                : 'bg-[#18181D] text-[#8E9297]'
             }`}
           >
             <span className="flex items-center gap-2 min-w-0">
               <Clock className="h-4 w-4 shrink-0" />
-              <span className="truncate">{timerEnabled ? `計時 ${durationMin} 分鐘` : '不計時'}</span>
+              <span className="truncate">{timerEnabled ? `計時 ${durationMin} 分` : '不計時'}</span>
             </span>
-            <span className="text-xs shrink-0">{timerEnabled ? '開啟' : '關閉'}</span>
           </button>
         </div>
 
@@ -702,8 +690,8 @@ export function CreateExamPage({
                 }}
                 className={`tap-target flex-1 rounded-xl px-2 py-2 text-xs font-bold ${
                   durationMin === min
-                    ? 'bg-white text-black'
-                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-700 dark:text-neutral-200'
+                    ? 'bg-[#F4F4F6] text-[#09090B]'
+                    : 'bg-[#18181D] text-[#D4D4D8]'
                 }`}
               >
                 {min} 分
@@ -713,9 +701,9 @@ export function CreateExamPage({
         )}
 
         {/* Scoring options */}
-        <div className="pt-2.5 border-t border-black/6 dark:border-white/10 space-y-2.5">
+        <div className="pt-2.5 border-t border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-black dark:text-white">多選計分</span>
+            <span className="text-sm font-bold text-[#F4F4F6]">多選計分</span>
             <button
               type="button"
               onClick={() =>
@@ -723,7 +711,7 @@ export function CreateExamPage({
                   m === 'all_or_nothing' ? 'ceec_partial' : 'all_or_nothing',
                 )
               }
-              className="tap-target rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2 text-xs font-bold text-black dark:text-white"
+              className="tap-target rounded-xl bg-[#18181D] px-3.5 py-2 text-xs font-bold text-[#F4F4F6]"
             >
               {multiChoiceScoringMode === 'all_or_nothing' ? '全對給分' : '學測比例'}
             </button>
@@ -731,14 +719,14 @@ export function CreateExamPage({
 
           {isMathSubject && (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-black dark:text-white">數學等值比對</span>
+              <span className="text-sm font-bold text-[#F4F4F6]">數學等值比對</span>
               <button
                 type="button"
                 onClick={() => setMathEquivalentMode((v) => !v)}
                 className={`tap-target rounded-xl px-3.5 py-2 text-xs font-bold ${
                   mathEquivalentMode
                     ? 'bg-[#3B96F3]/[0.16] text-[#60A5FA]'
-                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-500 dark:text-[#8E8E93]'
+                    : 'bg-[#18181D] text-[#8E9297]'
                 }`}
               >
                 {mathEquivalentMode ? '開啟' : '嚴格'}
@@ -756,13 +744,13 @@ export function CreateExamPage({
           className="tap-target w-full p-4 flex items-center justify-between text-left"
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-black dark:text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#18181D] text-[#F4F4F6]">
               <SlidersHorizontal className="h-5 w-5 shrink-0" />
             </div>
             <div>
-              <div className="text-base font-bold text-black dark:text-white">自訂題目與配分</div>
-              <div className="text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
-                {scoredCount} 題・{totalPoints} 分
+              <div className="text-base font-bold text-[#F4F4F6]">自訂題目</div>
+              <div className="text-xs text-[#8E9297] tabular-nums">
+                {scoredCount} 題 · {totalPoints} 分
               </div>
             </div>
           </div>
@@ -1079,7 +1067,7 @@ export function CreateExamPage({
             onClick={handleCreate}
             className="tap-target ios-hero-blue flex-1 rounded-2xl px-6 py-4 text-lg font-extrabold text-black disabled:opacity-40 transition-all"
           >
-            {submitting ? '建立中…' : `建立並開始作答（${scoredCount} 題）`}
+            {submitting ? '建立中…' : `開始作答（${scoredCount} 題）`}
           </button>
         </div>
       </div>

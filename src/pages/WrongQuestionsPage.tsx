@@ -370,19 +370,19 @@ export function WrongQuestionsPage({
                   </button>
                 </div>
                 <p className="mt-0.5 text-xs text-[#8E9297] tabular-nums">
-                  {selectedBook.examCount > 1 ? `共 ${selectedBook.examCount} 回・` : ''}
-                  待訂正 {selectedBook.uncorrectedCount} ／ {selectedBook.totalCount} 題
+                  {selectedBook.examCount > 1 ? `${selectedBook.examCount} 回 · ` : ''}
+                  {selectedBook.uncorrectedCount} / {selectedBook.totalCount}
                 </p>
               </>
             ) : (
-              <>
+              <div className="flex items-baseline gap-2">
                 <h1 className="text-2xl font-extrabold tracking-tight text-[#F4F4F6]">
-                  錯題題本
+                  錯題
                 </h1>
-                <p className="text-xs text-[#8E9297] tabular-nums">
-                  待訂正 {uncorrectedTotal} ／ {activeRecords.length} 題
-                </p>
-              </>
+                <span className="text-sm font-bold text-[#8E9297] tabular-nums">
+                  {uncorrectedTotal}
+                </span>
+              </div>
             )}
           </div>
         </div>
@@ -400,7 +400,7 @@ export function WrongQuestionsPage({
                 : 'bg-[#16161A] text-[#A1A1AA]'
             }`}
           >
-            {showCorrected ? '含已訂正' : '僅待訂正'}
+            {showCorrected ? '含已訂正' : '未訂正'}
           </button>
         )}
       </header>
@@ -416,7 +416,7 @@ export function WrongQuestionsPage({
                 triggerHaptic(settings.hapticFeedback)
                 setBookViewMode(nextMode)
               }}
-              listLabel="錯題列表"
+              listLabel="列表"
               sheetLabel="答案卡"
             />
             <button
@@ -431,7 +431,7 @@ export function WrongQuestionsPage({
                   : 'bg-[#16161A] text-[#A1A1AA]'
               }`}
             >
-              {showCorrected ? '含已訂正' : '僅待訂正'}
+              {showCorrected ? '含已訂正' : '未訂正'}
             </button>
           </div>
 
@@ -451,7 +451,7 @@ export function WrongQuestionsPage({
                         : 'bg-[#16161A] text-[#A1A1AA]'
                     }`}
                   >
-                    全部回數 ({selectedBook.totalCount})
+                    全部 ({selectedBook.totalCount})
                   </button>
                   {roundOptions.map((opt) => (
                     <button
@@ -486,7 +486,7 @@ export function WrongQuestionsPage({
                   }`}
                 >
                   <Flag className={`h-3.5 w-3.5 fill-current shrink-0 ${flaggedOnly ? 'text-[#09090B]' : 'text-[#FBBF24]'}`} />
-                  <span>只看標記 ({flaggedInBookCount})</span>
+                  <span>標記 ({flaggedInBookCount})</span>
                 </button>
               )}
             </div>
@@ -507,7 +507,7 @@ export function WrongQuestionsPage({
                           {round.label}
                         </span>
                         <span className="shrink-0 text-xs font-semibold text-[#8E9297] tabular-nums">
-                          待訂正 {round.uncorrectedCount} 題
+                          {round.uncorrectedCount} 題
                         </span>
                       </div>
                       {round.examRecord && onOpenResult && (
@@ -519,7 +519,7 @@ export function WrongQuestionsPage({
                           }}
                           className="shrink-0 rounded-full bg-[#3B96F3]/[0.15] px-3 py-1.5 text-[11px] font-bold text-[#60A5FA] whitespace-nowrap"
                         >
-                          查看報告
+                          報告
                         </button>
                       )}
                     </div>
@@ -541,8 +541,8 @@ export function WrongQuestionsPage({
           ) : detailItems.length === 0 ? (
             <div className="card-apple p-8 text-center space-y-2">
               <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C77B]" />
-              <p className="text-base font-bold text-black dark:text-white">
-                {flaggedOnly ? '這個篩選下沒有標記過的錯題' : '這本目前沒有待訂正錯題'}
+              <p className="text-base font-bold text-[#F4F4F6]">
+                {flaggedOnly ? '無標記錯題' : '無待訂正錯題'}
               </p>
             </div>
           ) : (
@@ -555,22 +555,20 @@ export function WrongQuestionsPage({
                 return (
                   <article
                     key={item.id}
-                    className={`card-apple p-4 space-y-3 ${
-                      ''
-                    }`}
+                    className="card-apple p-4 space-y-3"
                   >
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                           {wb.roundLabel ?? meta.shortName}
                         </span>
-                        <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                        <span className="text-xs font-semibold text-[#8E9297] tabular-nums">
                           {item.examDate}
                         </span>
                         {item.flagged && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/[0.15] px-2 py-0.5 text-[11px] font-bold text-[#FBBF24]">
                             <Flag className="h-3 w-3 fill-current shrink-0" />
-                            <span>當時標記</span>
+                            <span>標記</span>
                           </span>
                         )}
                         {item.corrected && (
@@ -579,10 +577,10 @@ export function WrongQuestionsPage({
                           </span>
                         )}
                       </div>
-                      <h2 className="mt-1.5 text-base font-extrabold text-black dark:text-white">
+                      <h2 className="mt-1.5 text-base font-extrabold text-[#F4F4F6]">
                         第 {item.questionNumber} 題
                         {item.section ? (
-                          <span className="ml-2 text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">
+                          <span className="ml-2 text-xs font-semibold text-[#8E9297]">
                             {item.section}
                           </span>
                         ) : null}
@@ -591,16 +589,16 @@ export function WrongQuestionsPage({
 
                     <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#1C1C21] p-3 text-sm">
                       <div>
-                        <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-                          原本作答
+                        <div className="text-xs font-semibold text-[#8E9297]">
+                          作答
                         </div>
                         <div className="mt-0.5 font-bold text-[#F87171] break-all">
                           {formatAnswerDisplay(item.userAnswer, syntheticQ)}
                         </div>
                       </div>
-                      <div className="border-l border-black/10 dark:border-white/10 pl-3">
-                        <div className="text-xs font-semibold text-neutral-400 dark:text-[#8E8E93]">
-                          標準答案
+                      <div className="border-l border-white/10 pl-3">
+                        <div className="text-xs font-semibold text-[#8E9297]">
+                          解答
                         </div>
                         <div className="mt-0.5 font-bold text-[#4ADE80] break-all">
                           {formatAnswerDisplay(item.correctAnswer, syntheticQ)}
@@ -690,23 +688,18 @@ export function WrongQuestionsPage({
           {booksBySubject.length === 0 ? (
             <div className="card-apple p-8 text-center space-y-2">
               <CheckCircle2 className="h-9 w-9 mx-auto text-[#34C77B]" />
-              <p className="text-base font-bold text-black dark:text-white">無待訂正錯題</p>
+              <p className="text-base font-bold text-[#F4F4F6]">無待訂正錯題</p>
             </div>
           ) : (
             <div className="space-y-5">
               {booksBySubject.map(({ subjectMeta, books }) => (
                 <section key={subjectMeta.id} className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${subjectMeta.pillClass}`}
-                      >
-                        {subjectMeta.name}
-                      </span>
-                      <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
-                        {books.length} 本題本
-                      </span>
-                    </div>
+                    <span
+                      className={`rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${subjectMeta.pillClass}`}
+                    >
+                      {subjectMeta.name}
+                    </span>
                   </div>
 
                   <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
@@ -730,7 +723,7 @@ export function WrongQuestionsPage({
                               {book.bookName}
                             </div>
                             <div className="mt-0.5 text-xs font-medium text-[#8E9297] tabular-nums">
-                              {book.examCount > 1 ? `共 ${book.examCount} 回・` : ''}
+                              {book.examCount > 1 ? `${book.examCount} 回 · ` : ''}
                               {book.latestDate}
                             </div>
                           </div>
@@ -776,17 +769,15 @@ export function WrongQuestionsPage({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="shrink-0 flex items-center justify-between gap-2 px-5 pt-4 pb-3 border-b border-white/10">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#8E9297] tabular-nums">
-                    {focusedWrong
-                      ? focusedWrongIdx >= 0
-                        ? `答案卡詳情（錯題 ${focusedWrongIdx + 1} / ${detailItems.length}）`
-                        : '答案卡詳情（已篩選隱藏）'
-                      : '答案卡詳情'}
-                  </div>
+                <div className="min-w-0 flex items-baseline gap-2">
                   <h2 className="truncate text-base font-extrabold text-[#F4F4F6]">
                     第 {focusedWrong?.questionNumber ?? focusedExamQ?.number} 題
                   </h2>
+                  {focusedWrong && focusedWrongIdx >= 0 && (
+                    <span className="text-xs font-bold text-[#8E9297] tabular-nums shrink-0">
+                      {focusedWrongIdx + 1} / {detailItems.length}
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"

@@ -91,7 +91,7 @@ export function StatisticsPage({
           <ArrowLeft className="h-5 w-5 shrink-0" />
         </button>
         <h1 className="text-2xl font-extrabold tracking-tight text-white">
-          成績統計
+          統計
         </h1>
       </header>
 
@@ -156,13 +156,10 @@ export function StatisticsPage({
           selectedSubject === 'all' ? '#3B96F3' : SUBJECTS[selectedSubject].accentColor
         return (
           <section className="card-apple p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#F4F4F6] flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 shrink-0" style={{ color: lineColor }} />
-                <span>正確率趨勢</span>
-              </h2>
-              <span className="text-xs text-[#8E9297]">%</span>
-            </div>
+            <h2 className="text-base font-bold text-[#F4F4F6] flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 shrink-0" style={{ color: lineColor }} />
+              <span>趨勢</span>
+            </h2>
 
             {chartData.length === 0 ? (
               <div className="py-8 text-center text-sm text-[#8E9297]">尚無資料</div>
@@ -220,7 +217,7 @@ export function StatisticsPage({
       {/* Per-Subject Breakdown — Inset Grouped with Progress Bars */}
       <section className="space-y-2.5">
         <h2 className="text-xs font-bold tracking-wider text-[#8E9297] px-1">
-          各科表現總覽
+          各科
         </h2>
         <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
           {subjectCards.map(({ meta, count, correct, wrong, avg }) => (
@@ -231,18 +228,18 @@ export function StatisticsPage({
                     <span className={`rounded-lg px-2.5 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                       {meta.name}
                     </span>
-                    <span className="text-xs text-[#8E9297] tabular-nums">{count} 次模考</span>
+                    <span className="text-xs text-[#8E9297] tabular-nums">{count} 份</span>
                   </div>
                   <div className="mt-1.5 text-xs text-[#8E9297] tabular-nums">
-                    答對 <strong className="text-[#4ADE80]">{correct}</strong> 題
-                    ・ 錯題 <strong className="text-[#F87171]">{wrong}</strong> 題
+                    <strong className="text-[#4ADE80]">✓ {correct}</strong>
+                    {' · '}
+                    <strong className="text-[#F87171]">✕ {wrong}</strong>
                   </div>
                 </div>
                 <div className="text-right tabular-nums">
                   <div className="text-xl font-extrabold text-[#F4F4F6]">
                     {avg !== null ? `${avg}%` : '—'}
                   </div>
-                  <div className="text-[11px] text-[#8E9297]">平均正確率</div>
                 </div>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
@@ -263,7 +260,7 @@ export function StatisticsPage({
       {filteredGraded.length > 0 && (
         <section className="space-y-2.5">
           <h2 className="text-xs font-bold tracking-wider text-[#8E9297] px-1">
-            模考成績紀錄
+            紀錄
           </h2>
           <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
             {[...filteredGraded].reverse().map((exam) => (

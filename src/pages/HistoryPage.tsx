@@ -152,13 +152,13 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
           >
             <ArrowLeft className="h-5 w-5 shrink-0" />
           </button>
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white leading-tight">
-              歷史模考
+          <div className="flex items-baseline gap-2">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#F4F4F6] leading-tight">
+              歷史
             </h1>
-            <p className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
-              共 {filteredAndSorted.length} 份
-            </p>
+            <span className="text-sm font-bold text-[#8E9297] tabular-nums">
+              {filteredAndSorted.length}
+            </span>
           </div>
         </div>
         <button
@@ -174,13 +174,13 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
       {/* Search + Sort Row */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1 min-w-0">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-[#8E8E93]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9297]" />
           <input
             type="search"
             aria-label="搜尋題本名稱"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="搜尋題本或考試名稱"
+            placeholder="搜尋題本"
             className="w-full min-h-[46px] rounded-2xl border-0 bg-[#151519] pl-10 pr-11 py-2.5 text-sm font-semibold text-[#F4F4F6] placeholder:text-[#71717A] outline-none ring-1 ring-white/[0.06] focus:ring-white/30"
           />
           {searchQuery && (
@@ -317,8 +317,8 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
       {/* Compact Exam List */}
       {filteredAndSorted.length === 0 ? (
         <div className="card-apple p-8 text-center space-y-3">
-          <p className="text-base font-bold text-neutral-500 dark:text-[#8E8E93]">
-            {searchQuery || activeBookFilter ? '找不到符合的題本紀錄' : '尚無紀錄'}
+          <p className="text-base font-bold text-[#8E9297]">
+            {searchQuery || activeBookFilter ? '無符合紀錄' : '尚無紀錄'}
           </p>
           {searchQuery || activeBookFilter ? (
             <button
@@ -327,15 +327,15 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 setSearchQuery('')
                 setBookFilter(null)
               }}
-              className="tap-target rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] px-5 py-2.5 text-sm font-bold text-black dark:text-white"
+              className="tap-target rounded-full bg-[#1C1C21] px-5 py-2.5 text-sm font-bold text-[#F4F4F6]"
             >
-              清除篩選
+              清除
             </button>
           ) : (
             <button
               type="button"
               onClick={() => onNavigate({ page: 'create' })}
-              className="tap-target rounded-full bg-white px-6 py-3 text-sm font-bold text-black"
+              className="tap-target rounded-full bg-[#F4F4F6] px-6 py-3 text-sm font-bold text-[#09090B]"
             >
               開始新模考
             </button>
@@ -374,15 +374,15 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                       >
                         {meta.shortName}
                       </span>
-                      <h2 className="truncate text-[15px] font-extrabold text-black dark:text-white">
+                      <h2 className="truncate text-[15px] font-extrabold text-[#F4F4F6]">
                         {exam.title}
                       </h2>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500 dark:text-[#8E8E93] tabular-nums">
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-[#8E9297] tabular-nums">
                       <span>{exam.examDate}</span>
                       {!isGraded && (
                         <span>
-                          ・{answered}/{gradable.length} 題
+                          · {answered}/{gradable.length} 題
                         </span>
                       )}
                     </div>
@@ -394,7 +394,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                         <div className="text-sm font-extrabold text-[#4ADE80] leading-tight">
                           {scoreLabel}
                         </div>
-                        <div className="text-[11px] font-semibold text-neutral-400 dark:text-[#8E8E93]">
+                        <div className="text-[11px] font-semibold text-[#8E9297]">
                           {exam.summary.accuracy}%
                         </div>
                       </div>
@@ -403,7 +403,7 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                         作答中
                       </span>
                     )}
-                    <ChevronRight className="h-4 w-4 shrink-0 text-neutral-300 dark:text-[#48484A]" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#48484A]" />
                   </div>
                 </button>
 
@@ -436,10 +436,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-2 pb-1">
-                <div className="text-xs font-bold text-neutral-400 dark:text-[#8E8E93]">
-                  {SUBJECTS[actionTarget.subject].name}・{actionTarget.examDate}
+                <div className="text-xs font-bold text-[#8E9297]">
+                  {SUBJECTS[actionTarget.subject].name} · {actionTarget.examDate}
                 </div>
-                <div className="truncate text-base font-extrabold text-black dark:text-white">
+                <div className="truncate text-base font-extrabold text-[#F4F4F6]">
                   {actionTarget.title}
                 </div>
               </div>
@@ -451,10 +451,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   setActionTarget(null)
                   openExamPrimary(target)
                 }}
-                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
               >
                 <Play className="h-4 w-4 shrink-0 text-white" />
-                <span>{actionTarget.status === 'graded' ? '查看批改報告' : '繼續作答'}</span>
+                <span>{actionTarget.status === 'graded' ? '看報告' : '繼續作答'}</span>
               </button>
 
               {actionTarget.status === 'graded' && (
@@ -465,10 +465,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                     setActionTarget(null)
                     onNavigate({ page: 'take', examId: target.id })
                   }}
-                  className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+                  className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
                 >
                   <Pencil className="h-4 w-4 shrink-0 text-white" />
-                  <span>修改當時作答</span>
+                  <span>改作答</span>
                 </button>
               )}
 
@@ -479,10 +479,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   setActionTarget(null)
                   onNavigate({ page: 'answerKey', examId: target.id })
                 }}
-                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
               >
                 <Edit3 className="h-4 w-4 shrink-0 text-[#3B96F3]" />
-                <span>{actionTarget.status === 'graded' ? '修改標準答案' : '輸入標準答案'}</span>
+                <span>改解答</span>
               </button>
 
               <button
@@ -492,10 +492,10 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                   setActionTarget(null)
                   setRenameTarget(target)
                 }}
-                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-4 py-3 text-sm font-bold text-black dark:text-white"
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
               >
-                <Pencil className="h-4 w-4 shrink-0 text-neutral-600 dark:text-[#AEAEB2]" />
-                <span>重新命名</span>
+                <Pencil className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
+                <span>改名</span>
               </button>
 
               <button
@@ -508,13 +508,13 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
                 className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#EA4335]/[0.15] px-4 py-3 text-sm font-bold text-[#F87171]"
               >
                 <Trash2 className="h-4 w-4 shrink-0" />
-                <span>刪除此份紀錄</span>
+                <span>刪除</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActionTarget(null)}
-                className="tap-target w-full rounded-2xl bg-black/6 dark:bg-white/10 py-3 text-sm font-bold text-neutral-700 dark:text-neutral-200 mt-1"
+                className="tap-target w-full rounded-2xl bg-white/10 py-3 text-sm font-bold text-[#D4D4D8] mt-1"
               >
                 取消
               </button>
@@ -525,9 +525,9 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="刪除此份模考紀錄？"
-        description={`確定要刪除「${deleteTarget?.title ?? ''}」嗎？此操作也會一併移除該次模考產生的錯題紀錄。`}
-        confirmLabel="確定刪除"
+        title="刪除模考紀錄？"
+        description={`將刪除「${deleteTarget?.title ?? ''}」與其錯題紀錄。`}
+        confirmLabel="刪除"
         danger
         onConfirm={async () => {
           if (deleteTarget) {
@@ -540,10 +540,9 @@ export function HistoryPage({ exams, onNavigate }: HistoryPageProps) {
 
       <RenameDialog
         open={Boolean(renameTarget)}
-        title="重新命名模考／題本"
-        label="名稱（例如：刷霸 8）"
+        title="重新命名題本"
+        label="名稱"
         initialValue={renameTarget?.title ?? ''}
-        helperText="錯題本會自動同步更新名稱與歸類。"
         onConfirm={async (nextTitle) => {
           if (renameTarget) {
             await renameExam(renameTarget.id, nextTitle)

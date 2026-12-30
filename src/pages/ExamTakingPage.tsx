@@ -422,7 +422,7 @@ export function ExamTakingPage({
 
           {isGradedReview ? (
             <span className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#3B96F3]/[0.16] px-3 py-1.5 text-xs font-bold text-[#60A5FA]">
-              修改作答・自動重算
+              修改中
             </span>
           ) : exam.timerEnabled ? (
             <div className="flex items-center gap-1.5 shrink-0">
@@ -598,7 +598,7 @@ export function ExamTakingPage({
 
             {sheetDeleteMode && (
               <div className="rounded-2xl bg-[#EA4335]/[0.15] px-3.5 py-2 text-xs font-bold text-[#FCA5A5] text-center">
-                點擊任一題號即可刪除（未作答題目一鍵刪除，已作答題目會先確認；最後一計分題受保護）
+                點題號刪除
               </div>
             )}
 
@@ -699,7 +699,7 @@ export function ExamTakingPage({
                       : Math.max(1, cur - 1)
                     setCustomNewQNum(String(next))
                   }}
-                  className="h-10 w-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
+                  className="h-10 w-9 rounded-xl bg-[#18181D] flex items-center justify-center text-[#F4F4F6]"
                 >
                   <Minus className="h-4 w-4 shrink-0" />
                 </button>
@@ -709,7 +709,7 @@ export function ExamTakingPage({
                   value={customNewQNum}
                   onChange={(e) => setCustomNewQNum(e.target.value)}
                   placeholder={String(defaultNextQNum)}
-                  className="h-10 w-16 rounded-xl border border-black/10 dark:border-white/12 bg-[#F2F2F7] dark:bg-[#2C2C2E] px-1.5 text-center text-sm font-extrabold tabular-nums text-black dark:text-white outline-none focus:border-white"
+                  className="h-10 w-16 rounded-xl bg-[#18181D] px-1.5 text-center text-sm font-extrabold tabular-nums text-[#F4F4F6] outline-none focus:ring-1 focus:ring-white/30"
                 />
                 <button
                   type="button"
@@ -720,7 +720,7 @@ export function ExamTakingPage({
                     const next = Number.isNaN(cur) ? defaultNextQNum + 1 : cur + 1
                     setCustomNewQNum(String(next))
                   }}
-                  className="h-10 w-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-black dark:text-white"
+                  className="h-10 w-9 rounded-xl bg-[#18181D] flex items-center justify-center text-[#F4F4F6]"
                 >
                   <Plus className="h-4 w-4 shrink-0" />
                 </button>
@@ -728,10 +728,10 @@ export function ExamTakingPage({
               <button
                 type="button"
                 onClick={handleAppendQuestion}
-                className="tap-target flex-1 rounded-xl bg-black dark:bg-white px-3 py-2.5 text-sm font-bold text-white dark:text-black flex items-center justify-center gap-1"
+                className="tap-target flex-1 rounded-xl bg-[#F4F4F6] px-3 py-2.5 text-sm font-bold text-[#09090B] flex items-center justify-center gap-1"
               >
                 <Plus className="h-4 w-4 shrink-0" />
-                <span>新增第 {customNewQNum.trim() || defaultNextQNum} 題</span>
+                <span>第 {customNewQNum.trim() || defaultNextQNum} 題</span>
               </button>
             </div>
 
@@ -741,7 +741,7 @@ export function ExamTakingPage({
               className="tap-target w-full rounded-2xl bg-[#3B96F3] px-5 py-4 text-base font-bold text-white flex items-center justify-center gap-2"
             >
               <ListChecks className="h-5 w-5 shrink-0" />
-              <span>{isGradedReview ? '返回批改報告' : '輸入解答'}</span>
+              <span>{isGradedReview ? '回報告' : '輸入解答'}</span>
             </button>
           </div>
         )}

@@ -139,23 +139,21 @@ function getDetailReason(params: {
 }): string {
   const { hasAnyExamHistory, allTargetsTouchedToday, daysSinceLastTouch, freshnessLevel } = params
   if (!hasAnyExamHistory) {
-    return '還沒有模考紀錄，隨時可從任一科開始'
+    return '尚無紀錄'
   }
   if (freshnessLevel === 'never') {
-    return '目前還沒寫過這科，今天來開張吧'
+    return '尚未練習'
   }
   if (freshnessLevel === 'overdue') {
-    return `已經 ${daysSinceLastTouch} 天沒碰這科了，今天回溫一下`
+    return `${daysSinceLastTouch} 天未碰`
   }
   if (freshnessLevel === 'due') {
-    return `上次練習是 ${daysSinceLastTouch} 天前，保持手感`
+    return `${daysSinceLastTouch} 天前`
   }
   if (freshnessLevel === 'recent') {
-    return '昨天練過，想換口味可點右上換一科'
+    return '昨天練過'
   }
-  return allTargetsTouchedToday
-    ? '今天選考科目都碰過了，狀態很棒！'
-    : '今天已經練過這科囉'
+  return allTargetsTouchedToday ? '今日皆已練 ✓' : '今日已練'
 }
 
 export function computeSubjectRecommendations(params: {

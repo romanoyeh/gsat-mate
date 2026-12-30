@@ -178,8 +178,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'chinese_115_official',
     subject: 'chinese',
-    name: '113–115 國綜（36 題＋手寫）',
-    description: '單選 1–24 (48分)・多選 25–31 (28分)・混合 32–36 (選擇4＋手寫20)',
+    name: '113–115 國綜',
+    description: '36 題 · 含混合題',
     durationMin: 90,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 24, 'single', 4, 2, '單選'),
@@ -194,8 +194,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'chinese_legacy_42',
     subject: 'chinese',
-    name: '107–110 舊制國選（42 題）',
-    description: '單選 1–34 (68分)・多選 35–42 (32分)・無混合題，滿分 100',
+    name: '107–110 舊制國綜',
+    description: '42 題 · 滿分 100',
     durationMin: 80,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 34, 'single', 4, 2, '單選'),
@@ -205,8 +205,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'chinese_quick_20',
     subject: 'chinese',
-    name: '國綜練習（20 題）',
-    description: '單選 1–15・多選 16–20',
+    name: '國綜練習',
+    description: '20 題',
     durationMin: 45,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 15, 'single', 4, 2, '單選'),
@@ -218,8 +218,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'english_115_official',
     subject: 'english',
-    name: '111–115 英文（49 題＋翻譯作文）',
-    description: '選擇 62＋混合 10 (選4/非選6)＋中譯英 8＋作文 20＝100 分',
+    name: '111–115 英文',
+    description: '49 題 · 含翻譯作文',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 10, 'single', 4, 1, '詞彙'),
@@ -235,8 +235,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'english_legacy_56',
     subject: 'english',
-    name: '106–110 舊制英文（56 題＋翻譯作文）',
-    description: '詞彙 15・綜合 15・選填 10・閱讀 16 (72分)＋中譯英 8＋作文 20',
+    name: '106–110 舊制英文',
+    description: '56 題 · 含翻譯作文',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 15, 'single', 4, 1, '詞彙'),
@@ -248,8 +248,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'english_matching_al',
     subject: 'english',
-    name: '英文配對 A–L（30 題）',
-    description: '單選 1–18 (A–D)・配對 19–30 (A–L)',
+    name: '英文配對 A–L',
+    description: '30 題',
     durationMin: 60,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 18, 'single', 4, 1, '單選'),
@@ -261,8 +261,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'mathA_115_official',
     subject: 'mathA',
-    name: '111–115 數學 A（20 題＋非選）',
-    description: '單選 1–6 (30)・多選 7–12 (30)・選填 13–17 (25)・混合 18–20 (15)',
+    name: '111–115 數學 A',
+    description: '20 題 · 含選填混合',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 6, 'single', 5, 5, '單選'),
@@ -296,8 +296,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'mathA_legacy_20',
     subject: 'mathA',
-    name: '106–110 舊制數學（20 題全選填）',
-    description: '單選 1–7 (35)・多選 8–13 (30)・選填 A–G (35)＝100 分',
+    name: '106–110 舊制數學',
+    description: '20 題 · 全選填',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 7, 'single', 5, 5, '單選'),
@@ -318,8 +318,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'mathB_115_official',
     subject: 'mathB',
-    name: '111–115 數學 B（20 題＋非選）',
-    description: '單選 1–7 (35)・多選 8–12 (25)・選填 13–17 (25)・混合 18–20 (15)',
+    name: '111–115 數學 B',
+    description: '20 題 · 含選填混合',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 7, 'single', 5, 5, '單選'),
@@ -353,8 +353,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'mathB_legacy_20',
     subject: 'mathB',
-    name: '106–110 舊制數學（20 題全選填）',
-    description: '單選 1–7 (35)・多選 8–13 (30)・選填 A–G (35)＝100 分',
+    name: '106–110 舊制數學',
+    description: '20 題 · 全選填',
     durationMin: 100,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 7, 'single', 5, 5, '單選'),
@@ -375,8 +375,8 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'science_115_official',
     subject: 'science',
-    name: '111–115 自然（56 題＋非選 32 分）',
-    description: '選擇 1–36 (72分)・混合 37–56 (選擇 24＋非選 32)＝滿分 128',
+    name: '111–115 自然',
+    description: '56 題 · 滿分 128',
     durationMin: 110,
     buildQuestions: () => [
       ...buildRangeQuestions(1, 36, 'single', 5, 2, '第壹部分'),
@@ -390,16 +390,16 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
   {
     id: 'science_legacy_68',
     subject: 'science',
-    name: '106–110 舊制自然（68 題）',
-    description: '1–68 題・未填詳解自動排除，依比例換算滿分 128 分',
+    name: '106–110 舊制自然',
+    description: '68 題 · 換算 128',
     durationMin: 110,
     buildQuestions: () => [...buildRangeQuestions(1, 68, 'single', 5, 2, '選擇題')],
   },
   {
     id: 'science_quick_20',
     subject: 'science',
-    name: '自然練習（20 題）',
-    description: '1–20 題・單多選自由切換',
+    name: '自然練習',
+    description: '20 題 · 單多選',
     durationMin: 45,
     buildQuestions: () => [...buildRangeQuestions(1, 20, 'single', 5, 2, '選擇題')],
   },
@@ -418,7 +418,7 @@ export function getDefaultManualScores(
       return [
         {
           id: 'ch_writing',
-          label: '國寫（知性＋情意，另計 50 分）',
+          label: '國寫',
           maxPoints: 50,
           earnedPoints: null,
           includeInTotal: false,
@@ -428,14 +428,14 @@ export function getDefaultManualScores(
     return [
       {
         id: 'ch_mixed_nonchoice',
-        label: '混合題非選擇題（手寫）',
+        label: '混合非選',
         maxPoints: 20,
         earnedPoints: null,
         includeInTotal: true,
       },
       {
         id: 'ch_writing',
-        label: '國寫（知性＋情意，另計 50 分）',
+        label: '國寫',
         maxPoints: 50,
         earnedPoints: null,
         includeInTotal: false,
@@ -465,7 +465,7 @@ export function getDefaultManualScores(
     return [
       {
         id: 'en_mixed_nonchoice',
-        label: '混合題非選擇題（填空／簡答）',
+        label: '混合非選',
         maxPoints: 6,
         earnedPoints: null,
         includeInTotal: true,
@@ -494,7 +494,7 @@ export function getDefaultManualScores(
     return [
       {
         id: 'math_nonchoice',
-        label: '混合題非選擇題（手寫／作圖）',
+        label: '混合非選',
         maxPoints: 12,
         earnedPoints: null,
         includeInTotal: true,
@@ -509,7 +509,7 @@ export function getDefaultManualScores(
     return [
       {
         id: 'sci_nonchoice',
-        label: '第貳部分非選擇題（手寫／作圖）',
+        label: '非選擇題',
         maxPoints: 32,
         earnedPoints: null,
         includeInTotal: true,

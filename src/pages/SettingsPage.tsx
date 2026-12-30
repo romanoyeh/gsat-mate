@@ -15,7 +15,7 @@ import {
   Upload,
   WifiOff,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useCloudSync } from '../cloud/cloudSyncContext'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import {
@@ -112,34 +112,6 @@ export function SettingsPage({
   )
   const [cloudBusy, setCloudBusy] = useState<'signin' | 'sync' | 'restore' | 'signout' | null>(null)
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
-  const [swInfo, setSwInfo] = useState<{ active: boolean; cacheCount: number }>({
-    active: false,
-    cacheCount: 0,
-  })
-
-  useEffect(() => {
-    const inspectPwa = async () => {
-      try {
-        let active = false
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations()
-          active = regs.some((r) => Boolean(r.active))
-        }
-        let cacheCount = 0
-        if ('caches' in window) {
-          const keys = await caches.keys()
-          for (const key of keys) {
-            const cache = await caches.open(key)
-            cacheCount += (await cache.keys()).length
-          }
-        }
-        setSwInfo({ active, cacheCount })
-      } catch {
-        // Ignore
-      }
-    }
-    void inspectPwa()
-  }, [])
 
   const showToast = (type: 'ok' | 'err', text: string) => {
     setStatusMessage({ type, text })
@@ -282,7 +254,7 @@ export function SettingsPage({
       )}
 
       {/* Cloud Sync & Backup */}
-      <section className="card-apple p-4 space-y-3.5" aria-label="雲端同步與備份">
+      <section className="card-apple p-4 space-y-3" aria-label="雲端同步">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-[#F4F4F6]">
             {syncStatus === 'offline' ? (
@@ -292,7 +264,7 @@ export function SettingsPage({
             ) : (
               <CloudOff className="h-4 w-4 shrink-0 text-[#60A5FA]" />
             )}
-            <span>雲端同步與備份</span>
+            <span>雲端同步</span>
           </div>
           <span
             id="settings-cloud-status-pill"
@@ -312,9 +284,9 @@ export function SettingsPage({
         )}
 
         {!user ? (
-          <div className="space-y-3">
-            <p className="text-xs leading-relaxed text-[#A1A1AA]">
-              登入 Google 帳號後，所有模考紀錄、錯題訂正與偏好設定都會自動備份到雲端並跨裝置即時同步；沒有網路時仍可照常作答，連線後自動補傳。
+          <div className="space-y-2.5">
+            <p className="text-xs text-[#8E9297]">
+              跨裝置自動同步，離線照常作答
             </p>
             <button
               type="button"
@@ -324,7 +296,7 @@ export function SettingsPage({
               className="tap-target w-full rounded-2xl bg-[#F4F4F6] px-4 py-3 text-sm font-extrabold text-[#09090B] flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <Cloud className="h-4 w-4 shrink-0" />
-              <span>{cloudBusy === 'signin' ? '登入中…' : '使用 Google 帳號登入'}</span>
+              <span>{cloudBusy === 'signin' ? '登入中…' : 'Google 登入'}</span>
             </button>
             {needsOpenInBrowserFallback && standaloneBrowserUrl && (
               <a
@@ -334,7 +306,7 @@ export function SettingsPage({
                 className="tap-target w-full rounded-2xl bg-[#1A1A20] px-4 py-2.5 text-xs font-bold text-[#60A5FA] flex items-center justify-center gap-1.5"
               >
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                <span>在新分頁開啟以登入 Google</span>
+                <span>新分頁開啟登入</span>
               </a>
             )}
           </div>
@@ -363,9 +335,9 @@ export function SettingsPage({
 
             <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#8E9297] px-0.5 tabular-nums">
               <span>
-                雲端已備份 {cloudExamCount} 模考・{cloudWrongCount} 錯題
+                雲端 {cloudExamCount} 模考 · {cloudWrongCount} 錯題
               </span>
-              <span>同步 {formatSyncTime(lastSyncedAt)}</span>
+              <span>{formatSyncTime(lastSyncedAt)}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -381,7 +353,7 @@ export function SettingsPage({
                     cloudBusy === 'sync' || syncStatus === 'syncing' ? 'animate-spin' : ''
                   }`}
                 />
-                <span>{cloudBusy === 'sync' ? '同步中…' : '立即同步備份'}</span>
+                <span>{cloudBusy === 'sync' ? '同步中…' : '立即同步'}</span>
               </button>
 
               <button
@@ -392,7 +364,7 @@ export function SettingsPage({
                 className="tap-target flex items-center justify-center gap-1.5 rounded-2xl bg-[#1A1A20] px-3 py-3 text-xs font-bold text-[#F4F4F6] disabled:opacity-45"
               >
                 <RotateCcw className="h-4 w-4 shrink-0 text-[#60A5FA]" />
-                <span>{cloudBusy === 'restore' ? '還原中…' : '從雲端還原'}</span>
+                <span>{cloudBusy === 'restore' ? '還原中…' : '雲端還原'}</span>
               </button>
             </div>
 
@@ -404,7 +376,7 @@ export function SettingsPage({
               className="tap-target w-full flex items-center justify-center gap-1.5 rounded-2xl bg-[#16161A] px-4 py-2.5 text-xs font-bold text-[#A1A1AA] hover:text-[#F4F4F6] disabled:opacity-45"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" />
-              <span>登出雲端帳號</span>
+              <span>登出</span>
             </button>
           </div>
         )}
@@ -444,8 +416,8 @@ export function SettingsPage({
           </div>
         </div>
 
-        <div className="space-y-2 pt-3 border-t border-black/6 dark:border-white/10">
-          <div className="text-sm font-bold text-black dark:text-white">數學鍵盤</div>
+        <div className="space-y-2 pt-3 border-t border-white/[0.06]">
+          <div className="text-sm font-bold text-[#F4F4F6]">數學鍵盤</div>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -473,11 +445,11 @@ export function SettingsPage({
           </div>
         </div>
 
-        <div className="space-y-2 pt-3 border-t border-black/6 dark:border-white/10">
+        <div className="space-y-2 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-[#F4F4F6]">選考科目（每日推薦範圍）</span>
+            <span className="text-sm font-bold text-[#F4F4F6]">選考科目</span>
             <span className="text-xs font-semibold text-[#8E9297]">
-              已選 {normalizeTargetSubjects(settings.targetSubjects).length} 科
+              {normalizeTargetSubjects(settings.targetSubjects).length} 科
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -512,22 +484,22 @@ export function SettingsPage({
         </div>
 
         {/* Toggle Rows — concise single-line labels */}
-        <div className="divide-y divide-black/6 dark:divide-white/10 pt-2 border-t border-black/6 dark:border-white/10">
+        <div className="divide-y divide-white/[0.06] pt-2 border-t border-white/[0.06]">
           {[
             {
-              title: '單選對答案自動跳題',
+              title: '單選自動跳題',
               active: settings.autoAdvanceAnswerKey,
               onToggle: () =>
                 void updateSettings({ autoAdvanceAnswerKey: !settings.autoAdvanceAnswerKey }),
             },
             {
-              title: '數學等值比對 (2/4 = 1/2)',
+              title: '數學等值比對',
               active: settings.mathEquivalentDefault,
               onToggle: () =>
                 void updateSettings({ mathEquivalentDefault: !settings.mathEquivalentDefault }),
             },
             {
-              title: '多選學測比例計分',
+              title: '多選比例計分',
               active: settings.multiChoiceScoringDefault === 'ceec_partial',
               onToggle: () =>
                 void updateSettings({
@@ -547,7 +519,7 @@ export function SettingsPage({
               key={row.title}
               className="flex items-center justify-between gap-3 py-3 first:pt-2 last:pb-0"
             >
-              <span className="text-sm font-bold text-black dark:text-white">{row.title}</span>
+              <span className="text-sm font-bold text-[#F4F4F6]">{row.title}</span>
               <IosToggleSwitch
                 checked={row.active}
                 label={row.title}
@@ -561,16 +533,15 @@ export function SettingsPage({
       {/* Local Backup & Data */}
       <section className="card-apple p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#F4F4F6]">
             <Database className="h-4 w-4 shrink-0 text-[#2CC597]" />
-            <span>本機檔案備份與資料</span>
+            <span>資料備份</span>
           </div>
           <span
             data-testid="pwa-sw-status"
             className="text-xs font-semibold text-[#8E9297] tabular-nums"
           >
-            {examCount} 模考・{wrongCount} 錯題
-            {swInfo.active ? `・離線 ${swInfo.cacheCount}` : ''}
+            {examCount} 模考 · {wrongCount} 錯題
           </span>
         </div>
 
@@ -582,7 +553,7 @@ export function SettingsPage({
             className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-sm font-bold text-[#09090B]"
           >
             <Download className="h-4 w-4 shrink-0" />
-            <span>匯出 JSON</span>
+            <span>匯出</span>
           </button>
 
           <button
@@ -592,7 +563,7 @@ export function SettingsPage({
             className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#1A1A20] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
           >
             <Upload className="h-4 w-4 shrink-0" />
-            <span>匯入 JSON</span>
+            <span>匯入</span>
           </button>
           <input
             ref={fileInputRef}
@@ -629,12 +600,12 @@ export function SettingsPage({
           onClick={async () => {
             triggerHaptic(settings.hapticFeedback)
             const count = await syncAndRegradeExistingExams(true)
-            showToast('ok', `已套用新規則更新 ${count} 份舊紀錄`)
+            showToast('ok', `已更新 ${count} 份舊紀錄`)
           }}
           className="tap-target w-full flex items-center justify-center gap-1.5 rounded-2xl bg-[#1A1A20] px-4 py-3 text-xs font-bold text-[#60A5FA]"
         >
           <RefreshCw className="h-4 w-4 shrink-0" />
-          <span>套用新規則重算全部舊紀錄</span>
+          <span>重算舊紀錄</span>
         </button>
       </section>
 
@@ -643,16 +614,14 @@ export function SettingsPage({
         title="清除全部資料？"
         description={
           user
-            ? `將刪除 ${examCount} 份模考與 ${wrongCount} 筆錯題，並同步清除已連結雲端帳號的紀錄，無法復原（若只想清空此裝置，請先登出雲端帳號）。`
-            : `將刪除 ${examCount} 份模考與 ${wrongCount} 筆錯題，無法復原。`
+            ? `將刪除本機與雲端的 ${examCount} 模考・${wrongCount} 錯題`
+            : `將刪除 ${examCount} 模考・${wrongCount} 錯題`
         }
         confirmLabel="清除"
         danger
         requireDoubleConfirm
         secondConfirmPrompt={
-          user
-            ? '再次確認：確定永久清除本機與已連結雲端帳號的全部資料？'
-            : '再次確認：確定永久清除全部本機資料？'
+          user ? '確定永久清除本機與雲端資料？' : '確定永久清除全部資料？'
         }
         onConfirm={handleClearAll}
         onCancel={() => setClearConfirmOpen(false)}

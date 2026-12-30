@@ -1,14 +1,10 @@
 import {
-  BarChart3,
-  BookOpenCheck,
   ChevronRight,
   Cloud,
   CloudOff,
   FilePlus2,
-  History,
   Play,
   RefreshCw,
-  Settings,
   Sparkles,
   WifiOff,
 } from 'lucide-react'
@@ -128,7 +124,7 @@ export function HomePage({
     recommendation.rankedTargets[recOffset % recommendation.rankedTargets.length] ??
     recommendation.primary
   const shownMeta = SUBJECTS[shownRec.subject]
-  const activeExam = exams.find((e) => e.status !== 'graded') ?? exams[0]
+  const inProgressExam = exams.find((e) => e.status !== 'graded')
   const activeWrongCount = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
   const gradedExams = exams.filter((e) => e.status === 'graded')
   const avgAccuracy =
@@ -148,21 +144,18 @@ export function HomePage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-5 safe-pt space-y-4">
+    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-5 safe-pt space-y-3.5">
       {/* Clean Minimal Header */}
       <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] leading-tight font-extrabold tracking-tight text-[#F4F4F6]">
-            GSAT Mate
-          </h1>
-          <p className="text-xs font-semibold text-[#8E9297]">學測數位答案卡</p>
-        </div>
+        <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-[#F4F4F6]">
+          GSAT Mate
+        </h1>
 
         <button
           type="button"
           id="home-cloud-sync-pill"
           onClick={() => onNavigate({ page: 'settings' })}
-          className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
+          className={`min-h-[38px] shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
             !isOnline || syncStatus === 'offline'
               ? 'bg-[#F5B82E]/[0.16] text-[#FBBF24]'
               : !user
@@ -177,27 +170,27 @@ export function HomePage({
           {!isOnline || syncStatus === 'offline' ? (
             <>
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
-              <span>{user ? '離線待同步' : '離線'}</span>
+              <span>離線</span>
             </>
           ) : !user ? (
             <>
               <CloudOff className="h-3.5 w-3.5 shrink-0" />
-              <span>雲端備份</span>
+              <span>備份</span>
             </>
           ) : syncStatus === 'syncing' || syncStatus === 'connecting' ? (
             <>
               <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
-              <span>同步中…</span>
+              <span>同步中</span>
             </>
           ) : syncStatus === 'error' ? (
             <>
               <CloudOff className="h-3.5 w-3.5 shrink-0" />
-              <span>同步重試</span>
+              <span>重試</span>
             </>
           ) : (
             <>
               <Cloud className="h-3.5 w-3.5 shrink-0" />
-              <span>已雲端同步</span>
+              <span>已同步</span>
             </>
           )}
         </button>
@@ -208,18 +201,13 @@ export function HomePage({
         type="button"
         id="home-start-new-exam"
         onClick={() => onNavigate({ page: 'create' })}
-        className="tap-target ios-hero-blue w-full rounded-[22px] px-5 py-4 text-left text-[#09090B] transition-opacity hover:opacity-95 flex items-center justify-between gap-4"
+        className="tap-target ios-hero-blue w-full rounded-[20px] px-4 py-3.5 text-left text-[#09090B] transition-opacity hover:opacity-95 flex items-center justify-between gap-3"
       >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black/[0.07]">
-            <FilePlus2 className="h-6 w-6" />
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-black/[0.07]">
+            <FilePlus2 className="h-5 w-5" />
           </div>
-          <div className="min-w-0">
-            <div className="text-lg font-extrabold tracking-tight leading-tight">開始新模考</div>
-            <div className="mt-0.5 text-xs font-medium text-black/60 truncate">
-              建立五科答案卡，考完快速對答案
-            </div>
-          </div>
+          <span className="text-lg font-extrabold tracking-tight leading-tight">開始新模考</span>
         </div>
         <ChevronRight className="h-5 w-5 shrink-0 opacity-60" />
       </button>
@@ -227,7 +215,7 @@ export function HomePage({
       {/* Non-mandatory Daily Subject Recommendation */}
       <section
         id="home-daily-recommendation"
-        className="card-apple p-4 space-y-3"
+        className="card-apple p-4 space-y-2.5"
         aria-label="今日練習建議"
       >
         <div className="flex items-center justify-between gap-2">
@@ -236,16 +224,14 @@ export function HomePage({
             <h2 className="text-xs font-bold tracking-wider text-[#F4F4F6] shrink-0">
               今日建議
             </h2>
-            {recommendation.touchedTodaySubjects.length > 0 ? (
+            {recommendation.touchedTodaySubjects.length > 0 && (
               <span className="rounded-full bg-[#34C77B]/[0.15] px-2 py-0.5 text-[10px] font-bold text-[#4ADE80] whitespace-nowrap">
                 {recommendation.touchedTodaySubjects.length > 2
-                  ? `今日已練 ${recommendation.touchedTodaySubjects.length} 科 ✓`
-                  : `今日已練 ${recommendation.touchedTodaySubjects
+                  ? `已練 ${recommendation.touchedTodaySubjects.length} 科 ✓`
+                  : `✓ ${recommendation.touchedTodaySubjects
                       .map((id) => SUBJECTS[id].shortName)
-                      .join('・')} ✓`}
+                      .join('・')}`}
               </span>
-            ) : (
-              <span className="text-[11px] font-semibold text-[#8E9297] shrink-0">不強制</span>
             )}
           </div>
 
@@ -261,7 +247,7 @@ export function HomePage({
                 className="min-h-[34px] inline-flex items-center gap-1 rounded-xl bg-[#1A1A20] hover:bg-[#24242C] px-2.5 py-1.5 text-xs font-bold text-[#D4D4D8]"
               >
                 <RefreshCw className="h-3 w-3 shrink-0" />
-                <span>換一科</span>
+                <span>換科</span>
               </button>
             )}
             <button
@@ -283,10 +269,7 @@ export function HomePage({
         </div>
 
         {showTargetPicker && (
-          <div className="rounded-2xl bg-[#18181D] p-3 space-y-2">
-            <div className="text-[11px] font-semibold text-[#8E9297]">
-              選擇你要準備的科目（不會推薦未勾選科目）：
-            </div>
+          <div className="rounded-2xl bg-[#18181D] p-2.5">
             <div className="flex flex-wrap gap-1.5">
               {SUBJECT_LIST.map((s) => {
                 const selected = recommendation.targetSubjects.includes(s.id)
@@ -325,21 +308,20 @@ export function HomePage({
           onClick={() => onNavigate({ page: 'create', initialSubject: shownRec.subject })}
           className="tap-target w-full rounded-2xl bg-[#18181D] hover:bg-[#202028] px-3.5 py-3 text-left flex items-center justify-between gap-3 transition-colors"
         >
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-2">
-              <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${shownMeta.pillClass}`}>
-                {shownMeta.shortName}
-              </span>
-              <span className="truncate text-base font-extrabold text-[#F4F4F6]">
-                {shownMeta.name}
-              </span>
-            </div>
-            <p className="text-xs font-medium text-[#A1A1AA] truncate">
+          <div className="min-w-0 flex-1 flex items-center gap-2.5">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: shownMeta.accentColor }}
+            />
+            <span className="text-base font-extrabold text-[#F4F4F6] shrink-0">
+              {shownMeta.name}
+            </span>
+            <span className="text-xs font-semibold text-[#8E9297] truncate">
               {shownRec.detailReason}
-            </p>
+            </span>
           </div>
           <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-bold text-[#60A5FA]">
-            <span>開新卷</span>
+            <span>開始</span>
             <ChevronRight className="h-4 w-4 shrink-0" />
           </span>
         </button>
@@ -392,153 +374,98 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Continue Last Exam Card */}
-      {activeExam &&
+      {/* Continue In-Progress Exam Card */}
+      {inProgressExam &&
         (() => {
-          const prog = getExamProgress(activeExam)
-          const ringPercent =
-            activeExam.status === 'graded' ? (activeExam.summary?.accuracy ?? 0) : prog.pct
-          const ringColor =
-            activeExam.status === 'graded' ? '#34C77B' : SUBJECTS[activeExam.subject].accentColor
-
+          const prog = getExamProgress(inProgressExam)
           return (
-            <section className="card-apple p-4 space-y-4">
+            <section className="card-apple p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${SUBJECTS[activeExam.subject].pillClass}`}
+                      className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${SUBJECTS[inProgressExam.subject].pillClass}`}
                     >
-                      {SUBJECTS[activeExam.subject].shortName}
+                      {SUBJECTS[inProgressExam.subject].shortName}
                     </span>
                     <span className="text-xs text-[#8E9297] tabular-nums">
-                      {activeExam.examDate}
+                      {prog.answered}/{prog.total} 題
                     </span>
                   </div>
                   <h2 className="truncate text-base font-bold text-[#F4F4F6]">
-                    {activeExam.title}
+                    {inProgressExam.title}
                   </h2>
-                  <p className="text-sm text-[#8E9297] tabular-nums">
-                    {activeExam.status === 'graded' && activeExam.summary
-                      ? activeExam.subject === 'science' &&
-                        activeExam.summary.scaledScore !== undefined &&
-                        activeExam.summary.maxPoints !== 128
-                        ? `${activeExam.summary.scaledScore} / 128 分（原 ${activeExam.summary.earnedPoints}/${activeExam.summary.maxPoints}）`
-                        : `${activeExam.summary.earnedPoints} / ${activeExam.summary.maxPoints} 分`
-                      : `${prog.answered} / ${prog.total} 題`}
-                  </p>
                 </div>
 
                 <ActivityRing
-                  percent={ringPercent}
-                  color={ringColor}
-                  label={`${Math.round(ringPercent)}%`}
+                  percent={prog.pct}
+                  color={SUBJECTS[inProgressExam.subject].accentColor}
+                  label={`${Math.round(prog.pct)}%`}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                {activeExam.status === 'graded' ? (
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'result', examId: activeExam.id })}
-                    className="tap-target col-span-2 rounded-2xl bg-[#1F1F25] hover:bg-[#27272F] px-4 py-3 text-base font-bold text-[#F4F4F6]"
-                  >
-                    查看批改報告
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      id="home-continue-exam"
-                      onClick={() => onNavigate({ page: 'take', examId: activeExam.id })}
-                      className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B]"
-                    >
-                      <Play className="h-4 w-4 shrink-0 fill-current" />
-                      <span>繼續作答</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ page: 'answerKey', examId: activeExam.id })}
-                      className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-white"
-                    >
-                      對答案
-                    </button>
-                  </>
-                )}
+                <button
+                  type="button"
+                  id="home-continue-exam"
+                  onClick={() => onNavigate({ page: 'take', examId: inProgressExam.id })}
+                  className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B]"
+                >
+                  <Play className="h-4 w-4 shrink-0 fill-current" />
+                  <span>繼續</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'answerKey', examId: inProgressExam.id })}
+                  className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-white"
+                >
+                  對答案
+                </button>
               </div>
             </section>
           )
         })()}
 
-      {/* Clean 2x2 Summary Tiles */}
-      <section className="grid grid-cols-2 gap-3" aria-label="功能選單">
+      {/* Compact 3-Column KPI Strip */}
+      <section className="grid grid-cols-3 gap-2.5" aria-label="摘要數據">
         <button
           type="button"
           id="nav-history"
           onClick={() => onNavigate({ page: 'history' })}
-          className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
+          className="card-apple tap-target py-3.5 px-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#19191E] transition-colors"
         >
-          <div className="flex w-full items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3B96F3]/[0.15] text-[#60A5FA]">
-              <History className="h-5 w-5" />
-            </div>
-            <span className="text-2xl font-extrabold text-[#F4F4F6] tabular-nums">
-              {exams.length}
-            </span>
-          </div>
-          <div className="mt-3 text-base font-bold text-[#F4F4F6]">歷史模考</div>
+          <span className="text-2xl font-extrabold text-[#F4F4F6] tabular-nums leading-tight">
+            {exams.length}
+          </span>
+          <span className="text-xs font-bold text-[#8E9297]">模考</span>
         </button>
 
         <button
           type="button"
           id="nav-wrongs"
           onClick={() => onNavigate({ page: 'wrongs' })}
-          className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
+          className="card-apple tap-target py-3.5 px-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#19191E] transition-colors"
         >
-          <div className="flex w-full items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EA4335]/[0.15] text-[#F87171]">
-              <BookOpenCheck className="h-5 w-5" />
-            </div>
-            <span
-              className={`text-2xl font-extrabold tabular-nums ${
-                activeWrongCount > 0 ? 'text-[#F87171]' : 'text-[#F4F4F6]'
-              }`}
-            >
-              {activeWrongCount}
-            </span>
-          </div>
-          <div className="mt-3 text-base font-bold text-[#F4F4F6]">錯題紀錄</div>
+          <span
+            className={`text-2xl font-extrabold tabular-nums leading-tight ${
+              activeWrongCount > 0 ? 'text-[#F87171]' : 'text-[#F4F4F6]'
+            }`}
+          >
+            {activeWrongCount}
+          </span>
+          <span className="text-xs font-bold text-[#8E9297]">錯題</span>
         </button>
 
         <button
           type="button"
           id="nav-stats"
           onClick={() => onNavigate({ page: 'stats' })}
-          className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
+          className="card-apple tap-target py-3.5 px-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#19191E] transition-colors"
         >
-          <div className="flex w-full items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34C77B]/[0.15] text-[#4ADE80]">
-              <BarChart3 className="h-5 w-5" />
-            </div>
-            <span className="text-xl font-extrabold text-[#F4F4F6] tabular-nums">
-              {avgAccuracy !== null ? `${avgAccuracy}%` : '—'}
-            </span>
-          </div>
-          <div className="mt-3 text-base font-bold text-[#F4F4F6]">成績統計</div>
-        </button>
-
-        <button
-          type="button"
-          id="nav-settings"
-          onClick={() => onNavigate({ page: 'settings' })}
-          className="card-apple tap-target p-4 text-left flex flex-col justify-between min-h-[106px]"
-        >
-          <div className="flex w-full items-center justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-[#A1A1AA]">
-              <Settings className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-3 text-base font-bold text-[#F4F4F6]">設定</div>
+          <span className="text-2xl font-extrabold text-[#F4F4F6] tabular-nums leading-tight">
+            {avgAccuracy !== null ? `${avgAccuracy}%` : '—'}
+          </span>
+          <span className="text-xs font-bold text-[#8E9297]">正確率</span>
         </button>
       </section>
 
@@ -556,16 +483,16 @@ export function HomePage({
             className="card-apple tap-target inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-[#F4F4F6]"
           >
             <Sparkles className="h-4 w-4 shrink-0 text-[#FBBF24]" />
-            <span>{seeding ? '載入中…' : '載入示範資料'}</span>
+            <span>{seeding ? '載入中…' : '示範資料'}</span>
           </button>
         </div>
       )}
 
       {/* Recent Exams — iOS Inset Grouped List */}
-      {exams.length > 1 && (
+      {exams.length > 0 && (
         <section className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-xs font-bold tracking-wider text-[#8E9297]">最近模考</h2>
+            <h2 className="text-xs font-bold tracking-wider text-[#8E9297]">最近</h2>
             <button
               type="button"
               onClick={() => onNavigate({ page: 'history' })}
