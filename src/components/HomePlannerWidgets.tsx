@@ -1191,14 +1191,14 @@ export function MidSwipeCard({
               slide !== 0 && !dragging ? 'max-h-0 overflow-hidden py-0' : ''
             }`}
           >
-            <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+            <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
               <div className="flex min-w-0 items-center gap-1.5">
                 <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
-                <h2 className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-widest text-[#F4F4F6]">
+                <h2 className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-wider text-[#F4F4F6]">
                   UPCOMING EVENTS
                 </h2>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   id="home-events-limit-btn"
@@ -1208,7 +1208,7 @@ export function MidSwipeCard({
                     triggerHaptic(settings.hapticFeedback, 8)
                     setShowLimitPicker((v) => !v)
                   }}
-                  className={`inline-flex min-h-[30px] items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums transition-colors ${
+                  className={`inline-flex min-h-[28px] items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums transition-colors ${
                     showLimitPicker
                       ? 'bg-[#3B96F3] text-white'
                       : 'bg-[#1C1C21] text-[#D4D4D8] hover:bg-[#24242C]'
@@ -1222,7 +1222,7 @@ export function MidSwipeCard({
                     triggerHaptic(settings.hapticFeedback)
                     onQuickAddEvent()
                   }}
-                  className="inline-flex min-h-[30px] items-center gap-1 whitespace-nowrap rounded-full bg-[#F4F4F6] px-2.5 py-1 text-xs font-bold text-[#09090B] hover:opacity-90"
+                  className="inline-flex min-h-[28px] items-center gap-0.5 whitespace-nowrap rounded-full bg-[#F4F4F6] px-2.5 py-0.5 text-[11px] font-bold text-[#09090B] hover:opacity-90"
                 >
                   <Plus className="h-3 w-3 shrink-0 stroke-[2.5]" />
                   <span>Event</span>
@@ -1235,7 +1235,7 @@ export function MidSwipeCard({
                     triggerHaptic(settings.hapticFeedback, 8)
                     void refreshEvents()
                   }}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1C1C21] text-[#A1A1AA] hover:bg-[#24242C] hover:text-[#F4F4F6] disabled:opacity-60"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1C1C21] text-[#A1A1AA] hover:bg-[#24242C] hover:text-[#F4F4F6] disabled:opacity-60"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loadingEvents ? 'animate-spin' : ''}`} />
                 </button>

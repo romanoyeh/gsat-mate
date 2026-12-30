@@ -64,19 +64,18 @@ function getCellVisualStyle(rawColor: string): CellVisualStyle {
   if (luminance < 0.14) {
     return {
       backgroundColor: 'rgba(255, 255, 255, 0.08)',
-      borderColor: 'rgba(255, 255, 255, 0.16)',
+      borderColor: 'rgba(255, 255, 255, 0.22)',
       textColor: '#F4F4F6',
       dotColor: '#71717A',
     }
   }
 
-  const mixWithWhite = (channel: number) => Math.round(channel * 0.35 + 255 * 0.65)
-  const textColor = `rgb(${mixWithWhite(r)}, ${mixWithWhite(g)}, ${mixWithWhite(b)})`
-
+  // Match original all-in-one timetable styling:
+  // background: ${hex}1F; color: ${hex}; border: 1.5px solid ${hex}4D;
   return {
-    backgroundColor: `${hex}24`,
-    borderColor: `${hex}40`,
-    textColor,
+    backgroundColor: `${hex}1F`,
+    borderColor: `${hex}4D`,
+    textColor: hex,
     dotColor: hex,
   }
 }
@@ -550,17 +549,18 @@ export function TimetableView({
                       ? {
                           backgroundColor: visual?.backgroundColor,
                           borderColor: visual?.borderColor,
+                          borderWidth: '1.5px',
                         }
                       : isOngoing
                         ? { backgroundColor: 'rgba(59, 150, 243, 0.10)' }
                         : undefined
 
-                    const cellClass = `relative flex min-h-[54px] w-full items-center justify-center rounded-xl border px-0.5 py-1 transition-colors ${
+                    const cellClass = `relative flex min-h-[54px] w-full items-center justify-center rounded-xl px-0.5 py-1 transition-colors ${
                       hasSubject
-                        ? ''
+                        ? 'border-[1.5px]'
                         : isEditing
-                          ? 'border-dashed border-white/[0.12] bg-white/[0.02] hover:bg-white/[0.05]'
-                          : 'border-transparent bg-white/[0.025]'
+                          ? 'border border-dashed border-white/[0.12] bg-white/[0.02] hover:bg-white/[0.05]'
+                          : 'border border-transparent bg-white/[0.025]'
                     } ${ringClass}`
 
                     return (
