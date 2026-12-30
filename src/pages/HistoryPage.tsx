@@ -31,11 +31,11 @@ interface HistoryPageProps {
 type SortMode = 'recent' | 'date_desc' | 'book_asc' | 'score_desc' | 'score_asc'
 
 const SORT_OPTIONS: { id: SortMode; label: string; shortLabel: string }[] = [
-  { id: 'recent', label: '最新修改', shortLabel: '最新' },
-  { id: 'date_desc', label: '考試日期', shortLabel: '日期' },
-  { id: 'book_asc', label: '題本／回數', shortLabel: '題本' },
-  { id: 'score_desc', label: '分數高→低', shortLabel: '高分' },
-  { id: 'score_asc', label: '分數低→高', shortLabel: '低分' },
+  { id: 'recent', label: 'Recent edits', shortLabel: 'Recent' },
+  { id: 'date_desc', label: 'Exam date', shortLabel: 'Date' },
+  { id: 'book_asc', label: 'Book / Round', shortLabel: 'Book' },
+  { id: 'score_desc', label: 'Score high→low', shortLabel: 'High' },
+  { id: 'score_asc', label: 'Score low→high', shortLabel: 'Low' },
 ]
 
 function getComparableScoreRatio(exam: ExamRecord): number | null {
@@ -67,7 +67,6 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
     [exams, subjectFilter],
   )
 
-  // Distinct workbooks in current subject scope for 1-tap filtering without typing
   const workbookChips = useMemo(() => {
     const counts = new Map<string, number>()
     for (const exam of subjectScoped) {
@@ -148,21 +147,20 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
           : 'mx-auto w-full max-w-xl px-4 pb-8 pt-3 safe-pt space-y-3.5'
       }
     >
-      {/* Header */}
       {!embedded && (
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => onNavigate({ page: 'home' })}
-              aria-label="返回"
+              aria-label="Back"
               className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
             >
               <ArrowLeft className="h-5 w-5 shrink-0" />
             </button>
             <div className="flex items-baseline gap-2">
               <h1 className="text-2xl font-extrabold tracking-tight text-[#F4F4F6] leading-tight">
-                歷史
+                History
               </h1>
               <span className="text-sm font-bold text-[#8E9297] tabular-nums">
                 {filteredAndSorted.length}
@@ -175,7 +173,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
             className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black"
           >
             <FilePlus2 className="h-4 w-4 shrink-0" />
-            <span>新增</span>
+            <span>New</span>
           </button>
         </header>
       )}
@@ -186,16 +184,16 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9297]" />
           <input
             type="search"
-            aria-label="搜尋題本名稱"
+            aria-label="Search workbooks"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="搜尋題本"
-            className="w-full min-h-[46px] rounded-2xl border-0 bg-[#151519] pl-10 pr-11 py-2.5 text-sm font-semibold text-[#F4F4F6] placeholder:text-[#71717A] outline-none ring-1 ring-white/[0.06] focus:ring-white/30"
+            placeholder="Search exams"
+            className="w-full min-h-[46px] rounded-2xl border-0 bg-[#151519] pl-10 pr-11 py-2.5 text-base font-semibold text-[#F4F4F6] placeholder:text-[#71717A] outline-none ring-1 ring-white/[0.06] focus:ring-white/30"
           />
           {searchQuery && (
             <button
               type="button"
-              aria-label="清除搜尋"
+              aria-label="Clear search"
               onClick={() => setSearchQuery('')}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-zinc-200"
             >
@@ -206,7 +204,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
 
         <button
           type="button"
-          aria-label="切換排序方式"
+          aria-label="Change sort order"
           aria-expanded={showSortMenu}
           onClick={() => setShowSortMenu((v) => !v)}
           className={`tap-target shrink-0 inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition-colors ${
@@ -222,7 +220,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
 
       {/* Expandable 1-Tap Sort Pills */}
       {showSortMenu && (
-        <div className="animate-question-in card-apple p-2.5 flex flex-wrap gap-1.5" role="group" aria-label="排序方式">
+        <div className="animate-question-in card-apple p-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Sort order">
           {SORT_OPTIONS.map((opt) => {
             const active = sortMode === opt.id
             return (
@@ -260,7 +258,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
               : 'bg-[#16161A] text-[#A1A1AA]'
           }`}
         >
-          全部 ({exams.length})
+          All ({exams.length})
         </button>
         {SUBJECT_LIST.map((s) => {
           const cnt = exams.filter((e) => e.subject === s.id).length
@@ -288,9 +286,9 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
         })}
       </div>
 
-      {/* 1-Tap Workbook Quick-Search Chips (Zero Typing!) */}
+      {/* 1-Tap Workbook Quick-Search Chips */}
       {workbookChips.length > 1 && (
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5" aria-label="快速篩選題本">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5" aria-label="Quick workbook filter">
           <button
             type="button"
             onClick={() => setBookFilter(null)}
@@ -301,7 +299,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
             }`}
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            <span>全部題本</span>
+            <span>All Books</span>
           </button>
           {workbookChips.map((chip) => {
             const active = activeBookFilter === chip.name
@@ -327,7 +325,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
       {filteredAndSorted.length === 0 ? (
         <div className="card-apple p-8 text-center space-y-3">
           <p className="text-base font-bold text-[#8E9297]">
-            {searchQuery || activeBookFilter ? '無符合紀錄' : '尚無紀錄'}
+            {searchQuery || activeBookFilter ? 'No matching records' : 'No exam records yet'}
           </p>
           {searchQuery || activeBookFilter ? (
             <button
@@ -338,7 +336,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
               }}
               className="tap-target rounded-full bg-[#1C1C21] px-5 py-2.5 text-sm font-bold text-[#F4F4F6]"
             >
-              清除
+              Clear
             </button>
           ) : (
             <button
@@ -346,7 +344,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
               onClick={() => onNavigate({ page: 'create' })}
               className="tap-target rounded-full bg-[#F4F4F6] px-6 py-3 text-sm font-bold text-[#09090B]"
             >
-              開始新模考
+              Start New Exam
             </button>
           )}
         </div>
@@ -391,7 +389,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                       <span>{exam.examDate}</span>
                       {!isGraded && (
                         <span>
-                          · {answered}/{gradable.length} 題
+                          · {answered}/{gradable.length}
                         </span>
                       )}
                     </div>
@@ -409,7 +407,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                       </div>
                     ) : (
                       <span className="rounded-full bg-white/14 px-2.5 py-1 text-[11px] font-bold text-white">
-                        作答中
+                        In Progress
                       </span>
                     )}
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#48484A]" />
@@ -418,7 +416,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
 
                 <button
                   type="button"
-                  aria-label={`更多操作 ${exam.title}`}
+                  aria-label={`More actions for ${exam.title}`}
                   onClick={() => setActionTarget(exam)}
                   className="tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#8E8E93] hover:bg-white/8"
                 >
@@ -430,14 +428,14 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
         </div>
       )}
 
-      {/* iOS Action Sheet for Secondary Actions (Edit Key / Rename / Delete) */}
+      {/* Action Sheet */}
       {actionTarget &&
         createPortal(
           <div
             className="animate-backdrop-in fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-3"
             role="dialog"
             aria-modal="true"
-            aria-label="模考操作選單"
+            aria-label="Exam actions"
             onClick={() => setActionTarget(null)}
           >
             <div
@@ -463,7 +461,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                 className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
               >
                 <Play className="h-4 w-4 shrink-0 text-white" />
-                <span>{actionTarget.status === 'graded' ? '看報告' : '繼續作答'}</span>
+                <span>{actionTarget.status === 'graded' ? 'View Result' : 'Resume Exam'}</span>
               </button>
 
               {actionTarget.status === 'graded' && (
@@ -477,7 +475,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                   className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
                 >
                   <Pencil className="h-4 w-4 shrink-0 text-white" />
-                  <span>改作答</span>
+                  <span>Edit Answers</span>
                 </button>
               )}
 
@@ -491,7 +489,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                 className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
               >
                 <Edit3 className="h-4 w-4 shrink-0 text-[#3B96F3]" />
-                <span>改解答</span>
+                <span>Answer Key</span>
               </button>
 
               <button
@@ -504,7 +502,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                 className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
               >
                 <Pencil className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
-                <span>改名</span>
+                <span>Rename</span>
               </button>
 
               <button
@@ -517,7 +515,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                 className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#EA4335]/[0.15] px-4 py-3 text-sm font-bold text-[#F87171]"
               >
                 <Trash2 className="h-4 w-4 shrink-0" />
-                <span>刪除</span>
+                <span>Delete</span>
               </button>
 
               <button
@@ -525,7 +523,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                 onClick={() => setActionTarget(null)}
                 className="tap-target w-full rounded-2xl bg-white/10 py-3 text-sm font-bold text-[#D4D4D8] mt-1"
               >
-                取消
+                Cancel
               </button>
             </div>
           </div>,
@@ -534,9 +532,9 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="刪除模考紀錄？"
-        description={`將刪除「${deleteTarget?.title ?? ''}」與其錯題紀錄。`}
-        confirmLabel="刪除"
+        title="Delete exam record?"
+        description={`This deletes "${deleteTarget?.title ?? ''}" and its wrong-question entries.`}
+        confirmLabel="Delete"
         danger
         onConfirm={async () => {
           if (deleteTarget) {
@@ -549,8 +547,8 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
 
       <RenameDialog
         open={Boolean(renameTarget)}
-        title="重新命名題本"
-        label="名稱"
+        title="Rename Exam"
+        label="Title"
         initialValue={renameTarget?.title ?? ''}
         onConfirm={async (nextTitle) => {
           if (renameTarget) {

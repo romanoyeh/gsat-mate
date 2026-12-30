@@ -94,13 +94,13 @@ export function StatisticsPage({
           <button
             type="button"
             onClick={onBack}
-            aria-label="返回"
+            aria-label="Back"
             className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           >
             <ArrowLeft className="h-5 w-5 shrink-0" />
           </button>
           <h1 className="text-2xl font-extrabold tracking-tight text-white">
-            統計
+            Stats
           </h1>
         </header>
       )}
@@ -116,7 +116,7 @@ export function StatisticsPage({
               : 'bg-[#16161A] text-[#A1A1AA]'
           }`}
         >
-          全部
+          All
         </button>
         {SUBJECT_LIST.map((s) => (
           <button
@@ -141,19 +141,19 @@ export function StatisticsPage({
       {/* Summary KPI Cards */}
       <section className="grid grid-cols-3 gap-2.5">
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-[#8E9297]">正確率</div>
+          <div className="text-xs font-semibold text-[#8E9297]">Accuracy</div>
           <div className="mt-1 text-2xl font-extrabold text-[#60A5FA] tabular-nums">
             {filteredGraded.length > 0 ? `${avgAccuracy}%` : '—'}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-[#8E9297]">答對</div>
+          <div className="text-xs font-semibold text-[#8E9297]">Correct</div>
           <div className="mt-1 text-2xl font-extrabold text-[#4ADE80] tabular-nums">
             {totalCorrect}
           </div>
         </div>
         <div className="card-apple p-4 text-center">
-          <div className="text-xs font-semibold text-[#8E9297]">錯題</div>
+          <div className="text-xs font-semibold text-[#8E9297]">Wrongs</div>
           <div className="mt-1 text-2xl font-extrabold text-[#F87171] tabular-nums">
             {totalWrong}
           </div>
@@ -168,11 +168,11 @@ export function StatisticsPage({
           <section className="card-apple p-4 space-y-3">
             <h2 className="text-base font-bold text-[#F4F4F6] flex items-center gap-2">
               <TrendingUp className="h-5 w-5 shrink-0" style={{ color: lineColor }} />
-              <span>趨勢</span>
+              <span>Accuracy Trend</span>
             </h2>
 
             {chartData.length === 0 ? (
-              <div className="py-8 text-center text-sm text-[#8E9297]">尚無資料</div>
+              <div className="py-8 text-center text-sm text-[#8E9297]">No graded exams yet</div>
             ) : (
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -196,10 +196,10 @@ export function StatisticsPage({
                         color: '#F4F4F6',
                         fontSize: '12px',
                       }}
-                      formatter={(value) => [`${value}%`, '正確率']}
+                      formatter={(value) => [`${value}%`, 'Accuracy']}
                       labelFormatter={(_, payload) =>
                         payload?.[0]?.payload
-                          ? `${payload[0].payload.subject}｜${payload[0].payload.title}`
+                          ? `${payload[0].payload.subject} | ${payload[0].payload.title}`
                           : ''
                       }
                     />
@@ -224,10 +224,10 @@ export function StatisticsPage({
         )
       })()}
 
-      {/* Per-Subject Breakdown — Inset Grouped with Progress Bars */}
+      {/* Per-Subject Breakdown */}
       <section className="space-y-2.5">
-        <h2 className="text-xs font-bold tracking-wider text-[#8E9297] px-1">
-          各科
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#8E9297] px-1">
+          By Subject
         </h2>
         <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
           {subjectCards.map(({ meta, count, correct, wrong, avg }) => (
@@ -238,7 +238,9 @@ export function StatisticsPage({
                     <span className={`rounded-lg px-2.5 py-0.5 text-xs font-bold ${meta.pillClass}`}>
                       {meta.name}
                     </span>
-                    <span className="text-xs text-[#8E9297] tabular-nums">{count} 份</span>
+                    <span className="text-xs text-[#8E9297] tabular-nums">
+                      {count} exam{count === 1 ? '' : 's'}
+                    </span>
                   </div>
                   <div className="mt-1.5 text-xs text-[#8E9297] tabular-nums">
                     <strong className="text-[#4ADE80]">✓ {correct}</strong>
@@ -266,11 +268,11 @@ export function StatisticsPage({
         </div>
       </section>
 
-      {/* Graded History List — Inset Grouped */}
+      {/* Graded History List */}
       {filteredGraded.length > 0 && (
         <section className="space-y-2.5">
-          <h2 className="text-xs font-bold tracking-wider text-[#8E9297] px-1">
-            紀錄
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#8E9297] px-1">
+            Graded Exams
           </h2>
           <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
             {[...filteredGraded].reverse().map((exam) => (
@@ -296,8 +298,8 @@ export function StatisticsPage({
                     {exam.subject === 'science' &&
                     exam.summary?.scaledScore !== undefined &&
                     exam.summary.maxPoints !== 128
-                      ? `換算 ${exam.summary.scaledScore}/128 分`
-                      : `${exam.summary?.earnedPoints}/${exam.summary?.maxPoints} 分`}
+                      ? `Scaled ${exam.summary.scaledScore}/128`
+                      : `${exam.summary?.earnedPoints}/${exam.summary?.maxPoints} pts`}
                   </div>
                 </div>
               </button>

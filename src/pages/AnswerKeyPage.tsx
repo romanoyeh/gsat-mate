@@ -144,7 +144,7 @@ export function AnswerKeyPage({
           onClick={onBackToTake}
           className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
         >
-          返回答案卡
+          Back to Sheet
         </button>
       </div>
     )
@@ -159,7 +159,7 @@ export function AnswerKeyPage({
           <button
             type="button"
             onClick={onBackToTake}
-            aria-label="返回"
+            aria-label="Back"
             className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -167,7 +167,7 @@ export function AnswerKeyPage({
 
           <div className="min-w-0 flex-1 text-center">
             <div className="truncate text-sm font-extrabold text-black dark:text-white">
-              {subjectMeta.shortName} • 標準答案
+              {subjectMeta.shortName} • Answer Key
             </div>
             <div className="text-xs font-bold text-[#3B96F3] tabular-nums">
               {enteredCount} / {gradableQuestions.length}
@@ -177,7 +177,7 @@ export function AnswerKeyPage({
           <button
             type="button"
             onClick={() => setLiveCompare((v) => !v)}
-            aria-label="即時比對"
+            aria-label="Live compare"
             className={`tap-target shrink-0 flex h-11 w-11 items-center justify-center rounded-full border ${
               liveCompare
                 ? 'border-white/40 bg-white/14 text-white'
@@ -202,7 +202,7 @@ export function AnswerKeyPage({
             onClick={() => setShowGrid((v) => !v)}
             className="min-h-[38px] shrink-0 rounded-full bg-[#1C1C1E] border border-white/14 px-3.5 py-1.5 text-xs font-bold text-white"
           >
-            {showGrid ? '收合' : '跳題'}
+            {showGrid ? 'Hide' : 'Jump'}
           </button>
         </div>
         </div>
@@ -233,7 +233,7 @@ export function AnswerKeyPage({
                     <span className="inline-flex items-center gap-0.5 text-sm font-extrabold">
                       <span>{q.number}</span>
                       {q.type === 'multi' && (
-                        <span className={`text-[10px] ${hasKey ? 'text-[#7DD3FC]/85' : 'text-zinc-400'}`}>多</span>
+                        <span className={`text-[10px] ${hasKey ? 'text-[#7DD3FC]/85' : 'text-zinc-400'}`}>M</span>
                       )}
                     </span>
                     <span className="truncate max-w-full px-1 text-[10px] opacity-85">
@@ -253,7 +253,7 @@ export function AnswerKeyPage({
                 {current.number}
               </h2>
               <span className="rounded-lg bg-[#3B96F3]/[0.16] px-2.5 py-0.5 text-xs font-bold text-[#60A5FA]">
-                解答
+                Key
               </span>
             </div>
 
@@ -265,13 +265,13 @@ export function AnswerKeyPage({
                   className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                  <span>題型</span>
+                  <span>Type</span>
                 </button>
               )}
               {canDeleteQuestionFromExam(exam, current.id) && (
                 <button
                   type="button"
-                  aria-label={`刪除第 ${current.number} 題`}
+                  aria-label={`Delete Q${current.number}`}
                   onClick={() => {
                     triggerHaptic(settings.hapticFeedback)
                     setDeleteTarget(current)
@@ -297,7 +297,7 @@ export function AnswerKeyPage({
           {liveCompare && (
             <div className="rounded-2xl bg-[#18181D] px-4 py-2.5 flex items-center justify-between gap-2 text-sm">
               <div className="min-w-0 truncate">
-                <span className="text-neutral-500 dark:text-[#8E8E93]">作答：</span>
+                <span className="text-neutral-500 dark:text-[#8E8E93]">Yours: </span>
                 <strong className="text-black dark:text-white">
                   {formatAnswerDisplay(current.userAnswer, current)}
                 </strong>
@@ -320,14 +320,14 @@ export function AnswerKeyPage({
                   {liveResult.verdict === 'wrong' && <XCircle className="h-3.5 w-3.5 shrink-0" />}
                   <span>
                     {liveResult.verdict === 'correct'
-                      ? '正確'
+                      ? 'Correct'
                       : liveResult.verdict === 'partial'
-                        ? '部分'
+                        ? 'Partial'
                         : liveResult.verdict === 'needs_manual'
-                          ? '待確認'
+                          ? 'Review'
                           : liveResult.verdict === 'unanswered'
-                            ? '未答'
-                            : '錯誤'}
+                            ? 'Blank'
+                            : 'Wrong'}
                   </span>
                 </span>
               )}
@@ -370,7 +370,7 @@ export function AnswerKeyPage({
                 className="tap-target w-full rounded-2xl bg-black dark:bg-white px-5 py-3.5 text-base font-bold text-white dark:text-black flex items-center justify-center gap-2"
               >
                 <Check className="h-5 w-5 shrink-0" />
-                <span>下一題</span>
+                <span>Next Question</span>
               </button>
             )}
         </div>
@@ -390,7 +390,7 @@ export function AnswerKeyPage({
               className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#1C1C21] py-3 text-sm font-bold text-[#F4F4F6] disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4 shrink-0" />
-              <span>上一題</span>
+              <span>Prev</span>
             </button>
             <button
               type="button"
@@ -401,7 +401,7 @@ export function AnswerKeyPage({
               }}
               className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#1C1C21] py-3 text-sm font-bold text-[#F4F4F6] disabled:opacity-30"
             >
-              <span>下一題</span>
+              <span>Next</span>
               <ChevronRight className="h-4 w-4 shrink-0" />
             </button>
           </div>
@@ -416,14 +416,14 @@ export function AnswerKeyPage({
             <Sparkles className="h-5 w-5 shrink-0" />
             <span>
               {grading
-                ? '批改中…'
+                ? 'Grading...'
                 : exam.status === 'graded'
                   ? missingCount === 0
-                    ? '完成'
-                    : `完成（剩 ${missingCount} 題）`
+                    ? 'Done'
+                    : `Done (${missingCount} left)`
                   : missingCount === 0
-                    ? '開始批改'
-                    : `批改（剩 ${missingCount} 題）`}
+                    ? 'Grade Exam'
+                    : `Grade (${missingCount} left)`}
             </span>
           </button>
         </div>
@@ -431,14 +431,14 @@ export function AnswerKeyPage({
 
       <ConfirmDialog
         open={confirmIncompleteOpen}
-        title={`尚餘 ${missingCount} 題未填解答`}
+        title={`${missingCount} key${missingCount === 1 ? '' : 's'} missing`}
         description={
           exam.subject === 'science'
-            ? '未填題目將自動排除，並按比例換算為 128 分。'
-            : '未填題目將暫不計分，之後仍可補填。'
+            ? 'Missing questions are excluded and scaled to 128 points.'
+            : 'Missing questions are excluded from scoring and can be added later.'
         }
-        confirmLabel="批改"
-        cancelLabel="繼續輸入"
+        confirmLabel="Grade"
+        cancelLabel="Keep Editing"
         onConfirm={async () => {
           setConfirmIncompleteOpen(false)
           setGrading(true)
@@ -449,10 +449,10 @@ export function AnswerKeyPage({
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={`刪除第 ${deleteTarget?.number ?? ''} 題？`}
-        description="將永久移除此題與其作答紀錄，無法復原。"
-        confirmLabel="刪除題目"
-        cancelLabel="取消"
+        title={`Delete Q${deleteTarget?.number ?? ''}?`}
+        description="This permanently removes the question and its answer."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         danger
         onConfirm={async () => {
           if (!deleteTarget) return

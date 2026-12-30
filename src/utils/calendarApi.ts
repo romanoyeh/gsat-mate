@@ -224,11 +224,11 @@ async function postCalendarGas<T>(
     body: JSON.stringify({ action, payload }),
   })
   if (!response.ok) {
-    throw new Error(`行事曆服務回應異常 (${response.status})`)
+    throw new Error(`Calendar service error (${response.status})`)
   }
   const data = (await response.json()) as GasResponse<T>
   if (!data || !data.success) {
-    throw new Error(data?.message || '行事曆請求失敗')
+    throw new Error(data?.message || 'Calendar request failed')
   }
   return data.data as T
 }
@@ -314,11 +314,11 @@ export async function submitCalendarEvent(
   }
 
   if (!response.ok) {
-    throw new Error(`行事曆服務回應異常 (${response.status})`)
+    throw new Error(`Calendar service error (${response.status})`)
   }
   const data = (await response.json()) as GasResponse<unknown>
   if (!data || !data.success) {
-    throw new Error(data?.message || '新增行程失敗')
+    throw new Error(data?.message || 'Failed to add event')
   }
   return { queued: false }
 }

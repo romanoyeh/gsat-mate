@@ -17,11 +17,11 @@ interface ConfirmDialogProps {
 function ConfirmDialogContent({
   title,
   description,
-  confirmLabel = '確認',
-  cancelLabel = '取消',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   danger = false,
   requireDoubleConfirm = false,
-  secondConfirmPrompt = '請再次點擊下方按鈕以確認此不可復原的操作',
+  secondConfirmPrompt = 'Tap below again to confirm this irreversible action.',
   onConfirm,
   onCancel,
 }: Omit<ConfirmDialogProps, 'open'>) {
@@ -73,7 +73,7 @@ function ConfirmDialogContent({
           id="confirm-dialog-title"
           className="text-xl font-bold tracking-tight text-white"
         >
-          {step === 2 ? '最後一次確認' : title}
+          {step === 2 ? 'Final confirmation' : title}
         </h2>
         <p className="mt-2 text-base leading-relaxed text-zinc-400">
           {step === 2 ? secondConfirmPrompt : description}
@@ -90,7 +90,7 @@ function ConfirmDialogContent({
                 : 'bg-white text-black hover:opacity-90'
             }`}
           >
-            {busy ? '處理中…' : step === 2 ? `確定執行：${confirmLabel}` : confirmLabel}
+            {busy ? 'Working...' : step === 2 ? `Confirm: ${confirmLabel}` : confirmLabel}
           </button>
           <button
             type="button"

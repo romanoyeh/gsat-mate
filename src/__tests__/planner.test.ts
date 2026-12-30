@@ -392,10 +392,11 @@ describe('2. computeNextClassStatus', () => {
       subjectColors,
     })
     expect(res.mode).toBe('ongoing')
-    expect(res.headerLabel).toBe('上課中')
+    expect(res.headerLabel).toBe('NOW IN CLASS')
+    expect(res.periodLabel).toBe('P1 · 08:10')
     expect(res.subject).toBe('國文')
     expect(res.accentColor).toBe('#EA4335')
-    expect(res.followingText).toBe('下一節：英文 (09:10)')
+    expect(res.followingText).toBe('P2 英文 (09:10)')
 
     const lastClass = computeNextClassStatus({
       now: new Date(2026, 11, 28, 9, 30), // Mon 09:30
@@ -407,7 +408,7 @@ describe('2. computeNextClassStatus', () => {
     })
     expect(lastClass.mode).toBe('ongoing')
     expect(lastClass.subject).toBe('英文')
-    expect(lastClass.followingText).toBe('今日最後一堂課')
+    expect(lastClass.followingText).toBe('Last class today')
   })
 
   it('reports next class before first period and between periods', () => {
@@ -421,9 +422,9 @@ describe('2. computeNextClassStatus', () => {
       subjectColors,
     })
     expect(beforeFirst.mode).toBe('next')
-    expect(beforeFirst.headerLabel).toBe('下一堂課')
+    expect(beforeFirst.headerLabel).toBe('NEXT CLASS')
     expect(beforeFirst.subject).toBe('國文')
-    expect(beforeFirst.followingText).toBe('接著：英文 (09:10)')
+    expect(beforeFirst.followingText).toBe('P2 英文 (09:10)')
 
     const between = computeNextClassStatus({
       now: new Date(2026, 11, 28, 9, 5), // Mon 09:05
@@ -434,12 +435,12 @@ describe('2. computeNextClassStatus', () => {
       subjectColors,
     })
     expect(between.mode).toBe('next')
-    expect(between.headerLabel).toBe('下一堂課')
+    expect(between.headerLabel).toBe('NEXT CLASS')
     expect(between.subject).toBe('英文')
-    expect(between.followingText).toBe('今日僅剩此堂課')
+    expect(between.followingText).toBe('Last class today')
   })
 
-  it('reports 明日首節 after weekday last class', () => {
+  it('reports TOMORROW FIRST after weekday last class', () => {
     const timetable = buildWeeklyTimetable()
     const res = computeNextClassStatus({
       now: new Date(2026, 11, 28, 17, 5), // Mon 17:05
@@ -450,12 +451,12 @@ describe('2. computeNextClassStatus', () => {
       subjectColors,
     })
     expect(res.mode).toBe('upcoming_day')
-    expect(res.headerLabel).toBe('明日首節')
+    expect(res.headerLabel).toBe('TOMORROW FIRST')
     expect(res.subject).toBe('數學')
     expect(res.accentColor).toBe('#F28B30')
   })
 
-  it('reports 週一首節 on Friday after last class, Saturday, and Sunday', () => {
+  it('reports MON FIRST on Friday after last class, Saturday, and Sunday', () => {
     const timetable = buildWeeklyTimetable()
     for (const dt of [
       new Date(2027, 0, 1, 17, 0), // Fri 17:00
@@ -471,9 +472,9 @@ describe('2. computeNextClassStatus', () => {
         subjectColors,
       })
       expect(res.mode).toBe('upcoming_day')
-      expect(res.headerLabel).toBe('週一首節')
+      expect(res.headerLabel).toBe('MON FIRST')
       expect(res.subject).toBe('國文')
-      expect(res.followingText).toBe('接著：英文 (09:10)')
+      expect(res.followingText).toBe('Then: P2 英文')
     }
   })
 
@@ -487,9 +488,10 @@ describe('2. computeNextClassStatus', () => {
       subjectColors,
     })
     expect(res.mode).toBe('free')
-    expect(res.headerLabel).toBe('課表')
-    expect(res.periodLabel).toBe('無課程')
-    expect(res.subject).toBe('自由時間')
+    expect(res.headerLabel).toBe('TIMETABLE')
+    expect(res.periodLabel).toBe('NO CLASSES')
+    expect(res.subject).toBe('Free')
+    expect(res.followingText).toBe('Tap for timetable')
     expect(res.accentColor).toBe('#34C77B')
   })
 })
@@ -780,6 +782,7 @@ describe('7. mergePlannerStates, reconcileSettingsSnapshot & serializeSettingsDo
       timetable: ttA,
       todos: [todoA],
       gsatTargetDate: '2027-01-22',
+      upcomingEventsLimit: 5,
       legacyAllInOneImported: true,
       sectionUpdatedAt: { timetable: 1000, swaps: 0, todos: 2000, presets: 0, widgets: 3000 },
     })
@@ -787,6 +790,7 @@ describe('7. mergePlannerStates, reconcileSettingsSnapshot & serializeSettingsDo
       timetable: ttB,
       todos: [todoB],
       gsatTargetDate: '2027-01-25',
+      upcomingEventsLimit: 2,
       sectionUpdatedAt: { timetable: 1500, swaps: 0, todos: 500, presets: 0, widgets: 1000 },
     })
 
@@ -794,6 +798,7 @@ describe('7. mergePlannerStates, reconcileSettingsSnapshot & serializeSettingsDo
     expect(merged.todos).toEqual([todoA])
     expect(merged.timetable[0][0]).toBe('新物理')
     expect(merged.gsatTargetDate).toBe('2027-01-22')
+    expect(merged.upcomingEventsLimit).toBe(5)
     expect(merged.legacyAllInOneImported).toBe(true)
     expect(merged.sectionUpdatedAt).toEqual({
       timetable: 1500,
@@ -866,6 +871,14 @@ describe('7. mergePlannerStates, reconcileSettingsSnapshot & serializeSettingsDo
 
     const legacySerialized = serializeSettingsDoc('u1', local)
     expect(JSON.parse(legacySerialized.payloadJson)).not.toHaveProperty('planner')
+  })
+
+  it('normalizes upcomingEventsLimit with default 3 and clamps to 1..10', () => {
+    expect(normalizePlannerState(undefined).upcomingEventsLimit).toBe(3)
+    expect(normalizePlannerState({ upcomingEventsLimit: 0 }).upcomingEventsLimit).toBe(1)
+    expect(normalizePlannerState({ upcomingEventsLimit: 99 }).upcomingEventsLimit).toBe(10)
+    expect(normalizePlannerState({ upcomingEventsLimit: 4.6 }).upcomingEventsLimit).toBe(5)
+    expect(normalizePlannerState({ upcomingEventsLimit: Number.NaN }).upcomingEventsLimit).toBe(3)
   })
 
   it('prunes oldest completed todos first, then oldest swaps, keeping payloadJson <= 50000 chars', () => {

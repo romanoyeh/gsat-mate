@@ -175,7 +175,7 @@ export function ExamResultPage({
   }
 
   const handleAddManualItem = async () => {
-    const label = newManualLabel.trim() || '手寫／非選擇題'
+    const label = newManualLabel.trim() || 'Written Item'
     triggerHaptic(settings.hapticFeedback)
     const next: ManualScoreItem[] = [
       ...manualItems,
@@ -200,7 +200,6 @@ export function ExamResultPage({
     await persistManualItems(next)
   }
 
-  // Separate-session 國寫 (default 50 pts) combined score: 國綜 (scaled to 50) + 國寫
   const chineseWritingItem =
     exam.subject === 'chinese'
       ? manualItems.find((i) => i.includeInTotal === false && i.earnedPoints !== null)
@@ -290,32 +289,32 @@ export function ExamResultPage({
 
           const badgeMap = {
             correct: {
-              label: '正確',
+              label: 'Correct',
               cls: 'bg-[#34C77B]/[0.14] text-[#4ADE80]',
               Icon: CheckCircle2,
             },
             partial: {
-              label: `部分得分 (+${res?.earnedPoints ?? 0})`,
+              label: `Partial (+${res?.earnedPoints ?? 0})`,
               cls: 'bg-[#F5B82E]/[0.15] text-[#FBBF24]',
               Icon: HelpCircle,
             },
             wrong: {
-              label: '錯誤',
+              label: 'Wrong',
               cls: 'bg-[#EA4335]/[0.16] text-[#F87171]',
               Icon: XCircle,
             },
             unanswered: {
-              label: '未作答',
+              label: 'Blank',
               cls: 'bg-[#F5B82E]/[0.15] text-[#FBBF24]',
               Icon: MinusCircle,
             },
             needs_manual: {
-              label: '需人工確認',
+              label: 'Review',
               cls: 'bg-[#3B96F3]/[0.16] text-[#60A5FA]',
               Icon: AlertCircle,
             },
             excluded: {
-              label: q.type === 'handwritten_skip' ? '紙本手寫（不計分）' : '無解答（不計分）',
+              label: q.type === 'handwritten_skip' ? 'Written (Excluded)' : 'No Key (Excluded)',
               cls: 'bg-[#1C1C21] text-[#8E9297]',
               Icon: MinusCircle,
             },
@@ -326,19 +325,17 @@ export function ExamResultPage({
           return (
             <article
               key={q.id}
-              className={`${inModal ? "rounded-2xl bg-[#1C1C21]" : "card-apple"} p-4 space-y-3 ${
-                ''
-              }`}
+              className={`${inModal ? 'rounded-2xl bg-[#1C1C21]' : 'card-apple'} p-4 space-y-3`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">
                   <span className="text-lg font-extrabold text-black dark:text-white tabular-nums shrink-0">
-                    第 {q.number} 題
+                    Q{q.number}
                   </span>
                   {q.flagged && (
                     <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#F5B82E]/[0.16] px-2 py-0.5 text-[11px] font-bold text-[#FBBF24]">
                       <Flag className="h-3 w-3 fill-current shrink-0" />
-                      <span>當時標記</span>
+                      <span>Flagged</span>
                     </span>
                   )}
                   {q.section && (
@@ -351,7 +348,7 @@ export function ExamResultPage({
                   {q.type !== 'handwritten_skip' && (
                     <button
                       type="button"
-                      aria-label={q.flagged ? `取消標記第 ${q.number} 題` : `標記第 ${q.number} 題`}
+                      aria-label={q.flagged ? `Unflag Q${q.number}` : `Flag Q${q.number}`}
                       aria-pressed={q.flagged}
                       onClick={() => {
                         triggerHaptic(settings.hapticFeedback)
@@ -392,14 +389,14 @@ export function ExamResultPage({
                           }
                         }}
                         aria-expanded={isEditingAnswer}
-                        aria-label={`修改第 ${q.number} 題作答`}
+                        aria-label={`Edit Q${q.number} answer`}
                         className="text-left rounded-xl -m-1.5 p-1.5 transition-colors hover:bg-white/6"
                       >
                         <div className="flex items-center gap-1 text-xs font-semibold text-[#8E8E93]">
-                          <span>你的答案</span>
+                          <span>Yours</span>
                           <Pencil className="h-3 w-3 shrink-0 text-white/70" />
                           <span className="text-[11px] font-bold text-white/80">
-                            {isEditingAnswer ? '收起' : '改作答'}
+                            {isEditingAnswer ? 'Close' : 'Edit'}
                           </span>
                         </div>
                         <div className="mt-0.5 font-bold text-white break-all">
@@ -408,7 +405,7 @@ export function ExamResultPage({
                       </button>
                       <div className="border-l border-white/10 pl-3">
                         <div className="text-xs font-semibold text-[#8E8E93]">
-                          標準答案
+                          Key
                         </div>
                         <div className="mt-0.5 font-bold text-[#34C77B] break-all">
                           {formatAnswerDisplay(q.correctAnswer, q)}
@@ -420,7 +417,7 @@ export function ExamResultPage({
                       <div className="animate-question-in rounded-2xl border border-white/14 bg-[#111111] p-3.5 space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-zinc-300">
-                            修改第 {q.number} 題當時作答（點選後自動重算）
+                            Edit Q{q.number} answer (regrades live)
                           </span>
                           <button
                             type="button"
@@ -430,13 +427,13 @@ export function ExamResultPage({
                             }}
                             className="rounded-lg bg-white/12 px-2.5 py-1 text-xs font-bold text-white"
                           >
-                            完成
+                            Done
                           </button>
                         </div>
                         {q.type === 'math_fill' ? (
                           <MathKeypad
                             subFields={
-                              q.subFields ?? [{ id: 'main', label: `第 ${q.number} 題` }]
+                              q.subFields ?? [{ id: 'main', label: `Q${q.number}` }]
                             }
                             value={q.userAnswer}
                             onChange={(nextVal) => {
@@ -495,11 +492,11 @@ export function ExamResultPage({
                     <div className="flex items-center justify-between gap-2 pt-0.5">
                       <div className="flex items-center gap-2 flex-wrap text-xs font-bold tabular-nums">
                         <span className="text-neutral-600 dark:text-[#AEAEB2]">
-                          實得 {earnedPts} / {maxPts} 分
+                          {earnedPts} / {maxPts} pts
                         </span>
                         {currentDeduction > 0 && (
                           <span className="rounded-md bg-[#EA4335]/[0.15] px-2 py-0.5 text-[#F87171]">
-                            扣 {currentDeduction} 分
+                            −{currentDeduction}
                           </span>
                         )}
                       </div>
@@ -521,20 +518,19 @@ export function ExamResultPage({
                         }`}
                       >
                         <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                        <span>{isEditing ? '收起' : hasCustomDeduction ? '已調扣分' : '改扣分'}</span>
+                        <span>{isEditing ? 'Close' : hasCustomDeduction ? 'Adjusted' : 'Adjust'}</span>
                       </button>
                     </div>
 
                     {isEditing && (
                       <div className="animate-question-in rounded-2xl bg-[#2C2C2E] p-3 space-y-3">
-                        {/* Deduction Stepper */}
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs font-bold">
                             <span className="text-[#AEAEB2]">
-                              本題扣分（0 ～ {maxPts} 分）
+                              Deduction (0 – {maxPts})
                             </span>
                             <span className="text-white tabular-nums">
-                              實得 {earnedPts} 分
+                              Earned {earnedPts} pts
                             </span>
                           </div>
                           <div className="grid grid-cols-5 gap-1.5">
@@ -576,7 +572,7 @@ export function ExamResultPage({
                               step="0.5"
                               min={0}
                               max={maxPts}
-                              aria-label={`第 ${q.number} 題扣分`}
+                              aria-label={`Q${q.number} deduction`}
                               value={deductionDrafts[q.id] ?? String(currentDeduction)}
                               onChange={(e) => {
                                 const raw = e.target.value
@@ -627,7 +623,6 @@ export function ExamResultPage({
                           </div>
                         </div>
 
-                        {/* Quick 1-Tap Deduction Presets */}
                         <div className="grid grid-cols-3 gap-1.5">
                           <button
                             type="button"
@@ -642,7 +637,7 @@ export function ExamResultPage({
                                 : 'bg-[#1C1C21] text-[#A1A1AA]'
                             }`}
                           >
-                            扣 0（全對）
+                            0 (Full)
                           </button>
                           <button
                             type="button"
@@ -659,7 +654,7 @@ export function ExamResultPage({
                                 : 'bg-[#1C1C21] text-[#A1A1AA]'
                             }`}
                           >
-                            扣一半
+                            Half
                           </button>
                           <button
                             type="button"
@@ -674,19 +669,18 @@ export function ExamResultPage({
                                 : 'bg-[#1C1C21] text-[#A1A1AA]'
                             }`}
                           >
-                            全扣（0 分）
+                            Full (0)
                           </button>
                         </div>
 
-                        {/* Question Weight + Reset Row */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
                           <div className="flex items-center gap-1.5 shrink-0">
                             <span className="text-xs font-bold text-[#8E8E93] whitespace-nowrap">
-                              配分
+                              Weight
                             </span>
                             <button
                               type="button"
-                              aria-label="減少配分"
+                              aria-label="Decrease weight"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
                                 clearDeductionDraft()
@@ -699,11 +693,11 @@ export function ExamResultPage({
                               −
                             </button>
                             <span className="min-w-[2.5rem] text-center text-xs font-extrabold tabular-nums text-white whitespace-nowrap">
-                              {maxPts} 分
+                              {maxPts} pts
                             </span>
                             <button
                               type="button"
-                              aria-label="增加配分"
+                              aria-label="Increase weight"
                               onClick={() => {
                                 triggerHaptic(settings.hapticFeedback)
                                 clearDeductionDraft()
@@ -731,7 +725,7 @@ export function ExamResultPage({
                                 className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white/12 px-2.5 py-2 text-xs font-bold text-zinc-200 whitespace-nowrap"
                               >
                                 <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                                <span>還原</span>
+                                <span>Reset</span>
                               </button>
                             )}
                             {canDeleteQuestionFromExam(exam, q.id) && (
@@ -744,7 +738,7 @@ export function ExamResultPage({
                                 className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#EA4335]/[0.15] px-2.5 py-2 text-xs font-bold text-[#F87171] whitespace-nowrap"
                               >
                                 <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                                <span>刪除此題</span>
+                                <span>Delete</span>
                               </button>
                             )}
                           </div>
@@ -766,7 +760,7 @@ export function ExamResultPage({
                     className="inline-flex items-center gap-1 rounded-xl bg-[#EA4335]/[0.15] px-3 py-1.5 text-xs font-bold text-[#F87171]"
                   >
                     <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                    <span>刪除此題</span>
+                    <span>Delete</span>
                   </button>
                 </div>
               )}
@@ -783,7 +777,7 @@ export function ExamResultPage({
                     }`}
                   >
                     <Check className="h-4 w-4 shrink-0" />
-                    <span>判定正確</span>
+                    <span>Mark Correct</span>
                   </button>
                   <button
                     type="button"
@@ -795,13 +789,14 @@ export function ExamResultPage({
                     }`}
                   >
                     <X className="h-4 w-4 shrink-0" />
-                    <span>判定錯誤</span>
+                    <span>Mark Wrong</span>
                   </button>
                 </div>
               )}
             </article>
           )
   }
+
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
       <div className="app-scroll-pane">
@@ -811,7 +806,7 @@ export function ExamResultPage({
         <button
           type="button"
           onClick={onBackHome}
-          aria-label="返回首頁"
+          aria-label="Back Home"
           className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         >
           <ArrowLeft className="h-5 w-5 shrink-0" />
@@ -822,7 +817,7 @@ export function ExamResultPage({
             triggerHaptic(settings.hapticFeedback)
             setRenameOpen(true)
           }}
-          aria-label="重新命名題本"
+          aria-label="Rename exam"
           className="min-w-0 flex-1 flex items-center justify-center rounded-xl px-2 py-1 hover:bg-white/5"
         >
           <span className="inline-flex max-w-full items-center gap-1.5 text-lg font-extrabold text-[#F4F4F6]">
@@ -853,7 +848,7 @@ export function ExamResultPage({
               summary.maxPoints !== 128 ? (
                 <>
                   <div className="text-xs font-semibold text-[#8E9297]">
-                    換算得分
+                    Scaled Score
                   </div>
                   <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
                     <span
@@ -867,13 +862,13 @@ export function ExamResultPage({
                     </span>
                   </div>
                   <div className="mt-1 text-xs font-semibold text-[#8E9297] tabular-nums">
-                    原 {summary.earnedPoints}/{summary.maxPoints} · {summary.scoredQuestions} 題
+                    Raw {summary.earnedPoints}/{summary.maxPoints} · {summary.scoredQuestions} Qs
                   </div>
                 </>
               ) : (
                 <>
                   <div className="text-xs font-semibold text-[#8E9297]">
-                    得分
+                    Score
                   </div>
                   <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
                     <span className="text-4xl font-extrabold text-[#F4F4F6]">
@@ -887,14 +882,14 @@ export function ExamResultPage({
               )}
               {(summary.manualMaxPoints ?? 0) > 0 && (
                 <div className="mt-1 text-xs font-semibold text-[#D4D4D8] tabular-nums">
-                  選擇 {summary.objectiveEarnedPoints ?? 0}/{summary.objectiveMaxPoints ?? 0} · 手寫{' '}
+                  Obj {summary.objectiveEarnedPoints ?? 0}/{summary.objectiveMaxPoints ?? 0} · Written{' '}
                   {summary.manualEarnedPoints ?? 0}/{summary.manualMaxPoints}
                 </div>
               )}
             </div>
             <div className="text-right">
               <div className="text-xs font-semibold text-[#8E9297]">
-                答對率
+                Accuracy
               </div>
               <div
                 className={`mt-0.5 text-4xl font-extrabold tabular-nums ${
@@ -909,7 +904,7 @@ export function ExamResultPage({
               </div>
               {summary.excludedQuestions > 0 && (
                 <div className="mt-1 text-xs font-semibold text-[#8E9297] tabular-nums">
-                  排除 {summary.excludedQuestions} 題
+                  Excluded {summary.excludedQuestions}
                 </div>
               )}
             </div>
@@ -918,7 +913,7 @@ export function ExamResultPage({
           {chineseCombinedScore !== null && (
             <div className="rounded-2xl bg-[#F28B30]/[0.14] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
               <span className="text-[#FDBA74]">
-                國文合算
+                國文 Combined
               </span>
               <span className="text-base font-extrabold text-[#F4F4F6] tabular-nums">
                 {chineseCombinedScore} / {chineseCombinedMax}
@@ -926,14 +921,14 @@ export function ExamResultPage({
             </div>
           )}
 
-          {/* Symmetrical 4-Column Stat Strip */}
+          {/* 4-Column Stat Strip */}
           <div className="grid grid-cols-4 gap-2 pt-3 border-t border-white/[0.06] text-center">
             <div className="rounded-2xl bg-[#34C77B]/[0.12] py-2.5 px-1">
               <div className="text-lg font-extrabold text-[#4ADE80] tabular-nums">
                 {summary.correctCount}
               </div>
               <div className="text-[11px] font-semibold text-[#4ADE80]/80">
-                答對
+                Correct
               </div>
             </div>
             <div className="rounded-2xl bg-[#EA4335]/[0.13] py-2.5 px-1">
@@ -941,7 +936,7 @@ export function ExamResultPage({
                 {summary.wrongCount + summary.partialCount}
               </div>
               <div className="text-[11px] font-semibold text-[#F87171]/80">
-                錯題
+                Wrong
               </div>
             </div>
             <div className="rounded-2xl bg-[#F5B82E]/[0.13] py-2.5 px-1">
@@ -949,7 +944,7 @@ export function ExamResultPage({
                 {summary.unansweredCount}
               </div>
               <div className="text-[11px] font-semibold text-[#FBBF24]/80">
-                未答
+                Blank
               </div>
             </div>
             <div className="rounded-2xl bg-[#1C1C21] py-2.5 px-1">
@@ -957,21 +952,21 @@ export function ExamResultPage({
                 {summary.answeredCount}/{summary.scoredQuestions}
               </div>
               <div className="text-[11px] font-semibold text-[#8E9297]">
-                計分
+                Scored
               </div>
             </div>
           </div>
 
-          {/* Symmetrical Live Re-grade Rule Toggles */}
+          {/* Live Re-grade Rule Toggles */}
           <div className={`grid gap-2 ${isMath ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button
               type="button"
               onClick={handleToggleScoringMode}
               className="tap-target rounded-xl bg-[#1C1C21] hover:bg-[#24242B] px-3 py-2.5 text-xs font-semibold text-[#A1A1AA] flex items-center justify-between gap-2"
             >
-              <span>多選計分</span>
+              <span>Multi Scoring</span>
               <strong className="text-[#F4F4F6] whitespace-nowrap">
-                {exam.multiChoiceScoringMode === 'all_or_nothing' ? '全對給分' : '學測比例'}
+                {exam.multiChoiceScoringMode === 'all_or_nothing' ? 'All/None' : 'CEEC'}
               </strong>
             </button>
             {isMath && (
@@ -980,9 +975,9 @@ export function ExamResultPage({
                 onClick={handleToggleMathEquivalent}
                 className="tap-target rounded-xl bg-[#1C1C21] hover:bg-[#24242B] px-3 py-2.5 text-xs font-semibold text-[#A1A1AA] flex items-center justify-between gap-2"
               >
-                <span>等值比對</span>
+                <span>Equivalence</span>
                 <strong className="text-[#60A5FA] whitespace-nowrap">
-                  {exam.mathEquivalentMode ? '開啟' : '嚴格'}
+                  {exam.mathEquivalentMode ? 'On' : 'Strict'}
                 </strong>
               </button>
             )}
@@ -999,7 +994,7 @@ export function ExamResultPage({
               className="tap-target inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1C1C21] hover:bg-[#24242B] px-3 py-2.5 text-xs font-bold text-[#F4F4F6]"
             >
               <Pencil className="h-3.5 w-3.5 shrink-0" />
-              <span>改作答</span>
+              <span>Edit Answers</span>
             </button>
             <button
               type="button"
@@ -1011,19 +1006,19 @@ export function ExamResultPage({
               className="tap-target inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#3B96F3]/[0.15] hover:bg-[#3B96F3]/[0.22] px-3 py-2.5 text-xs font-bold text-[#60A5FA]"
             >
               <Edit3 className="h-3.5 w-3.5 shrink-0" />
-              <span>改解答</span>
+              <span>Answer Key</span>
             </button>
           </div>
         </section>
       )}
 
-      {/* Manual Score Input Card (Handwritten / Essay / Translation) */}
-      <section className="card-apple p-4 space-y-3" aria-label="手寫與作文翻譯分數">
+      {/* Manual Score Input Card */}
+      <section className="card-apple p-4 space-y-3" aria-label="Written & essay scores">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <PenLine className="h-4 w-4 text-[#C49A6C] shrink-0" />
             <h2 className="text-sm font-extrabold text-[#F4F4F6] truncate">
-              手寫分數
+              Written Scores
             </h2>
           </div>
           <button
@@ -1035,7 +1030,7 @@ export function ExamResultPage({
             className="tap-target shrink-0 inline-flex items-center gap-1 rounded-full bg-[#1C1C21] px-3 py-1.5 text-xs font-bold text-[#D4D4D8]"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" />
-            <span>新增</span>
+            <span>Add</span>
           </button>
         </div>
 
@@ -1045,12 +1040,12 @@ export function ExamResultPage({
               type="text"
               value={newManualLabel}
               onChange={(e) => setNewManualLabel(e.target.value)}
-              placeholder="項目名稱（例如：手寫題、翻譯、作文）"
-              className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] px-3 py-2.5 text-sm font-semibold text-black dark:text-white outline-none"
+              placeholder="Label (e.g., Essay, Translation)"
+              className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] px-3 py-2.5 text-base font-semibold text-black dark:text-white outline-none"
             />
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">總分</span>
+                <span className="text-xs font-bold text-neutral-500 dark:text-[#8E8E93]">Max</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -1069,7 +1064,7 @@ export function ExamResultPage({
                   inputMode="decimal"
                   min={1}
                   max={128}
-                  aria-label="新增項目總分"
+                  aria-label="New item max score"
                   value={newManualMaxDraft}
                   onChange={(e) => {
                     const raw = e.target.value
@@ -1101,7 +1096,7 @@ export function ExamResultPage({
                 onClick={handleAddManualItem}
                 className="tap-target rounded-xl bg-white px-4 py-2 text-xs font-bold text-black"
               >
-                加入
+                Add
               </button>
             </div>
           </div>
@@ -1139,7 +1134,7 @@ export function ExamResultPage({
                             : 'bg-white/[0.07] text-[#A1A1AA] hover:text-white'
                         }`}
                       >
-                        <span>滿分 {item.maxPoints}</span>
+                        <span>Max {item.maxPoints}</span>
                         <Pencil className="h-2.5 w-2.5 shrink-0" />
                       </button>
                       {hasValue && (
@@ -1148,14 +1143,14 @@ export function ExamResultPage({
                           onClick={() => handleClearManualScore(item.id)}
                           className="rounded-lg bg-white/[0.07] px-2.5 py-1 text-[11px] font-bold text-[#A1A1AA]"
                         >
-                          清除
+                          Clear
                         </button>
                       )}
                       {item.id.startsWith('man_') && (
                         <button
                           type="button"
                           onClick={() => handleRemoveManualItem(item.id)}
-                          aria-label="刪除項目"
+                          aria-label="Delete item"
                           className="rounded-lg p-1 text-[#8E9297] hover:text-[#F87171]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1164,18 +1159,17 @@ export function ExamResultPage({
                     </div>
                   </div>
 
-                  {/* Collapsible Editable Max Points (總分) row */}
                   {editingMaxItemIds[item.id] && (
                     <div className="animate-question-in space-y-1 pt-1">
                       <div className="flex items-center justify-between text-[11px] font-bold text-[#8E9297]">
-                        <span>滿分</span>
-                        <span className="tabular-nums">{item.maxPoints} 分</span>
+                        <span>Max points</span>
+                        <span className="tabular-nums">{item.maxPoints} pts</span>
                       </div>
                       <div className="grid grid-cols-5 gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleAdjustManualMax(item.id, -5)}
-                          aria-label={`${item.label}總分減 5`}
+                          aria-label={`Decrease ${item.label} max by 5`}
                           className="tap-target rounded-xl bg-[#141417] text-xs font-extrabold text-[#D4D4D8]"
                         >
                           −5
@@ -1183,7 +1177,7 @@ export function ExamResultPage({
                         <button
                           type="button"
                           onClick={() => handleAdjustManualMax(item.id, -1)}
-                          aria-label={`${item.label}總分減 1`}
+                          aria-label={`Decrease ${item.label} max by 1`}
                           className="tap-target rounded-xl bg-[#141417] text-xs font-extrabold text-[#D4D4D8]"
                         >
                           −1
@@ -1194,7 +1188,7 @@ export function ExamResultPage({
                           step="1"
                           min={0.5}
                           max={128}
-                          aria-label={`${item.label}總分`}
+                          aria-label={`${item.label} max score`}
                           value={maxDrafts[item.id] ?? String(item.maxPoints)}
                           onChange={(e) => void handleInputManualMax(item.id, e.target.value)}
                           onBlur={() =>
@@ -1210,7 +1204,7 @@ export function ExamResultPage({
                         <button
                           type="button"
                           onClick={() => handleAdjustManualMax(item.id, 1)}
-                          aria-label={`${item.label}總分加 1`}
+                          aria-label={`Increase ${item.label} max by 1`}
                           className="tap-target rounded-xl bg-[#141417] text-xs font-extrabold text-[#D4D4D8]"
                         >
                           +1
@@ -1218,7 +1212,7 @@ export function ExamResultPage({
                         <button
                           type="button"
                           onClick={() => handleAdjustManualMax(item.id, 5)}
-                          aria-label={`${item.label}總分加 5`}
+                          aria-label={`Increase ${item.label} max by 5`}
                           className="tap-target rounded-xl bg-[#141417] text-xs font-extrabold text-[#D4D4D8]"
                         >
                           +5
@@ -1227,7 +1221,6 @@ export function ExamResultPage({
                     </div>
                   )}
 
-                  {/* Large single-hand stepper + direct decimal input for earned score */}
                   <div className="grid grid-cols-5 gap-1.5">
                     <button
                       type="button"
@@ -1249,10 +1242,10 @@ export function ExamResultPage({
                       step="0.5"
                       min={0}
                       max={item.maxPoints}
-                      aria-label={`${item.label}得分`}
+                      aria-label={`${item.label} score`}
                       value={item.earnedPoints === null ? '' : item.earnedPoints}
                       onChange={(e) => void handleInputManualScore(item.id, e.target.value)}
-                      placeholder="未填"
+                      placeholder="—"
                       className={`w-full min-w-0 rounded-xl border text-center font-extrabold tabular-nums outline-none ${
                         hasValue
                           ? 'border-transparent bg-white/[0.12] text-[#F4F4F6]'
@@ -1281,11 +1274,10 @@ export function ExamResultPage({
         )}
       </section>
 
-      {/* Manual Confirmation Banner */}
       {summary && summary.needsManualCount > 0 && (
         <div className="rounded-2xl border border-white/30 bg-white/10 px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-black dark:text-white">
           <AlertCircle className="h-5 w-5 text-white shrink-0" />
-          <span>有 {summary.needsManualCount} 題待人工確認</span>
+          <span>{summary.needsManualCount} question{summary.needsManualCount === 1 ? '' : 's'} need manual review</span>
         </div>
       )}
 
@@ -1298,8 +1290,8 @@ export function ExamResultPage({
             triggerHaptic(settings.hapticFeedback)
             setReviewViewMode(nextMode)
           }}
-          listLabel="列表"
-          sheetLabel="答案卡"
+          listLabel="List"
+          sheetLabel="Sheet"
         />
       </div>
 
@@ -1307,11 +1299,11 @@ export function ExamResultPage({
       <div className={`grid gap-2 ${manualCount > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
         {(
           [
-            { id: 'all' as const, label: `全部 (${exam.questions.length})`, isFlag: false },
-            { id: 'wrong' as const, label: `錯題 (${wrongTotalCount})`, isFlag: false },
-            { id: 'flagged' as const, label: `標記 (${flaggedCount})`, isFlag: true },
+            { id: 'all' as const, label: `All (${exam.questions.length})`, isFlag: false },
+            { id: 'wrong' as const, label: `Wrong (${wrongTotalCount})`, isFlag: false },
+            { id: 'flagged' as const, label: `Flag (${flaggedCount})`, isFlag: true },
             ...(manualCount > 0
-              ? [{ id: 'manual' as const, label: `待確認 (${manualCount})`, isFlag: false }]
+              ? [{ id: 'manual' as const, label: `Review (${manualCount})`, isFlag: false }]
               : []),
           ] as const
         ).map((tab) => {
@@ -1339,39 +1331,37 @@ export function ExamResultPage({
         })}
       </div>
 
-
       {reviewViewMode === 'sheet' ? (
-        <section className="space-y-3" aria-label="批改答案卡">
+        <section className="space-y-3" aria-label="Graded answer sheet">
           <ReviewAnswerSheetLegend variant="exam_result" hasNeedsManual={manualCount > 0} />
           {filter !== 'all' && visibleQuestions.length === 0 && (
             <div className="rounded-2xl bg-[#111111] border border-white/10 px-4 py-2.5 text-center text-xs font-bold text-[#8E9297]">
-              無符合題目
+              No matching questions
             </div>
           )}
           <ReviewAnswerSheet
             tiles={sheetTiles}
             activeTileId={sheetActiveQId}
             onSelectTile={openSheetQuestion}
-            ariaLabel="批改答案卡"
+            ariaLabel="Graded answer sheet"
           />
         </section>
       ) : (
-      /* Question-by-Question Grading List */
-      <section className="space-y-2.5" aria-label="逐題批改明細">
+      <section className="space-y-2.5" aria-label="Question breakdown">
         {visibleQuestions.length === 0 ? (
           <div className="card-apple p-8 text-center space-y-2">
             {filter === 'flagged' ? (
               <>
                 <Flag className="h-8 w-8 mx-auto text-[#8E9297]" />
                 <p className="text-base font-bold text-[#F4F4F6]">
-                  無標記題
+                  No flagged questions
                 </p>
               </>
             ) : (
               <>
                 <CheckCircle2 className="h-8 w-8 mx-auto text-[#34C77B]" />
                 <p className="text-base font-bold text-[#F4F4F6]">
-                  無題目
+                  No questions
                 </p>
               </>
             )}
@@ -1393,7 +1383,7 @@ export function ExamResultPage({
             className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#2C2C2E] py-3.5 text-base font-bold text-[#F4F4F6]"
           >
             <Home className="h-5 w-5 shrink-0" />
-            <span>首頁</span>
+            <span>Home</span>
           </button>
           <button
             type="button"
@@ -1401,17 +1391,17 @@ export function ExamResultPage({
             className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] py-3.5 text-base font-bold text-[#09090B]"
           >
             <BookOpenCheck className="h-5 w-5 shrink-0" />
-            <span>錯題</span>
+            <span>Wrongs</span>
           </button>
         </div>
       </div>
 
       <RenameDialog
         open={renameOpen}
-        title="重新命名模考／題本"
-        label="名稱（例如：刷霸 8）"
+        title="Rename Exam"
+        label="Title (e.g. 刷霸 8)"
         initialValue={exam.title}
-        helperText="錯題本會自動同步更新名稱與歸類。"
+        helperText="Wrong bank entries and workbook grouping update automatically."
         onConfirm={async (nextTitle) => {
           await renameExam(exam.id, nextTitle)
           setRenameOpen(false)
@@ -1421,9 +1411,9 @@ export function ExamResultPage({
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={`刪除第 ${deleteTarget?.number ?? ''} 題？`}
-        description="將移除此題與對應錯題，並自動重算成績。"
-        confirmLabel="刪除"
+        title={`Delete Q${deleteTarget?.number ?? ''}?`}
+        description="Removes this question and its wrong entry, then regrades."
+        confirmLabel="Delete"
         danger
         onConfirm={async () => {
           if (deleteTarget) {
@@ -1449,7 +1439,7 @@ export function ExamResultPage({
             className="animate-backdrop-in fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-3"
             role="dialog"
             aria-modal="true"
-            aria-label={`第 ${sheetActiveQuestion.number} 題復盤詳情`}
+            aria-label={`Q${sheetActiveQuestion.number} review detail`}
             onClick={() => setSheetActiveQId(null)}
           >
             <div
@@ -1459,7 +1449,7 @@ export function ExamResultPage({
               <div className="shrink-0 flex items-center justify-between gap-2 px-5 pt-4 pb-3 border-b border-white/10">
                 <div className="min-w-0 flex items-baseline gap-2">
                   <h2 className="truncate text-base font-extrabold text-[#F4F4F6]">
-                    第 {sheetActiveQuestion.number} 題
+                    Q{sheetActiveQuestion.number}
                   </h2>
                   <span className="text-xs font-bold text-[#8E9297] tabular-nums shrink-0">
                     {sheetActiveIndex + 1} / {exam.questions.length}
@@ -1467,7 +1457,7 @@ export function ExamResultPage({
                 </div>
                 <button
                   type="button"
-                  aria-label="關閉題目詳情"
+                  aria-label="Close detail"
                   onClick={() => setSheetActiveQId(null)}
                   className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2C2C2E] text-white"
                 >
@@ -1479,7 +1469,7 @@ export function ExamResultPage({
                 {renderQuestionCard(sheetActiveQuestion, true)}
               </div>
 
-              <div className={`shrink-0 grid gap-2 px-4 pt-3 pb-3 border-t border-white/10 safe-pb ${wrongTotalCount > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
+              <div className={`shrink-0 grid gap-2 px-4 pt-3 pb-3 border-t border-white/10 safe-pb ${wrongTotalCount > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 <button
                   type="button"
                   disabled={sheetActiveIndex <= 0}
@@ -1491,7 +1481,7 @@ export function ExamResultPage({
                   className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#2C2C2E] px-2 py-3 text-xs font-bold text-[#F4F4F6] disabled:opacity-35 whitespace-nowrap"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0" />
-                  <span>上一題</span>
+                  <span>Prev</span>
                 </button>
                 {wrongTotalCount > 0 && (
                   <button
@@ -1499,7 +1489,7 @@ export function ExamResultPage({
                     onClick={jumpToNextWrongInSheet}
                     className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#EA4335] px-2 py-3 text-xs font-extrabold text-white whitespace-nowrap"
                   >
-                    <span>下一錯題</span>
+                    <span>Next Wrong</span>
                   </button>
                 )}
                 <button
@@ -1512,7 +1502,7 @@ export function ExamResultPage({
                   }}
                   className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#F4F4F6] px-2 py-3 text-xs font-bold text-[#09090B] disabled:bg-[#1C1C21] disabled:text-[#F4F4F6] disabled:opacity-30 whitespace-nowrap"
                 >
-                  <span>下一題</span>
+                  <span>Next</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />
                 </button>
               </div>

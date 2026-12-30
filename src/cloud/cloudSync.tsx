@@ -81,30 +81,30 @@ function mapAuthErrorToMessage(err: unknown): { message: string; showOpenLink: b
       : ''
   if (code === 'auth/popup-blocked') {
     return {
-      message: '瀏覽器封鎖了登入視窗，請允許彈出視窗或改用新分頁開啟後登入。',
+      message: 'Pop-up was blocked. Allow pop-ups or open in a new tab to sign in.',
       showOpenLink: true,
     }
   }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return {
-      message: '已取消 Google 登入。若是在內嵌預覽視窗，請點下方連結在新分頁登入。',
+      message: 'Google sign-in canceled. If using an embedded view, open in a new tab below.',
       showOpenLink: true,
     }
   }
   if (code === 'auth/unauthorized-domain') {
     return {
-      message: '此網址正在同步 Google 登入授權設定，請稍候約 1 分鐘後重新整理再試。',
+      message: 'This domain is syncing Google Sign-In settings. Wait a minute and refresh.',
       showOpenLink: true,
     }
   }
   if (code === 'auth/network-request-failed') {
     return {
-      message: '目前無法連線，請確認網路後再試（本機資料仍安全保存）。',
+      message: 'Network unavailable. Check your connection and retry (local data is safe).',
       showOpenLink: false,
     }
   }
   return {
-    message: err instanceof Error ? err.message : 'Google 登入失敗，請稍後再試。',
+    message: err instanceof Error ? err.message : 'Google sign-in failed. Please retry.',
     showOpenLink: false,
   }
 }
@@ -246,14 +246,14 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       pushQueuedRef.current = false
       if (isPermissionDeniedError(err)) {
-        setSyncError('雲端存取權限異常，請嘗試重新登入 Google 帳號。')
+        setSyncError('Cloud permission error. Please sign in with Google again.')
         setSyncStatus('error')
         handleFirestoreError(err, OperationType.WRITE, 'cloudSync/batch')
       } else if (isNetworkUnavailableError(err) || (typeof navigator !== 'undefined' && !navigator.onLine)) {
         setSyncError(null)
         setSyncStatus('offline')
       } else {
-        setSyncError(err instanceof Error ? err.message : '雲端同步暫時失敗，系統會自動重試。')
+        setSyncError(err instanceof Error ? err.message : 'Cloud sync temporarily failed; retrying automatically.')
         setSyncStatus('error')
       }
     } finally {
@@ -384,7 +384,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
           },
           (err) => {
             if (isPermissionDeniedError(err)) {
-              setSyncError('讀取雲端模考權限異常，請重新登入後再試。')
+              setSyncError('Cloud exams permission error. Please sign in again.')
               setSyncStatus('error')
               handleFirestoreError(err, OperationType.LIST, 'cloudExams')
             } else {
@@ -455,7 +455,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
           },
           (err) => {
             if (isPermissionDeniedError(err)) {
-              setSyncError('讀取雲端錯題權限異常，請重新登入後再試。')
+              setSyncError('Cloud wrongs permission error. Please sign in again.')
               setSyncStatus('error')
               handleFirestoreError(err, OperationType.LIST, 'cloudWrongs')
             } else {
@@ -488,7 +488,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
           },
           (err) => {
             if (isPermissionDeniedError(err)) {
-              setSyncError('讀取雲端設定權限異常，請重新登入後再試。')
+              setSyncError('Cloud settings permission error. Please sign in again.')
               setSyncStatus('error')
               handleFirestoreError(err, OperationType.GET, `cloudSettings/${nextUser.uid}`)
             } else {
@@ -571,7 +571,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   const restoreFromCloud = useCallback(async () => {
     const currentUser = activeUserRef.current
     if (!currentUser) {
-      throw new Error('請先登入 Google 帳號。')
+      throw new Error('Please sign in with Google first.')
     }
     setSyncStatus('syncing')
     setSyncError(null)
@@ -623,14 +623,14 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       if (isPermissionDeniedError(err)) {
-        setSyncError('還原失敗：雲端存取權限異常。')
+        setSyncError('Restore failed: cloud permission error.')
         setSyncStatus('error')
         handleFirestoreError(err, OperationType.GET, 'cloudSync/restore')
       } else if (isNetworkUnavailableError(err)) {
-        setSyncError('目前離線，請連上網路後再還原。')
+        setSyncError('Offline — reconnect to restore from cloud.')
         setSyncStatus('offline')
       } else {
-        setSyncError(err instanceof Error ? err.message : '從雲端還原失敗。')
+        setSyncError(err instanceof Error ? err.message : 'Cloud restore failed.')
         setSyncStatus('error')
       }
       throw err

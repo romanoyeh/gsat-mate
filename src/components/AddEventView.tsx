@@ -39,7 +39,7 @@ import {
 } from '../utils/plannerUtils'
 
 const FALLBACK_CALENDARS: CalendarInfo[] = [
-  { id: 'primary', name: '主要日曆 (Primary)' },
+  { id: 'primary', name: 'Primary' },
 ]
 
 function getOffsetDateString(offsetDays: number): string {
@@ -90,11 +90,11 @@ function TitlePresetsModal({
   const handleAdd = () => {
     const trimmed = newPreset.trim()
     if (!trimmed) {
-      setErrorMsg('請輸入標題範本名稱')
+      setErrorMsg('Enter a title preset')
       return
     }
     if (draft.includes(trimmed)) {
-      setErrorMsg('此標題範本已存在')
+      setErrorMsg('Preset already exists')
       return
     }
     triggerHaptic(hapticEnabled)
@@ -121,7 +121,7 @@ function TitlePresetsModal({
       triggerHaptic(hapticEnabled)
       onClose()
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : '儲存失敗，請稍後再試')
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save')
     } finally {
       setSaving(false)
     }
@@ -132,7 +132,7 @@ function TitlePresetsModal({
       className="animate-backdrop-in fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-[2px] p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="編輯標題範本"
+      aria-label="Edit Title Presets"
       onClick={() => {
         if (!saving) onClose()
       }}
@@ -142,12 +142,12 @@ function TitlePresetsModal({
         className="animate-sheet-in flex max-h-[85dvh] w-full max-w-md flex-col rounded-[22px] border border-white/[0.08] bg-[#131316] shadow-2xl safe-pb"
       >
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-4">
-          <h2 className="text-lg font-extrabold text-[#F4F4F6]">編輯標題範本</h2>
+          <h2 className="text-lg font-extrabold text-[#F4F4F6]">Title Presets</h2>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label="關閉"
+            aria-label="Close"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1C1C21] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F6]"
           >
             <X className="h-4 w-4" />
@@ -169,7 +169,7 @@ function TitlePresetsModal({
                   handleAdd()
                 }
               }}
-              placeholder="新增標題範本（例如：英文單字）"
+              placeholder="New preset (e.g. 英文單字)"
               className="min-w-0 flex-1 min-h-[48px] rounded-xl border border-white/[0.08] bg-[#1C1C21] px-3.5 py-2.5 text-base font-medium text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-[#3B96F3]/60"
             />
             <button
@@ -178,7 +178,7 @@ function TitlePresetsModal({
               className="shrink-0 min-h-[48px] inline-flex items-center gap-1 rounded-xl bg-[#1C1C21] border border-white/[0.08] px-3.5 text-sm font-bold text-[#F4F4F6] hover:bg-[#25252B]"
             >
               <Plus className="h-4 w-4" />
-              <span>新增</span>
+              <span>Add</span>
             </button>
           </div>
 
@@ -193,7 +193,7 @@ function TitlePresetsModal({
 
           {draft.length === 0 ? (
             <div className="rounded-2xl border border-white/[0.06] bg-[#1C1C21]/60 py-8 text-center text-sm font-medium text-[#8E9297]">
-              尚無標題範本
+              No title presets yet
             </div>
           ) : (
             <div className="space-y-2">
@@ -208,7 +208,7 @@ function TitlePresetsModal({
                   <button
                     type="button"
                     onClick={() => handleRemove(idx)}
-                    aria-label={`刪除 ${item}`}
+                    aria-label={`Delete ${item}`}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#8E9297] hover:bg-[#EA4335]/[0.14] hover:text-[#F87171]"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -226,7 +226,7 @@ function TitlePresetsModal({
             disabled={saving}
             className="min-h-[48px] rounded-2xl border border-white/[0.08] bg-[#1C1C21] text-sm font-bold text-[#F4F4F6] disabled:opacity-40"
           >
-            取消
+            Cancel
           </button>
           <button
             type="button"
@@ -234,7 +234,7 @@ function TitlePresetsModal({
             disabled={saving}
             className="min-h-[48px] rounded-2xl bg-[#F4F4F6] text-sm font-bold text-[#09090B] disabled:opacity-40"
           >
-            {saving ? '儲存中…' : '儲存'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>
@@ -285,7 +285,7 @@ function TimeSlotsModal({
     nextKeyRef.current += 1
     setDraft((prev) => [
       ...prev,
-      { label: `時段 ${prev.length + 1}`, start: '19:00', end: '20:00', _key: key },
+      { label: `Slot ${prev.length + 1}`, start: '19:00', end: '20:00', _key: key },
     ])
     setErrorMsg('')
   }
@@ -305,7 +305,7 @@ function TimeSlotsModal({
       const start = slot.start.trim()
       const end = slot.end.trim()
       if (!label || !start || !end) {
-        setErrorMsg(`第 ${i + 1} 筆時段的名稱與起訖時間皆不可為空`)
+        setErrorMsg(`Slot #${i + 1} requires label, start, and end time`)
         return
       }
       cleaned.push({ label, start, end })
@@ -318,7 +318,7 @@ function TimeSlotsModal({
       triggerHaptic(hapticEnabled)
       onClose()
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : '儲存失敗，請稍後再試')
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save')
     } finally {
       setSaving(false)
     }
@@ -329,7 +329,7 @@ function TimeSlotsModal({
       className="animate-backdrop-in fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-[2px] p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="編輯時間範本"
+      aria-label="Edit Time Slots"
       onClick={() => {
         if (!saving) onClose()
       }}
@@ -339,12 +339,12 @@ function TimeSlotsModal({
         className="animate-sheet-in flex max-h-[85dvh] w-full max-w-md flex-col rounded-[22px] border border-white/[0.08] bg-[#131316] shadow-2xl safe-pb"
       >
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-4">
-          <h2 className="text-lg font-extrabold text-[#F4F4F6]">編輯時間範本</h2>
+          <h2 className="text-lg font-extrabold text-[#F4F4F6]">Time Slots</h2>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label="關閉"
+            aria-label="Close"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1C1C21] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F6]"
           >
             <X className="h-4 w-4" />
@@ -363,7 +363,7 @@ function TimeSlotsModal({
 
           {draft.length === 0 ? (
             <div className="rounded-2xl border border-white/[0.06] bg-[#1C1C21]/60 py-8 text-center text-sm font-medium text-[#8E9297]">
-              尚無時間範本
+              No time slots yet
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -379,13 +379,13 @@ function TimeSlotsModal({
                       onChange={(e) =>
                         handleUpdate(idx, { label: e.target.value })
                       }
-                      placeholder="名稱，例如：第一節"
+                      placeholder="Label (e.g. P1)"
                       className="min-w-0 flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[#131316] px-3 py-2 text-base font-semibold text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-[#3B96F3]/60"
                     />
                     <button
                       type="button"
                       onClick={() => handleRemove(idx)}
-                      aria-label={`刪除時段 ${slot.label || idx + 1}`}
+                      aria-label={`Delete slot ${slot.label || idx + 1}`}
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#8E9297] hover:bg-[#EA4335]/[0.14] hover:text-[#F87171]"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -394,7 +394,7 @@ function TimeSlotsModal({
                   <div className="grid grid-cols-2 gap-2">
                     <label className="min-w-0 space-y-1">
                       <span className="block text-[11px] font-bold text-[#8E9297]">
-                        開始
+                        START
                       </span>
                       <input
                         type="time"
@@ -407,7 +407,7 @@ function TimeSlotsModal({
                     </label>
                     <label className="min-w-0 space-y-1">
                       <span className="block text-[11px] font-bold text-[#8E9297]">
-                        結束
+                        END
                       </span>
                       <input
                         type="time"
@@ -430,7 +430,7 @@ function TimeSlotsModal({
             className="flex w-full min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-dashed border-white/15 bg-transparent text-sm font-bold text-[#F4F4F6] hover:bg-white/[0.04]"
           >
             <Plus className="h-4 w-4" />
-            <span>新增時段</span>
+            <span>Add Slot</span>
           </button>
         </div>
 
@@ -441,7 +441,7 @@ function TimeSlotsModal({
             disabled={saving}
             className="min-h-[48px] rounded-2xl border border-white/[0.08] bg-[#1C1C21] text-sm font-bold text-[#F4F4F6] disabled:opacity-40"
           >
-            取消
+            Cancel
           </button>
           <button
             type="button"
@@ -449,7 +449,7 @@ function TimeSlotsModal({
             disabled={saving}
             className="min-h-[48px] rounded-2xl bg-[#F4F4F6] text-sm font-bold text-[#09090B] disabled:opacity-40"
           >
-            {saving ? '儲存中…' : '儲存'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>
@@ -535,7 +535,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
         })
         .catch(() => {
           if (!active) return
-          setCalendarHint('目前顯示快取日曆，連線後可重新整理')
+          setCalendarHint('Showing cached calendars')
         })
         .finally(() => {
           if (active) setRefreshingCalendars(false)
@@ -558,7 +558,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
           id: selectedCalendarId,
           name:
             selectedCalendarId === 'primary'
-              ? '主要日曆 (Primary)'
+              ? 'Primary'
               : selectedCalendarId,
         },
       ]
@@ -567,9 +567,9 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
   }, [calendars, selectedCalendarId])
 
   const quickDateOptions = [
-    { label: '今天', value: getOffsetDateString(0) },
-    { label: '明天', value: getOffsetDateString(1) },
-    { label: '後天', value: getOffsetDateString(2) },
+    { label: 'Today', value: getOffsetDateString(0) },
+    { label: '+1 Day', value: getOffsetDateString(1) },
+    { label: '+2 Days', value: getOffsetDateString(2) },
   ]
 
   const isTimeReversed = useMemo(() => {
@@ -589,7 +589,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
   const handleRefreshCalendars = async () => {
     if (refreshingCalendars) return
     if (!isNetworkOnline()) {
-      setCalendarHint('目前離線，無法更新日曆清單')
+      setCalendarHint('Offline — cannot refresh calendars')
       return
     }
     triggerHaptic(settings.hapticFeedback)
@@ -599,13 +599,13 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
       const list = await fetchUserCalendars(planner.gasApiUrl)
       if (list.length > 0) {
         setCalendars(list)
-        setCalendarHint(`已更新 ${list.length} 個日曆`)
+        setCalendarHint(`Loaded ${list.length} calendar${list.length > 1 ? 's' : ''}`)
       } else {
         setCalendars(FALLBACK_CALENDARS)
-        setCalendarHint('未取得其他日曆，顯示主要日曆')
+        setCalendarHint('No extra calendars found')
       }
     } catch {
-      setCalendarHint('暫時無法取得最新日曆，保留目前清單')
+      setCalendarHint('Unable to refresh calendars')
     } finally {
       setRefreshingCalendars(false)
     }
@@ -622,33 +622,33 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
       if (result.flushed > 0 && result.remaining === 0) {
         setFeedback({
           tone: 'success',
-          text: `已補傳 ${result.flushed} 筆行程至 Google 日曆`,
+          text: `Synced ${result.flushed} queued event${result.flushed > 1 ? 's' : ''}`,
         })
         void fetchUpcomingEvents({
           calendarIds: planner.visibleCalendarIds,
-          maxResults: 3,
+          maxResults: planner.upcomingEventsLimit,
           gasApiUrl: planner.gasApiUrl,
         }).catch(() => {})
       } else if (result.flushed > 0) {
         setFeedback({
           tone: 'warning',
-          text: `已補傳 ${result.flushed} 筆，尚餘 ${result.remaining} 筆待補傳`,
+          text: `Synced ${result.flushed}, ${result.remaining} remaining`,
         })
         void fetchUpcomingEvents({
           calendarIds: planner.visibleCalendarIds,
-          maxResults: 3,
+          maxResults: planner.upcomingEventsLimit,
           gasApiUrl: planner.gasApiUrl,
         }).catch(() => {})
       } else if (result.remaining > 0) {
         setFeedback({
           tone: 'warning',
-          text: `暫時無法補傳，尚餘 ${result.remaining} 筆待補傳`,
+          text: `Unable to sync — ${result.remaining} queued`,
         })
       }
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : '補傳失敗，請稍後再試',
+        text: err instanceof Error ? err.message : 'Sync failed',
       })
     } finally {
       setIsFlushing(false)
@@ -661,15 +661,15 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
 
     const trimmedTitle = title.trim()
     if (!trimmedTitle) {
-      setFeedback({ tone: 'error', text: '請填寫行程標題' })
+      setFeedback({ tone: 'error', text: 'Enter an event title' })
       return
     }
     if (!date.trim()) {
-      setFeedback({ tone: 'error', text: '請選擇行程日期' })
+      setFeedback({ tone: 'error', text: 'Select a date' })
       return
     }
     if (!startTime.trim() || !endTime.trim()) {
-      setFeedback({ tone: 'error', text: '請填寫開始與結束時間' })
+      setFeedback({ tone: 'error', text: 'Set start and end times' })
       return
     }
 
@@ -695,25 +695,25 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
         setDescription('')
         setFeedback({
           tone: 'warning',
-          text: '已離線暫存，連網後將自動送出',
+          text: 'Saved offline (will auto-sync)',
         })
       } else {
         setTitle('')
         setDescription('')
         setFeedback({
           tone: 'success',
-          text: '已新增至 Google 日曆',
+          text: 'Event added',
         })
         void fetchUpcomingEvents({
           calendarIds: planner.visibleCalendarIds,
-          maxResults: 3,
+          maxResults: planner.upcomingEventsLimit,
           gasApiUrl: planner.gasApiUrl,
         }).catch(() => {})
       }
     } catch (err) {
       setFeedback({
         tone: 'error',
-        text: err instanceof Error ? err.message : '新增行程失敗，請稍後再試',
+        text: err instanceof Error ? err.message : 'Failed to add event',
       })
     } finally {
       setSubmitting(false)
@@ -733,10 +733,10 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
             <WifiOff className="h-4 w-4 shrink-0" />
             <span className="min-w-0 break-words">
               {!isOnline && queuedCount > 0
-                ? `離線模式 · 待補傳 ${queuedCount} 筆行程`
+                ? `Offline · ${queuedCount} queued`
                 : !isOnline
-                  ? '離線模式 · 行程將暫存並於連網後補傳'
-                  : `待補傳 ${queuedCount} 筆行程`}
+                  ? 'Offline · Events will auto-sync'
+                  : `${queuedCount} queued`}
             </span>
           </div>
           {queuedCount > 0 && (
@@ -751,7 +751,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" />
               )}
-              <span>立即補傳</span>
+              <span>Sync Now</span>
             </button>
           )}
         </div>
@@ -762,10 +762,10 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
         <div className="space-y-2">
           <label
             htmlFor="schedule-event-calendar"
-            className="flex items-center gap-1.5 text-xs font-bold text-[#8E9297]"
+            className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#8E9297]"
           >
             <Calendar className="h-3.5 w-3.5" />
-            <span>日曆</span>
+            <span>CALENDAR</span>
           </label>
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
@@ -792,7 +792,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
               <RefreshCw
                 className={`h-4 w-4 ${refreshingCalendars ? 'animate-spin' : ''}`}
               />
-              <span>重新整理</span>
+              <span>Reload</span>
             </button>
           </div>
           {calendarHint && (
@@ -805,9 +805,9 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="schedule-event-title"
-              className="text-xs font-bold text-[#8E9297]"
+              className="text-[11px] font-extrabold uppercase tracking-wider text-[#8E9297]"
             >
-              標題
+              TITLE
             </label>
             <button
               type="button"
@@ -818,7 +818,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
               className="min-h-[44px] -my-2 inline-flex items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-[#A1A1AA] hover:text-[#F4F4F6]"
             >
               <Pencil className="h-3.5 w-3.5" />
-              <span>編輯</span>
+              <span>Edit</span>
             </button>
           </div>
 
@@ -857,7 +857,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
                 setTitle(e.target.value)
                 if (feedback?.tone === 'error') setFeedback(null)
               }}
-              placeholder="輸入行程標題"
+              placeholder="Event title..."
               className="min-w-0 flex-1 min-h-[48px] rounded-xl border border-white/[0.08] bg-[#1C1C21] px-3.5 py-2.5 text-base font-medium text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-[#3B96F3]/60"
             />
             <button
@@ -866,7 +866,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
                 triggerHaptic(settings.hapticFeedback)
                 setTitle((prev) => toggleWarningWrap(prev))
               }}
-              aria-label={warningActive ? '移除警示標記' : '加上警示標記'}
+              aria-label={warningActive ? 'Remove warning mark' : 'Wrap with warning mark'}
               aria-pressed={warningActive}
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-lg transition-colors ${
                 warningActive
@@ -883,9 +883,9 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
         <div className="space-y-2">
           <label
             htmlFor="schedule-event-date"
-            className="block text-xs font-bold text-[#8E9297]"
+            className="block text-[11px] font-extrabold uppercase tracking-wider text-[#8E9297]"
           >
-            日期
+            DATE
           </label>
           <input
             id="schedule-event-date"
@@ -925,9 +925,9 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
         {/* Time slot presets & time inputs */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8E9297]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#8E9297]">
               <Clock className="h-3.5 w-3.5" />
-              <span>時間</span>
+              <span>TIME</span>
             </span>
             <button
               type="button"
@@ -938,7 +938,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
               className="min-h-[44px] -my-2 inline-flex items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-[#A1A1AA] hover:text-[#F4F4F6]"
             >
               <Pencil className="h-3.5 w-3.5" />
-              <span>編輯</span>
+              <span>Edit</span>
             </button>
           </div>
 
@@ -975,7 +975,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
           <div className="grid grid-cols-2 gap-2.5 pt-0.5">
             <label className="min-w-0 space-y-1">
               <span className="block text-[11px] font-bold text-[#8E9297]">
-                開始
+                START
               </span>
               <input
                 type="time"
@@ -989,7 +989,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
             </label>
             <label className="min-w-0 space-y-1">
               <span className="block text-[11px] font-bold text-[#8E9297]">
-                結束
+                END
               </span>
               <input
                 type="time"
@@ -1004,7 +1004,7 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
           </div>
           {isTimeReversed && (
             <p className="text-xs font-medium text-[#FBBF24]">
-              提示：結束時間早於或等於開始時間（仍可直接送出）
+              Note: End time is at or before start time.
             </p>
           )}
         </div>
@@ -1013,17 +1013,17 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
         <div className="space-y-1.5">
           <label
             htmlFor="schedule-event-location"
-            className="flex items-center gap-1.5 text-xs font-bold text-[#8E9297]"
+            className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#8E9297]"
           >
             <MapPin className="h-3.5 w-3.5" />
-            <span>地點（選填）</span>
+            <span>LOCATION</span>
           </label>
           <input
             id="schedule-event-location"
             type="text"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            placeholder="例如：教室 302、圖書館"
+            placeholder="Location (optional)"
             className="w-full min-w-0 min-h-[48px] rounded-xl border border-white/[0.08] bg-[#1C1C21] px-3.5 py-2.5 text-base font-medium text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-[#3B96F3]/60"
           />
         </div>
@@ -1032,16 +1032,16 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
         <div className="space-y-1.5">
           <label
             htmlFor="schedule-event-description"
-            className="block text-xs font-bold text-[#8E9297]"
+            className="block text-[11px] font-extrabold uppercase tracking-wider text-[#8E9297]"
           >
-            備註（選填）
+            NOTES
           </label>
           <textarea
             id="schedule-event-description"
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="補充範圍、攜帶物品或提醒事項"
+            placeholder="Notes..."
             className="w-full min-w-0 resize-y rounded-xl border border-white/[0.08] bg-[#1C1C21] px-3.5 py-2.5 text-base font-medium text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-[#3B96F3]/60"
           />
         </div>
@@ -1074,10 +1074,10 @@ export function AddEventView({ settings }: { settings: AppSettings }) {
           {submitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>新增中…</span>
+              <span>Saving...</span>
             </>
           ) : (
-            <span>新增行程</span>
+            <span>Add Event</span>
           )}
         </button>
       </form>

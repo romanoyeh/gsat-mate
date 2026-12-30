@@ -12,8 +12,8 @@ interface ReviewViewModeToggleProps {
 export function ReviewViewModeToggle({
   mode,
   onChange,
-  listLabel = '列表',
-  sheetLabel = '答案卡',
+  listLabel = 'List',
+  sheetLabel = 'Sheet',
   idPrefix = 'review-mode',
 }: ReviewViewModeToggleProps) {
   return (
@@ -67,50 +67,50 @@ export function ReviewAnswerSheetLegend({
         <>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#34C77B] inline-block" />
-            正確
+            Correct
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#EA4335] inline-block" />
-            錯誤
+            Wrong
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
-            部分/未答
+            Partial/Blank
           </span>
           {hasNeedsManual && (
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#3B96F3] inline-block" />
-              待確認
+              Review
             </span>
           )}
           <span className="inline-flex items-center gap-1">
             <Flag className="h-3 w-3 shrink-0 fill-[#FBBF24] text-[#FBBF24]" />
-            標記
+            Flag
           </span>
         </>
       ) : (
         <>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#EA4335] inline-block" />
-            待訂正
+            Active
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
-            未答/部分
+            Blank/Partial
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#34C77B] inline-block" />
-            已訂正
+            Fixed
           </span>
           {hasFullExamContext && (
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#3F3F46] inline-block" />
-              原答對
+              Was Correct
             </span>
           )}
           <span className="inline-flex items-center gap-1">
             <Flag className="h-3 w-3 shrink-0 fill-[#FBBF24] text-[#FBBF24]" />
-            標記
+            Flag
           </span>
         </>
       )}
@@ -140,7 +140,7 @@ export function ReviewAnswerSheet({
   tiles,
   activeTileId,
   onSelectTile,
-  ariaLabel = '復盤答案卡',
+  ariaLabel = 'Review answer sheet',
 }: ReviewAnswerSheetProps) {
   return (
     <div className="grid grid-cols-5 gap-2" role="grid" aria-label={ariaLabel}>
@@ -183,7 +183,7 @@ export function ReviewAnswerSheet({
                     isSolidWrong ? 'bg-white/22 text-white' : 'bg-white/[0.10] text-[#E4E4E7]'
                   }`}
                 >
-                  多
+                  M
                 </span>
               )}
               {tile.flagged && (

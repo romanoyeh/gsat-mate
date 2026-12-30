@@ -24,7 +24,8 @@ import {
 } from '../utils/plannerUtils'
 import { SwapCreateModal, SwapListModal } from './SwapModals'
 
-const WEEKDAY_SHORT = ['一', '二', '三', '四', '五'] as const
+const WEEKDAY_SHORT = ['M', 'T', 'W', 'T', 'F'] as const
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const
 
 interface CellVisualStyle {
   backgroundColor: string
@@ -119,7 +120,7 @@ function CellEditModalContent({
 
   const slot = planner.timeSlots[periodIdx]
   const timeRange = slot?.start && slot?.end ? ` (${slot.start}–${slot.end})` : ''
-  const titleText = `週${WEEKDAY_SHORT[dayIdx]} 第${periodIdx + 1}節${timeRange}`
+  const titleText = `${WEEKDAY_NAMES[dayIdx]} · P${periodIdx + 1}${timeRange}`
 
   const handleCustomSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -149,13 +150,13 @@ function CellEditModalContent({
               {titleText}
             </h2>
             <p className="mt-0.5 text-xs text-zinc-400">
-              目前預設：{currentBaseSubject || '空堂'}
+              Default: {currentBaseSubject || 'Empty'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="關閉"
+            aria-label="Close"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-[#1C1C21] text-zinc-400 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -165,12 +166,12 @@ function CellEditModalContent({
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {weekCellSwapped && (
             <div className="rounded-xl border border-[#F5B82E]/30 bg-[#F5B82E]/[0.14] px-3 py-2 text-xs leading-relaxed text-[#FBBF24]">
-              本週此格套用調課紀錄；此處編輯會更新每週預設課表。
+              This slot has a swap this week. Editing updates the default weekly timetable.
             </div>
           )}
 
           <div className="space-y-2">
-            <p className="text-xs font-bold text-zinc-400">快速選擇科目</p>
+            <p className="text-xs font-bold text-zinc-400">Subjects</p>
             <div className="grid grid-cols-3 gap-2">
               {planner.subjects.map((subj) => {
                 const isSelected = currentBaseSubject === subj
@@ -200,7 +201,7 @@ function CellEditModalContent({
 
           <form onSubmit={handleCustomSubmit} className="space-y-2">
             <label htmlFor="custom-subject-input" className="block text-xs font-bold text-zinc-400">
-              自訂科目
+              Custom Subject
             </label>
             <div className="flex gap-2">
               <input
@@ -208,7 +209,7 @@ function CellEditModalContent({
                 type="text"
                 value={customSubject}
                 onChange={(e) => setCustomSubject(e.target.value)}
-                placeholder="輸入科目名稱"
+                placeholder="Enter subject name"
                 maxLength={12}
                 className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/[0.1] bg-[#1C1C21] px-3.5 text-base text-[#F4F4F6] placeholder:text-zinc-500 outline-none focus:border-[#3B96F3]"
               />
@@ -217,7 +218,7 @@ function CellEditModalContent({
                 disabled={!customSubject.trim()}
                 className="min-h-[44px] shrink-0 rounded-xl bg-[#F4F4F6] px-4 text-sm font-bold text-[#09090B] hover:opacity-90 disabled:opacity-40"
               >
-                套用
+                Apply
               </button>
             </div>
           </form>
@@ -230,14 +231,14 @@ function CellEditModalContent({
             className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border border-[#EA4335]/30 bg-[#EA4335]/15 px-4 text-sm font-bold text-[#FCA5A5] hover:bg-[#EA4335]/25"
           >
             <Trash2 className="h-4 w-4" />
-            清空此格
+            Clear
           </button>
           <button
             type="button"
             onClick={onClose}
             className="min-h-[48px] rounded-2xl border border-white/[0.08] bg-[#1C1C21] px-4 text-sm font-semibold text-[#F4F4F6] hover:bg-[#25252C]"
           >
-            取消
+            Cancel
           </button>
         </div>
       </div>
@@ -278,7 +279,7 @@ export function TimetableView({
   )
   const weekRangeLabel = `${formatShortMonthDay(weekDates[0])} — ${formatShortMonthDay(weekDates[4])}`
   const offsetBadge =
-    weekOffset === 0 ? '本週' : weekOffset > 0 ? `+${weekOffset}w` : `${weekOffset}w`
+    weekOffset === 0 ? 'Current' : weekOffset > 0 ? `+${weekOffset}w` : `${weekOffset}w`
 
   const activeWeekSwaps = useMemo(() => {
     const set = new Set(weekDates)
@@ -334,7 +335,7 @@ export function TimetableView({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev - 1)}
-          aria-label="上一週"
+          aria-label="Previous week"
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-2xl bg-[#1C1C21] text-[#F4F4F6] hover:bg-[#25252C]"
         >
           <ChevronLeft className="h-5 w-5" />
@@ -347,7 +348,7 @@ export function TimetableView({
             triggerHaptic(settings.hapticFeedback)
           }}
           className="flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center rounded-2xl px-2 hover:bg-white/[0.04]"
-          aria-label="回到本週"
+          aria-label="Jump to current week"
         >
           <span className="text-sm font-bold tracking-tight text-[#F4F4F6] tabular-nums">
             {weekRangeLabel}
@@ -364,7 +365,7 @@ export function TimetableView({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev + 1)}
-          aria-label="下一週"
+          aria-label="Next week"
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-2xl bg-[#1C1C21] text-[#F4F4F6] hover:bg-[#25252C]"
         >
           <ChevronRight className="h-5 w-5" />
@@ -387,7 +388,7 @@ export function TimetableView({
           }`}
         >
           {isEditing ? <Check className="h-4 w-4 shrink-0" /> : <Pencil className="h-4 w-4 shrink-0" />}
-          編輯課表
+          {isEditing ? 'Done' : 'Edit'}
         </button>
 
         <button
@@ -396,14 +397,14 @@ export function TimetableView({
           className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-[#1C1C21] px-3.5 text-sm font-bold text-[#F4F4F6] hover:bg-[#25252C]"
         >
           <ArrowLeftRight className="h-4 w-4 shrink-0 text-[#FBBF24]" />
-          調課
+          Swap
         </button>
 
         {onOpenSettings && (
           <button
             type="button"
             onClick={onOpenSettings}
-            aria-label="課表設定"
+            aria-label="Timetable settings"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#1C1C21] text-zinc-300 hover:bg-[#25252C] hover:text-white"
           >
             <Settings className="h-5 w-5" />
@@ -413,7 +414,7 @@ export function TimetableView({
 
       {isEditing && (
         <p className="px-1 text-center text-xs font-medium text-zinc-400">
-          點選任一格即可編輯科目
+          Tap any cell to edit subject
         </p>
       )}
 
@@ -422,14 +423,16 @@ export function TimetableView({
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F5B82E]/25 bg-[#F5B82E]/[0.14] px-3.5 py-2 text-[#FBBF24]">
           <div className="flex items-center gap-2 min-w-0 text-xs font-bold tabular-nums">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#F5B82E]" />
-            <span className="truncate">{activeWeekSwaps.length} 筆調課紀錄</span>
+            <span className="truncate">
+              {activeWeekSwaps.length} active swap{activeWeekSwaps.length > 1 ? 's' : ''}
+            </span>
           </div>
           <button
             type="button"
             onClick={() => setShowSwapList(true)}
             className="min-h-[36px] shrink-0 rounded-xl bg-[#F5B82E]/20 px-3 text-xs font-bold text-[#FDE68A] hover:bg-[#F5B82E]/30"
           >
-            查看
+            View
           </button>
         </div>
       )}
@@ -440,7 +443,7 @@ export function TimetableView({
           <thead>
             <tr>
               <th className="w-[42px] pb-1.5 pt-1 text-center text-[10px] font-bold text-zinc-500">
-                節
+                #
               </th>
               {weekDates.map((dateStr, dayIdx) => {
                 const isToday = dateStr === todayStr
@@ -513,9 +516,9 @@ export function TimetableView({
                       : ''
 
                     const interactive = isEditing || effective.swapped
-                    const labelParts = [`週${WEEKDAY_SHORT[dayIdx]}`, `第${periodIdx + 1}節`, subject || '空堂']
+                    const labelParts = [WEEKDAY_NAMES[dayIdx], `P${periodIdx + 1}`, subject || 'Empty']
                     if (effective.swapped) {
-                      labelParts.push('已調課')
+                      labelParts.push('Swapped')
                       if (effective.swapNote) labelParts.push(effective.swapNote)
                     }
 
@@ -572,11 +575,11 @@ export function TimetableView({
                                 setShowSwapList(true)
                               }
                             }}
-                            title={effective.swapNote ? `已調課：${effective.swapNote}` : undefined}
+                            title={effective.swapNote ? `Swapped: ${effective.swapNote}` : undefined}
                             aria-label={
                               isEditing
-                                ? `編輯 ${labelParts.join(' ')}`
-                                : `查看調課紀錄 ${labelParts.join(' ')}`
+                                ? `Edit ${labelParts.join(' ')}`
+                                : `View swap ${labelParts.join(' ')}`
                             }
                             style={cellStyle}
                             className={cellClass}

@@ -23,10 +23,10 @@ export function QuickQuestionConfigBar({
   const isEnglish = subject === 'english'
 
   const typeButtons: { id: QuestionType; label: string; icon: typeof CircleDot }[] = [
-    { id: 'single', label: '單選', icon: CircleDot },
-    { id: 'multi', label: '多選', icon: CheckSquare },
-    ...(isMath ? [{ id: 'math_fill' as const, label: '選填', icon: Hash }] : []),
-    { id: 'handwritten_skip', label: '手寫', icon: PenLine },
+    { id: 'single', label: 'Single', icon: CircleDot },
+    { id: 'multi', label: 'Multi', icon: CheckSquare },
+    ...(isMath ? [{ id: 'math_fill' as const, label: 'Fill-in', icon: Hash }] : []),
+    { id: 'handwritten_skip', label: 'Written', icon: PenLine },
   ]
 
   const optionChoices = isEnglish
@@ -56,7 +56,7 @@ export function QuickQuestionConfigBar({
       className={`rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] ${
         compact ? 'p-2 space-y-2' : 'p-2.5 space-y-2'
       }`}
-      aria-label="題型切換"
+      aria-label="Question type switch"
     >
       <div
         className={`grid gap-1.5 ${

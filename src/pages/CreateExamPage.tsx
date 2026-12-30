@@ -115,13 +115,11 @@ export function CreateExamPage({
     const clean = startRaw.trim() || String(defaultNextNumber)
     if (count <= 1) return [clean]
 
-    // Pure integer: "32" -> ["32", "33", ...]
     if (/^\d+$/.test(clean)) {
       const base = Number.parseInt(clean, 10)
       return Array.from({ length: count }, (_, i) => String(base + i))
     }
 
-    // Sub-question pattern: "32-1" -> ["32-1", "32-2", ...]
     const subMatch = clean.match(/^(.+-)(\d+)$/)
     if (subMatch) {
       const prefix = subMatch[1]
@@ -129,7 +127,6 @@ export function CreateExamPage({
       return Array.from({ length: count }, (_, i) => `${prefix}${base + i}`)
     }
 
-    // Fallback: "A" -> ["A-1", "A-2", ...]
     return Array.from({ length: count }, (_, i) => `${clean}-${i + 1}`)
   }
 
@@ -229,12 +226,12 @@ export function CreateExamPage({
         points: batchType === 'handwritten_skip' ? 0 : batchPoints,
         section:
           batchType === 'single'
-            ? '自訂單選題'
+            ? 'Custom Single'
             : batchType === 'multi'
-              ? '自訂多選題'
+              ? 'Custom Multi'
               : batchType === 'math_fill'
-                ? '自訂選填題'
-                : '紙本手寫題（略過）',
+                ? 'Custom Fill-in'
+                : 'Written (Skipped)',
       }),
     )
     const hadCustomStart = batchStartNumber.trim().length > 0
@@ -373,20 +370,20 @@ export function CreateExamPage({
         <button
           type="button"
           onClick={onBack}
-          aria-label="返回"
+          aria-label="Back"
           className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         >
           <ArrowLeft className="h-5 w-5 shrink-0" />
         </button>
         <h1 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
-          建立模考
+          New Exam
         </h1>
       </header>
 
       {/* Step 1: Subject Selection */}
       <section className="space-y-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
-          科目
+          Subject
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {SUBJECT_LIST.map((s) => {
@@ -425,22 +422,22 @@ export function CreateExamPage({
                   <div className="mt-1 pl-[18px] text-[11px] font-semibold truncate">
                     {isPrimaryRec ? (
                       <span className="text-[#FBBF24]">
-                        建議 ·{' '}
+                        Pick ·{' '}
                         {stat.daysSinceLastTouch === null
-                          ? '未寫'
-                          : `${stat.daysSinceLastTouch}天`}
+                          ? 'New'
+                          : `${stat.daysSinceLastTouch}d`}
                       </span>
                     ) : stat.freshnessLevel === 'today' ? (
-                      <span className="text-[#4ADE80]">今天 ✓</span>
+                      <span className="text-[#4ADE80]">Today ✓</span>
                     ) : stat.daysSinceLastTouch === null ? (
-                      <span className="text-[#8E9297]">未寫</span>
+                      <span className="text-[#8E9297]">New</span>
                     ) : stat.freshnessLevel === 'overdue' ? (
-                      <span className="text-[#FBBF24]">{stat.daysSinceLastTouch}天</span>
+                      <span className="text-[#FBBF24]">{stat.daysSinceLastTouch}d</span>
                     ) : (
                       <span className="text-[#8E9297]">
                         {stat.daysSinceLastTouch === 1
-                          ? '昨天'
-                          : `${stat.daysSinceLastTouch}天`}
+                          ? '1d ago'
+                          : `${stat.daysSinceLastTouch}d ago`}
                       </span>
                     )}
                   </div>
@@ -454,7 +451,7 @@ export function CreateExamPage({
       {/* Step 2: Fast Template Selection */}
       <section className="space-y-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-[#8E8E93] px-1">
-          範本
+          Template
         </h2>
         <div className="space-y-2">
           {templates.map((tmpl) => {
@@ -480,13 +477,12 @@ export function CreateExamPage({
         </div>
       </section>
 
-      {/* Step 3: Exam Info (Custom Book Presets + 1-Tap Round Picker) */}
+      {/* Step 3: Exam Info */}
       <section className="card-apple p-4 space-y-3.5">
-        {/* Book Name Presets + Customizer */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#8E9297]">
-              題本
+              Workbook
             </span>
             <button
               type="button"
@@ -501,7 +497,7 @@ export function CreateExamPage({
               }`}
             >
               <Pencil className="h-3 w-3 shrink-0" />
-              <span>{editingPresets ? '完成' : '自訂'}</span>
+              <span>{editingPresets ? 'Done' : 'Edit'}</span>
             </button>
           </div>
 
@@ -538,7 +534,7 @@ export function CreateExamPage({
             <div className="flex items-center gap-2 pt-1">
               <input
                 type="text"
-                aria-label="新增題本預選名稱"
+                aria-label="New workbook preset"
                 value={newPresetText}
                 onChange={(e) => setNewPresetText(e.target.value)}
                 onKeyDown={(e) => {
@@ -547,8 +543,8 @@ export function CreateExamPage({
                     void handleAddPreset()
                   }
                 }}
-                placeholder="輸入題本名稱"
-                className="min-w-0 flex-1 rounded-xl bg-[#18181D] px-3.5 py-2.5 text-sm font-semibold text-[#F4F4F6] focus:outline-none focus:ring-1 focus:ring-white/30"
+                placeholder="Workbook name"
+                className="min-w-0 flex-1 rounded-xl bg-[#18181D] px-3.5 py-2.5 text-base font-semibold text-[#F4F4F6] focus:outline-none focus:ring-1 focus:ring-white/30"
               />
               <button
                 type="button"
@@ -557,23 +553,23 @@ export function CreateExamPage({
                 className="tap-target shrink-0 inline-flex items-center gap-1 rounded-xl bg-[#F4F4F6] px-4 py-2.5 text-xs font-bold text-[#09090B] disabled:opacity-40"
               >
                 <Plus className="h-4 w-4 shrink-0" />
-                <span>新增</span>
+                <span>Add</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* 1-Tap Round Picker (Horizontal Scroll Pill Row) */}
+        {/* 1-Tap Round Picker */}
         <div className="space-y-2 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#8E9297]">
-              回數
+              Round
             </span>
             {roundNumber !== null && (
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  aria-label="減少回數"
+                  aria-label="Decrease round"
                   onClick={() =>
                     handleSelectRound(roundNumber > 1 ? roundNumber - 1 : null)
                   }
@@ -582,11 +578,11 @@ export function CreateExamPage({
                   <Minus className="h-3.5 w-3.5 shrink-0" />
                 </button>
                 <span className="min-w-[54px] text-center text-xs font-extrabold text-[#F4F4F6] tabular-nums">
-                  第 {roundNumber} 回
+                  #{roundNumber}
                 </span>
                 <button
                   type="button"
-                  aria-label="增加回數"
+                  aria-label="Increase round"
                   onClick={() => handleSelectRound(Math.min(50, roundNumber + 1))}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181D] text-[#F4F4F6]"
                 >
@@ -606,7 +602,7 @@ export function CreateExamPage({
                   : 'bg-[#18181D] text-[#A1A1AA]'
               }`}
             >
-              無
+              None
             </button>
             {QUICK_ROUNDS.map((num) => (
               <button
@@ -625,11 +621,10 @@ export function CreateExamPage({
           </div>
         </div>
 
-        {/* Editable Exam Title */}
         <input
           id="exam-title-input"
           type="text"
-          aria-label="考試名稱"
+          aria-label="Exam title"
           value={title}
           onChange={(e) => {
             setTitle(e.target.value)
@@ -637,7 +632,7 @@ export function CreateExamPage({
               setSelectedBook(null)
             }
           }}
-          placeholder="考試名稱"
+          placeholder="Exam title"
           className="w-full rounded-2xl bg-[#18181D] px-4 py-3 text-base font-semibold text-[#F4F4F6] focus:outline-none focus:ring-1 focus:ring-white/30"
         />
 
@@ -647,15 +642,15 @@ export function CreateExamPage({
               htmlFor="exam-date-input"
               className="shrink-0 text-sm font-bold text-[#A1A1AA]"
             >
-              日期
+              Date
             </label>
             <input
               id="exam-date-input"
               type="date"
-              aria-label="考試日期"
+              aria-label="Exam date"
               value={examDate}
               onChange={(e) => setExamDate(e.target.value)}
-              className="min-w-0 max-w-full appearance-none bg-transparent text-right text-sm font-bold text-[#F4F4F6] focus:outline-none"
+              className="min-w-0 max-w-full appearance-none bg-transparent text-right text-base font-bold text-[#F4F4F6] focus:outline-none"
             />
           </div>
 
@@ -673,7 +668,7 @@ export function CreateExamPage({
           >
             <span className="flex items-center gap-2 min-w-0">
               <Clock className="h-4 w-4 shrink-0" />
-              <span className="truncate">{timerEnabled ? `計時 ${durationMin} 分` : '不計時'}</span>
+              <span className="truncate">{timerEnabled ? `Timer ${durationMin} min` : 'Untimed'}</span>
             </span>
           </button>
         </div>
@@ -694,7 +689,7 @@ export function CreateExamPage({
                     : 'bg-[#18181D] text-[#D4D4D8]'
                 }`}
               >
-                {min} 分
+                {min}m
               </button>
             ))}
           </div>
@@ -703,7 +698,7 @@ export function CreateExamPage({
         {/* Scoring options */}
         <div className="pt-2.5 border-t border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-[#F4F4F6]">多選計分</span>
+            <span className="text-sm font-bold text-[#F4F4F6]">Multi-Choice Scoring</span>
             <button
               type="button"
               onClick={() =>
@@ -713,13 +708,13 @@ export function CreateExamPage({
               }
               className="tap-target rounded-xl bg-[#18181D] px-3.5 py-2 text-xs font-bold text-[#F4F4F6]"
             >
-              {multiChoiceScoringMode === 'all_or_nothing' ? '全對給分' : '學測比例'}
+              {multiChoiceScoringMode === 'all_or_nothing' ? 'All or Nothing' : 'CEEC Partial'}
             </button>
           </div>
 
           {isMathSubject && (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-[#F4F4F6]">數學等值比對</span>
+              <span className="text-sm font-bold text-[#F4F4F6]">Math Equivalence</span>
               <button
                 type="button"
                 onClick={() => setMathEquivalentMode((v) => !v)}
@@ -729,7 +724,7 @@ export function CreateExamPage({
                     : 'bg-[#18181D] text-[#8E9297]'
                 }`}
               >
-                {mathEquivalentMode ? '開啟' : '嚴格'}
+                {mathEquivalentMode ? 'On' : 'Strict'}
               </button>
             </div>
           )}
@@ -748,9 +743,9 @@ export function CreateExamPage({
               <SlidersHorizontal className="h-5 w-5 shrink-0" />
             </div>
             <div>
-              <div className="text-base font-bold text-[#F4F4F6]">自訂題目</div>
+              <div className="text-base font-bold text-[#F4F4F6]">Customize Questions</div>
               <div className="text-xs text-[#8E9297] tabular-nums">
-                {scoredCount} 題 · {totalPoints} 分
+                {scoredCount} Qs · {totalPoints} pts
               </div>
             </div>
           </div>
@@ -763,16 +758,15 @@ export function CreateExamPage({
 
         {showEditor && (
           <div className="border-t border-black/6 dark:border-white/10 p-4 space-y-4 bg-[#F2F2F7]/70 dark:bg-black/40">
-            {/* Batch Add Controls */}
             <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-3.5 border border-black/6 dark:border-white/10 space-y-3">
-              <div className="text-sm font-bold text-black dark:text-white">批次新增題目</div>
+              <div className="text-sm font-bold text-black dark:text-white">Batch Add Questions</div>
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    { id: 'single', label: '單選題' },
-                    { id: 'multi', label: '多選題' },
-                    ...(isMathSubject ? [{ id: 'math_fill', label: '數學選填' }] : []),
-                    { id: 'handwritten_skip', label: '紙本手寫（略過）' },
+                    { id: 'single', label: 'Single' },
+                    { id: 'multi', label: 'Multi' },
+                    ...(isMathSubject ? [{ id: 'math_fill', label: 'Math Fill-in' }] : []),
+                    { id: 'handwritten_skip', label: 'Written (Skip)' },
                   ] as { id: QuestionType; label: string }[]
                 ).map((t) => (
                   <button
@@ -793,11 +787,11 @@ export function CreateExamPage({
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <div className="flex items-center gap-1.5">
                   <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">
-                    {batchCount > 1 ? '起始題號' : '題號'}
+                    {batchCount > 1 ? 'Start #' : 'Q#'}
                   </span>
                   <button
                     type="button"
-                    aria-label="減少題號"
+                    aria-label="Decrease start number"
                     onClick={() => {
                       const cur = Number.parseInt(effectiveStartLabel, 10)
                       const next = Number.isNaN(cur) ? Math.max(1, defaultNextNumber - 1) : Math.max(1, cur - 1)
@@ -809,7 +803,7 @@ export function CreateExamPage({
                   </button>
                   <input
                     type="text"
-                    aria-label="自訂新增題號"
+                    aria-label="Custom start number"
                     value={batchStartNumber}
                     onChange={(e) => setBatchStartNumber(e.target.value)}
                     placeholder={String(defaultNextNumber)}
@@ -817,7 +811,7 @@ export function CreateExamPage({
                   />
                   <button
                     type="button"
-                    aria-label="增加題號"
+                    aria-label="Increase start number"
                     onClick={() => {
                       const cur = Number.parseInt(effectiveStartLabel, 10)
                       const next = Number.isNaN(cur) ? defaultNextNumber + 1 : cur + 1
@@ -830,7 +824,7 @@ export function CreateExamPage({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">題數</span>
+                  <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">Count</span>
                   <button
                     type="button"
                     onClick={() => setBatchCount((c) => Math.max(1, c - 1))}
@@ -852,7 +846,7 @@ export function CreateExamPage({
 
                 {(batchType === 'single' || batchType === 'multi') && (
                   <div className="flex items-center gap-1">
-                    <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">選項</span>
+                    <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">Options</span>
                     {OPTION_COUNT_CHOICES.map((n) => (
                       <button
                         key={n}
@@ -872,7 +866,7 @@ export function CreateExamPage({
 
                 {batchType !== 'handwritten_skip' && (
                   <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">配分</span>
+                    <span className="font-semibold text-neutral-600 dark:text-[#AEAEB2]">Pts</span>
                     <button
                       type="button"
                       onClick={() => setBatchPoints((p) => Math.max(1, p - 1))}
@@ -903,8 +897,8 @@ export function CreateExamPage({
                   {(() => {
                     const seq = buildBatchNumberSequence(effectiveStartLabel, batchCount)
                     return seq.length === 1
-                      ? `＋ 加入第 ${seq[0]} 題`
-                      : `＋ 加入第 ${seq[0]}～${seq[seq.length - 1]} 題（${seq.length} 題）`
+                      ? `+ Add Q${seq[0]}`
+                      : `+ Add Q${seq[0]}–${seq[seq.length - 1]} (${seq.length})`
                   })()}
                 </button>
                 <button
@@ -915,7 +909,7 @@ export function CreateExamPage({
                   }}
                   className="tap-target rounded-xl bg-[#EA4335]/[0.14] px-3.5 py-2.5 text-xs font-bold text-[#F87171]"
                 >
-                  清空重配
+                  Clear All
                 </button>
               </div>
             </div>
@@ -930,38 +924,37 @@ export function CreateExamPage({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <label className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] px-2 py-1 text-xs font-extrabold text-neutral-600 dark:text-[#AEAEB2]">
-                        <span>第</span>
+                        <span>Q</span>
                         <input
                           type="text"
-                          aria-label={`題號 ${q.number}`}
+                          aria-label={`Question ${q.number}`}
                           value={q.number}
                           onChange={(e) =>
                             updateQuestionAt(q.id, { number: e.target.value })
                           }
                           className="w-11 bg-transparent text-center text-sm font-extrabold text-black dark:text-white tabular-nums outline-none"
                         />
-                        <span>題</span>
                       </label>
                       <div className="relative min-w-0">
                         <select
-                          aria-label={`第 ${q.number} 題題型`}
+                          aria-label={`Q${q.number} type`}
                           value={q.type}
                           onChange={(e) =>
                             updateQuestionAt(q.id, { type: e.target.value as QuestionType })
                           }
                           className="min-w-0 max-w-full rounded-xl border border-white/10 bg-[#2C2C2E] pl-2.5 pr-7 py-1.5 text-xs font-bold text-white"
                         >
-                          <option value="single" className="bg-[#1C1C1E] text-white">單選題</option>
-                          <option value="multi" className="bg-[#1C1C1E] text-white">多選題</option>
-                          <option value="math_fill" className="bg-[#1C1C1E] text-white">數學選填</option>
-                          <option value="handwritten_skip" className="bg-[#1C1C1E] text-white">紙本手寫（不計分）</option>
+                          <option value="single" className="bg-[#1C1C1E] text-white">Single</option>
+                          <option value="multi" className="bg-[#1C1C1E] text-white">Multi</option>
+                          <option value="math_fill" className="bg-[#1C1C1E] text-white">Fill-in</option>
+                          <option value="handwritten_skip" className="bg-[#1C1C1E] text-white">Written (Skip)</option>
                         </select>
                         <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
                       </div>
                     </div>
                     <button
                       type="button"
-                      aria-label={`刪除第 ${q.number} 題`}
+                      aria-label={`Delete Q${q.number}`}
                       onClick={() => removeQuestion(q.id)}
                       className="h-9 w-9 shrink-0 rounded-xl bg-[#EA4335]/[0.14] text-[#F87171] flex items-center justify-center"
                     >
@@ -973,7 +966,7 @@ export function CreateExamPage({
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       {(q.type === 'single' || q.type === 'multi') && (
                         <div className="flex items-center gap-1">
-                          <span className="text-neutral-500 dark:text-[#8E8E93]">選項數:</span>
+                          <span className="text-neutral-500 dark:text-[#8E8E93]">Opts:</span>
                           {OPTION_COUNT_CHOICES.map((cnt) => (
                             <button
                               key={cnt}
@@ -993,7 +986,7 @@ export function CreateExamPage({
 
                       {q.type === 'math_fill' && (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-neutral-500 dark:text-[#8E8E93]">子欄位數:</span>
+                          <span className="text-neutral-500 dark:text-[#8E8E93]">Blanks:</span>
                           <button
                             type="button"
                             onClick={() => adjustSubFieldCount(q, -1)}
@@ -1002,7 +995,7 @@ export function CreateExamPage({
                             −
                           </button>
                           <span className="font-bold text-black dark:text-white tabular-nums">
-                            {q.subFields?.length ?? 1} 欄
+                            {q.subFields?.length ?? 1}
                           </span>
                           <button
                             type="button"
@@ -1015,7 +1008,7 @@ export function CreateExamPage({
                       )}
 
                       <div className="flex items-center gap-1.5">
-                        <span className="text-neutral-500 dark:text-[#8E8E93]">配分:</span>
+                        <span className="text-neutral-500 dark:text-[#8E8E93]">Pts:</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -1057,8 +1050,8 @@ export function CreateExamPage({
       <div className="ios-glass-bar shrink-0 w-full z-30 px-4 pt-2 safe-bottom-nav">
         <div className="mx-auto max-w-xl flex items-center gap-3">
           <div className="hidden sm:block text-xs text-neutral-500 dark:text-[#8E8E93]">
-            <div className="font-bold text-black dark:text-white">計分 {scoredCount} 題</div>
-            <div>總配分 {totalPoints} 分</div>
+            <div className="font-bold text-black dark:text-white">{scoredCount} Qs</div>
+            <div>{totalPoints} pts</div>
           </div>
           <button
             type="button"
@@ -1067,7 +1060,7 @@ export function CreateExamPage({
             onClick={handleCreate}
             className="tap-target ios-hero-blue flex-1 rounded-2xl px-6 py-4 text-lg font-extrabold text-black disabled:opacity-40 transition-all"
           >
-            {submitting ? '建立中…' : `開始作答（${scoredCount} 題）`}
+            {submitting ? 'Creating...' : `Start Exam (${scoredCount})`}
           </button>
         </div>
       </div>

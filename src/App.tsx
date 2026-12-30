@@ -125,7 +125,7 @@ export function App() {
       void flushCalendarOfflineQueue()
     }
     const onOfflineReady = () => {
-      setPwaBanner('離線就緒')
+      setPwaBanner('Offline Ready')
       window.setTimeout(() => setPwaBanner(null), 2600)
     }
     window.addEventListener('gsat-pwa-offline-ready', onOfflineReady)
@@ -261,13 +261,13 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-zinc-400">找不到模考</p>
+                  <p className="text-zinc-400">Exam not found</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
                     className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
-                    返回首頁
+                    Back Home
                   </button>
                 </div>
               )
@@ -295,13 +295,13 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-zinc-400">找不到模考</p>
+                  <p className="text-zinc-400">Exam not found</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
                     className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
-                    返回首頁
+                    Back Home
                   </button>
                 </div>
               )
@@ -329,13 +329,13 @@ export function App() {
             if (!exam) {
               return (
                 <div className="p-8 text-center space-y-4">
-                  <p className="text-neutral-500 dark:text-neutral-400">找不到模考</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">Exam not found</p>
                   <button
                     type="button"
                     onClick={() => navigate({ page: 'home' })}
                     className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
-                    返回首頁
+                    Back Home
                   </button>
                 </div>
               )
@@ -396,7 +396,7 @@ export function App() {
       {/* Clean Full-Width Native iOS Bottom Tab Bar */}
       {showBottomNav && (
         <nav
-          aria-label="主導覽列"
+          aria-label="Primary navigation"
           className="ios-glass-bar shrink-0 w-full z-30 px-2 pt-1 safe-bottom-nav"
         >
           <div className="mx-auto max-w-xl grid grid-cols-5">
@@ -404,21 +404,21 @@ export function App() {
               [
                 {
                   key: 'home',
-                  label: '首頁',
+                  label: 'Home',
                   icon: Home,
                   active: route.page === 'home',
                   target: { page: 'home' } as AppRoute,
                 },
                 {
                   key: 'schedule',
-                  label: '課表',
+                  label: 'Schedule',
                   icon: CalendarDays,
                   active: route.page === 'schedule',
                   target: { page: 'schedule', tab: 'timetable' } as AppRoute,
                 },
                 {
                   key: 'wrongs',
-                  label: '錯題',
+                  label: 'Wrongs',
                   icon: BookOpenCheck,
                   active: route.page === 'wrongs',
                   target: { page: 'wrongs' } as AppRoute,
@@ -426,14 +426,14 @@ export function App() {
                 },
                 {
                   key: 'records',
-                  label: '紀錄',
+                  label: 'Records',
                   icon: BarChart3,
                   active: route.page === 'history' || route.page === 'stats',
                   target: { page: 'history' } as AppRoute,
                 },
                 {
                   key: 'settings',
-                  label: '設定',
+                  label: 'Settings',
                   icon: Settings,
                   active: route.page === 'settings',
                   target: { page: 'settings' } as AppRoute,

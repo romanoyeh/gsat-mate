@@ -80,10 +80,13 @@ export interface PlannerState {
   todos: TodoItem[]
   visibleCalendarIds: string[]
   selectedCalendarId: string
+  upcomingEventsLimit: number
   gasApiUrl: string
   legacyAllInOneImported?: boolean
   sectionUpdatedAt: PlannerSectionTimestamps
 }
+
+export const UPCOMING_EVENTS_LIMIT_OPTIONS = [2, 3, 4, 5, 6] as const
 
 export const DEFAULT_GAS_API_URL =
   'https://script.google.com/macros/s/AKfycbwO5uOOWyuU3wmYwcZuiTpM7JlUTBtcgPtZrsVvG5DWjJJo5sY7-ciN9zSdm0GhGRWj/exec'
@@ -182,6 +185,7 @@ export const DEFAULT_PLANNER_STATE: PlannerState = {
   todos: [],
   visibleCalendarIds: ['primary'],
   selectedCalendarId: 'primary',
+  upcomingEventsLimit: 3,
   gasApiUrl: DEFAULT_GAS_API_URL,
   sectionUpdatedAt: {
     timetable: 0,

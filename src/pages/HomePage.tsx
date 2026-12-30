@@ -23,8 +23,31 @@ import { getGradableQuestions, isAnswerFilled } from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
 import {
   type DailyRecommendationResult,
+  type FreshnessLevel,
   toggleTargetSubject,
 } from '../utils/studyRecommendation'
+
+function formatShortAgeEn(days: number | null): string {
+  if (days === null) return 'New'
+  if (days === 0) return 'Today'
+  if (days === 1) return '1d'
+  return `${days}d`
+}
+
+function formatDetailReasonEn(params: {
+  hasAnyExamHistory: boolean
+  allTargetsTouchedToday: boolean
+  daysSinceLastTouch: number | null
+  freshnessLevel: FreshnessLevel
+}): string {
+  const { hasAnyExamHistory, allTargetsTouchedToday, daysSinceLastTouch, freshnessLevel } = params
+  if (!hasAnyExamHistory) return 'No exams yet'
+  if (freshnessLevel === 'never') return 'Not practiced yet'
+  if (freshnessLevel === 'overdue') return `${daysSinceLastTouch}d since last`
+  if (freshnessLevel === 'due') return `${daysSinceLastTouch}d ago`
+  if (freshnessLevel === 'recent') return 'Yesterday'
+  return allTargetsTouchedToday ? 'All practiced today ✓' : 'Practiced today'
+}
 
 export type AppRoute =
   | { page: 'home' }
@@ -162,11 +185,11 @@ export function HomePage({
           <button
             type="button"
             onClick={() => onNavigate({ page: 'schedule', tab: 'add' })}
-            aria-label="新增行程"
+            aria-label="Add Event"
             className="min-h-[38px] shrink-0 inline-flex items-center gap-1 rounded-full bg-[#1A1A20] hover:bg-[#24242C] px-3 py-1.5 text-xs font-bold text-[#F4F4F6] transition-colors whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" />
-            <span>行程</span>
+            <span>Event</span>
           </button>
 
           <button
@@ -188,27 +211,27 @@ export function HomePage({
             {!isOnline || syncStatus === 'offline' ? (
               <>
                 <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                <span>離線</span>
+                <span>Offline</span>
               </>
             ) : !user ? (
               <>
                 <CloudOff className="h-3.5 w-3.5 shrink-0" />
-                <span>備份</span>
+                <span>Backup</span>
               </>
             ) : syncStatus === 'syncing' || syncStatus === 'connecting' ? (
               <>
                 <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                <span>同步中</span>
+                <span>Syncing</span>
               </>
             ) : syncStatus === 'error' ? (
               <>
                 <CloudOff className="h-3.5 w-3.5 shrink-0" />
-                <span>重試</span>
+                <span>Retry</span>
               </>
             ) : (
               <>
                 <Cloud className="h-3.5 w-3.5 shrink-0" />
-                <span>已同步</span>
+                <span>Synced</span>
               </>
             )}
           </button>
@@ -229,7 +252,7 @@ export function HomePage({
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-black/[0.07]">
             <FilePlus2 className="h-5 w-5" />
           </div>
-          <span className="text-lg font-extrabold tracking-tight leading-tight">開始新模考</span>
+          <span className="text-lg font-extrabold tracking-tight leading-tight">New Exam</span>
         </div>
         <ChevronRight className="h-5 w-5 shrink-0 opacity-60" />
       </button>
@@ -249,7 +272,7 @@ export function HomePage({
                       {SUBJECTS[inProgressExam.subject].shortName}
                     </span>
                     <span className="text-xs text-[#8E9297] tabular-nums">
-                      {prog.answered}/{prog.total} 題
+                      {prog.answered}/{prog.total} done
                     </span>
                   </div>
                   <h2 className="truncate text-base font-bold text-[#F4F4F6]">
@@ -272,14 +295,14 @@ export function HomePage({
                   className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B]"
                 >
                   <Play className="h-4 w-4 shrink-0 fill-current" />
-                  <span>繼續</span>
+                  <span>Resume</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'answerKey', examId: inProgressExam.id })}
                   className="tap-target rounded-2xl bg-[#3B96F3] px-4 py-3 text-base font-bold text-white"
                 >
-                  對答案
+                  Answer Key
                 </button>
               </div>
             </section>
@@ -302,21 +325,21 @@ export function HomePage({
       <section
         id="home-daily-recommendation"
         className="card-apple p-4 space-y-2.5"
-        aria-label="今日練習建議"
+        aria-label="Daily practice suggestion"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
-            <h2 className="text-xs font-bold tracking-wider text-[#F4F4F6] shrink-0">
-              今日建議
+            <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-[#F4F4F6] shrink-0">
+              DAILY PICK
             </h2>
             {recommendation.touchedTodaySubjects.length > 0 && (
               <span className="rounded-full bg-[#34C77B]/[0.15] px-2 py-0.5 text-[10px] font-bold text-[#4ADE80] whitespace-nowrap">
                 {recommendation.touchedTodaySubjects.length > 2
-                  ? `已練 ${recommendation.touchedTodaySubjects.length} 科 ✓`
+                  ? `${recommendation.touchedTodaySubjects.length} done ✓`
                   : `✓ ${recommendation.touchedTodaySubjects
                       .map((id) => SUBJECTS[id].shortName)
-                      .join('・')}`}
+                      .join(' · ')}`}
               </span>
             )}
           </div>
@@ -333,7 +356,7 @@ export function HomePage({
                 className="min-h-[34px] inline-flex items-center gap-1 rounded-xl bg-[#1A1A20] hover:bg-[#24242C] px-2.5 py-1.5 text-xs font-bold text-[#D4D4D8]"
               >
                 <RefreshCw className="h-3 w-3 shrink-0" />
-                <span>換科</span>
+                <span>Switch</span>
               </button>
             )}
             <button
@@ -349,7 +372,7 @@ export function HomePage({
                   : 'bg-[#1A1A20] hover:bg-[#24242C] text-[#A1A1AA]'
               }`}
             >
-              選考
+              Subjects
             </button>
           </div>
         </div>
@@ -403,11 +426,16 @@ export function HomePage({
               {shownMeta.name}
             </span>
             <span className="text-xs font-semibold text-[#8E9297] truncate">
-              {shownRec.detailReason}
+              {formatDetailReasonEn({
+                hasAnyExamHistory: recommendation.hasAnyExamHistory,
+                allTargetsTouchedToday: recommendation.allTargetsTouchedToday,
+                daysSinceLastTouch: shownRec.daysSinceLastTouch,
+                freshnessLevel: shownRec.freshnessLevel,
+              })}
             </span>
           </div>
           <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-bold text-[#60A5FA]">
-            <span>開始</span>
+            <span>Start</span>
             <ChevronRight className="h-4 w-4 shrink-0" />
           </span>
         </button>
@@ -452,7 +480,7 @@ export function HomePage({
                   </span>
                 </span>
                 <span className={`text-[10px] font-bold tabular-nums leading-tight ${ageColor}`}>
-                  {stat.shortAgeLabel}
+                  {formatShortAgeEn(stat.daysSinceLastTouch)}
                 </span>
               </button>
             )
@@ -461,7 +489,7 @@ export function HomePage({
       </section>
 
       {/* Compact 3-Column KPI Strip */}
-      <section className="grid grid-cols-3 gap-2.5" aria-label="摘要數據">
+      <section className="grid grid-cols-3 gap-2.5" aria-label="Summary stats">
         <button
           type="button"
           id="nav-history"
@@ -471,7 +499,7 @@ export function HomePage({
           <span className="text-2xl font-extrabold text-[#F4F4F6] tabular-nums leading-tight">
             {exams.length}
           </span>
-          <span className="text-xs font-bold text-[#8E9297]">模考</span>
+          <span className="text-xs font-bold text-[#8E9297]">Exams</span>
         </button>
 
         <button
@@ -487,7 +515,7 @@ export function HomePage({
           >
             {activeWrongCount}
           </span>
-          <span className="text-xs font-bold text-[#8E9297]">錯題</span>
+          <span className="text-xs font-bold text-[#8E9297]">Wrongs</span>
         </button>
 
         <button
@@ -499,7 +527,7 @@ export function HomePage({
           <span className="text-2xl font-extrabold text-[#F4F4F6] tabular-nums leading-tight">
             {avgAccuracy !== null ? `${avgAccuracy}%` : '—'}
           </span>
-          <span className="text-xs font-bold text-[#8E9297]">正確率</span>
+          <span className="text-xs font-bold text-[#8E9297]">Accuracy</span>
         </button>
       </section>
 
@@ -517,7 +545,7 @@ export function HomePage({
             className="card-apple tap-target inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-[#F4F4F6]"
           >
             <Sparkles className="h-4 w-4 shrink-0 text-[#FBBF24]" />
-            <span>{seeding ? '載入中…' : '示範資料'}</span>
+            <span>{seeding ? 'Loading...' : 'Demo Data'}</span>
           </button>
         </div>
       )}
@@ -526,13 +554,15 @@ export function HomePage({
       {exams.length > 0 && (
         <section className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-xs font-bold tracking-wider text-[#8E9297]">最近</h2>
+            <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-[#8E9297]">
+              RECENT
+            </h2>
             <button
               type="button"
               onClick={() => onNavigate({ page: 'history' })}
               className="text-xs font-bold text-[#60A5FA]"
             >
-              全部
+              All
             </button>
           </div>
           <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
@@ -566,7 +596,7 @@ export function HomePage({
                       </span>
                     ) : (
                       <span className="rounded-full bg-[#1C1C21] px-2.5 py-0.5 text-xs font-bold text-[#A1A1AA]">
-                        作答中
+                        In Progress
                       </span>
                     )}
                   </div>

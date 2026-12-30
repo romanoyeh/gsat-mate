@@ -17,13 +17,17 @@ import {
   useState,
   type FormEvent,
   type ReactNode,
-  type TouchEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { createUid } from '../data/subjects'
 import { getPlannerState, updatePlannerSection } from '../db/database'
 import type { AppSettings } from '../types/exam'
-import type { QuickLinkItem, TodoItem, UpcomingEventItem } from '../types/planner'
+import {
+  UPCOMING_EVENTS_LIMIT_OPTIONS,
+  type QuickLinkItem,
+  type TodoItem,
+  type UpcomingEventItem,
+} from '../types/planner'
 import {
   UPCOMING_EVENTS_UPDATED_EVENT,
   fetchUpcomingEvents,
@@ -70,43 +74,135 @@ function normalizeQuickLinkUrl(raw: string): string | null {
   }
 }
 
-function formatFollowingSummary(text: string): string {
-  return text.replace(/^(?:下一節|接著)：/, '')
+function isInteractiveInputTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
 }
 
-function useVerticalSwipe(onSwipeTo: (slide: 0 | 1) => void) {
-  const startRef = useRef<{ x: number; y: number } | null>(null)
+/**
+ * Strict axis-locked horizontal swipe hook so vertical drags always scroll the
+ * page natively while horizontal drags move only this card and lock scrolling.
+ */
+function useHorizontalSwipe<T extends HTMLElement>(
+  slide: 0 | 1,
+  onSwipeTo: (next: 0 | 1) => void,
+) {
+  const containerRef = useRef<T | null>(null)
+  const slideRef = useRef<0 | 1>(slide)
+  const onSwipeToRef = useRef(onSwipeTo)
+  const [dragOffset, setDragOffset] = useState(0)
+  const [dragging, setDragging] = useState(false)
 
-  const onTouchStart = useCallback((e: TouchEvent<HTMLElement>) => {
-    const touch = e.touches[0]
-    if (!touch) return
-    startRef.current = { x: touch.clientX, y: touch.clientY }
-  }, [])
+  useEffect(() => {
+    slideRef.current = slide
+  }, [slide])
 
-  const onTouchEnd = useCallback(
-    (e: TouchEvent<HTMLElement>) => {
-      const start = startRef.current
-      startRef.current = null
-      if (!start) return
-      const touch = e.changedTouches[0]
-      if (!touch) return
-      const dx = touch.clientX - start.x
-      const dy = touch.clientY - start.y
-      if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
-        onSwipeTo(dy < 0 ? 1 : 0)
+  useEffect(() => {
+    onSwipeToRef.current = onSwipeTo
+  }, [onSwipeTo])
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+
+    let startX = 0
+    let startY = 0
+    let active = false
+    let axis: 'x' | 'y' | null = null
+    let lastDx = 0
+
+    const reset = () => {
+      active = false
+      axis = null
+      lastDx = 0
+      setDragging(false)
+      setDragOffset(0)
+    }
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || isInteractiveInputTarget(e.target)) {
+        active = false
+        axis = null
+        return
       }
-    },
-    [onSwipeTo],
-  )
+      const touch = e.touches[0]
+      startX = touch.clientX
+      startY = touch.clientY
+      active = true
+      axis = null
+      lastDx = 0
+    }
 
-  const onTouchCancel = useCallback(() => {
-    startRef.current = null
+    const onTouchMove = (e: TouchEvent) => {
+      if (!active || e.touches.length !== 1) return
+      const touch = e.touches[0]
+      const dx = touch.clientX - startX
+      const dy = touch.clientY - startY
+
+      if (axis === null) {
+        if (!e.cancelable) {
+          axis = 'y'
+          return
+        }
+        if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) return
+        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+          axis = 'x'
+          setDragging(true)
+        } else {
+          axis = 'y'
+          return
+        }
+      }
+
+      if (axis !== 'x') return
+
+      if (!e.cancelable) {
+        reset()
+        return
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      lastDx = dx
+      const cur = slideRef.current
+      const isOverEdge = (cur === 0 && dx > 0) || (cur === 1 && dx < 0)
+      setDragOffset(isOverEdge ? dx * 0.22 : dx)
+    }
+
+    const onTouchEnd = () => {
+      if (!active) return
+      if (axis === 'x') {
+        const cur = slideRef.current
+        if (lastDx < -36 && cur === 0) {
+          onSwipeToRef.current(1)
+        } else if (lastDx > 36 && cur === 1) {
+          onSwipeToRef.current(0)
+        }
+      }
+      reset()
+    }
+
+    const onTouchCancel = () => {
+      if (active) reset()
+    }
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true })
+    el.addEventListener('touchmove', onTouchMove, { passive: false })
+    el.addEventListener('touchend', onTouchEnd, { passive: true })
+    el.addEventListener('touchcancel', onTouchCancel, { passive: true })
+
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart)
+      el.removeEventListener('touchmove', onTouchMove)
+      el.removeEventListener('touchend', onTouchEnd)
+      el.removeEventListener('touchcancel', onTouchCancel)
+    }
   }, [])
 
-  return { onTouchStart, onTouchEnd, onTouchCancel }
+  return { containerRef, dragOffset, dragging }
 }
 
-function VerticalPagerDots({
+function HorizontalPagerDots({
   activeSlide,
   onSelect,
   labels,
@@ -117,9 +213,9 @@ function VerticalPagerDots({
 }) {
   return (
     <div
-      className="absolute right-1.5 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-0.5"
+      className="flex items-center justify-center gap-1 pb-2 pt-1"
       role="tablist"
-      aria-label="切換卡片頁面"
+      aria-label="Switch card page"
     >
       {([0, 1] as const).map((idx) => {
         const active = activeSlide === idx
@@ -134,11 +230,11 @@ function VerticalPagerDots({
               e.stopPropagation()
               onSelect(idx)
             }}
-            className="flex h-7 w-7 items-center justify-center rounded-full focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+            className="flex h-6 min-w-[28px] items-center justify-center rounded-full focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
           >
             <span
-              className={`block w-1.5 rounded-full transition-all duration-300 ease-out motion-reduce:transition-none ${
-                active ? 'h-4 bg-[#F4F4F6]' : 'h-1.5 bg-white/25'
+              className={`block h-1.5 rounded-full transition-all duration-300 ease-out motion-reduce:transition-none ${
+                active ? 'w-5 bg-[#F4F4F6]' : 'w-1.5 bg-white/25'
               }`}
             />
           </button>
@@ -183,7 +279,7 @@ function PlannerModal({
           <h2 className="text-lg font-extrabold tracking-tight text-[#F4F4F6]">{title}</h2>
           <button
             type="button"
-            aria-label="關閉視窗"
+            aria-label="Close modal"
             onClick={onClose}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1C1C21] text-[#A1A1AA] hover:bg-[#27272F] hover:text-[#F4F4F6]"
           >
@@ -218,7 +314,7 @@ function GsatDateModal({
     e.preventDefault()
     if (saving) return
     if (!parseLocalDateString(draftDate)) {
-      setError('請選擇有效的日期')
+      setError('Please select a valid date')
       return
     }
     setSaving(true)
@@ -228,20 +324,20 @@ function GsatDateModal({
       triggerHaptic(hapticEnabled)
       onClose()
     } catch {
-      setError('儲存失敗，請稍後再試')
+      setError('Failed to save. Please try again.')
       setSaving(false)
     }
   }
 
   return (
-    <PlannerModal title="設定學測日期" onClose={onClose}>
+    <PlannerModal title="GSAT Target Date" onClose={onClose}>
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <div className="space-y-2">
           <label
             htmlFor="planner-gsat-date-input"
             className="block text-xs font-bold tracking-wider text-[#8E9297]"
           >
-            目標日期
+            TARGET DATE
           </label>
           <input
             id="planner-gsat-date-input"
@@ -255,7 +351,7 @@ function GsatDateModal({
           />
           {previewDays !== null && (
             <p className="text-xs font-semibold tabular-nums text-[#8E9297]">
-              距離此日期還有 <span className="text-[#F4F4F6]">{previewDays}</span> 天
+              <span className="text-[#F4F4F6]">{previewDays}</span> days remaining
             </p>
           )}
           {error && (
@@ -272,14 +368,14 @@ function GsatDateModal({
             onClick={onClose}
             className="tap-target flex-1 rounded-2xl bg-[#1C1C21] px-4 py-3 text-base font-bold text-[#D4D4D8] hover:bg-[#27272F] disabled:opacity-50"
           >
-            取消
+            Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
             className="tap-target flex-1 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B] hover:opacity-90 disabled:opacity-50"
           >
-            {saving ? '儲存中…' : '儲存'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </form>
@@ -305,7 +401,7 @@ function CarrierCodeModal({
     if (saving) return
     const result = validateCarrierCode(draftCode)
     if (!result.valid) {
-      setError('格式需為 / 開頭共 8 碼')
+      setError('Must start with / followed by 7 characters')
       return
     }
     setSaving(true)
@@ -315,20 +411,20 @@ function CarrierCodeModal({
       triggerHaptic(hapticEnabled)
       onClose()
     } catch {
-      setError('儲存失敗，請稍後再試')
+      setError('Failed to save. Please try again.')
       setSaving(false)
     }
   }
 
   return (
-    <PlannerModal title="編輯手機載具" onClose={onClose}>
+    <PlannerModal title="Edit E-Invoice Carrier" onClose={onClose}>
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <div className="space-y-2">
           <label
             htmlFor="planner-carrier-code-input"
             className="block text-xs font-bold tracking-wider text-[#8E9297]"
           >
-            載具條碼
+            CARRIER CODE
           </label>
           <input
             id="planner-carrier-code-input"
@@ -345,7 +441,7 @@ function CarrierCodeModal({
             spellCheck={false}
             className="w-full rounded-2xl border border-white/[0.08] bg-[#1C1C21] px-4 py-3 text-base font-bold tracking-wider text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-[#3B96F3]"
           />
-          <p className="text-xs text-[#8E9297]">格式為 / 開頭共 8 碼（0-9、A-Z、.、-、+）</p>
+          <p className="text-xs text-[#8E9297]">8 chars starting with / (0-9, A-Z, ., -, +)</p>
           {error && (
             <p role="alert" aria-live="polite" className="text-xs font-bold text-[#F87171]">
               {error}
@@ -360,14 +456,14 @@ function CarrierCodeModal({
             onClick={onClose}
             className="tap-target flex-1 rounded-2xl bg-[#1C1C21] px-4 py-3 text-base font-bold text-[#D4D4D8] hover:bg-[#27272F] disabled:opacity-50"
           >
-            取消
+            Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
             className="tap-target flex-1 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B] hover:opacity-90 disabled:opacity-50"
           >
-            {saving ? '儲存中…' : '儲存'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </form>
@@ -396,16 +492,16 @@ function QuickLinksModal({
     const trimmedName = nameInput.trim()
     const trimmedUrl = urlInput.trim()
     if (!trimmedName) {
-      setError('請輸入網站名稱')
+      setError('Enter a site name')
       return null
     }
     const normalizedUrl = normalizeQuickLinkUrl(trimmedUrl)
     if (!normalizedUrl) {
-      setError('網址無效，僅支援 http/https 連結')
+      setError('Invalid URL (http/https only)')
       return null
     }
     if (draftLinks.length >= MAX_QUICK_LINKS) {
-      setError(`最多只能設定 ${MAX_QUICK_LINKS} 個常用網站`)
+      setError(`Maximum ${MAX_QUICK_LINKS} quick links`)
       return null
     }
     return { name: trimmedName, url: normalizedUrl }
@@ -442,16 +538,16 @@ function QuickLinksModal({
       triggerHaptic(hapticEnabled)
       onClose()
     } catch {
-      setError('儲存失敗，請稍後再試')
+      setError('Failed to save. Please try again.')
       setSaving(false)
     }
   }
 
   return (
-    <PlannerModal title="編輯常用網站" onClose={onClose}>
+    <PlannerModal title="Edit Quick Links" onClose={onClose}>
       <div className="space-y-4">
         <div className="flex items-center justify-between text-xs font-bold text-[#8E9297]">
-          <span>已加入網站</span>
+          <span>Saved links</span>
           <span className="tabular-nums">
             {draftLinks.length} / {MAX_QUICK_LINKS}
           </span>
@@ -470,7 +566,7 @@ function QuickLinksModal({
                 </div>
                 <button
                   type="button"
-                  aria-label={`移除 ${link.name}`}
+                  aria-label={`Remove ${link.name}`}
                   onClick={() => handleRemoveLink(idx)}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#8E9297] hover:bg-white/[0.06] hover:text-[#F87171]"
                 >
@@ -481,13 +577,13 @@ function QuickLinksModal({
           </ul>
         ) : (
           <div className="rounded-2xl bg-[#1C1C21]/60 py-5 text-center text-xs font-semibold text-[#8E9297]">
-            尚未加入任何網站
+            No links added yet
           </div>
         )}
 
         {draftLinks.length < MAX_QUICK_LINKS ? (
           <div className="space-y-2.5 border-t border-white/[0.06] pt-3.5">
-            <p className="text-xs font-bold tracking-wider text-[#8E9297]">新增網站</p>
+            <p className="text-xs font-bold tracking-wider text-[#8E9297]">ADD LINK</p>
             <input
               type="text"
               value={nameInput}
@@ -495,8 +591,8 @@ function QuickLinksModal({
                 setNameInput(e.target.value)
                 if (error) setError(null)
               }}
-              placeholder="網站名稱（例：大考中心）"
-              aria-label="網站名稱"
+              placeholder="Name (e.g. 大考中心)"
+              aria-label="Link name"
               maxLength={24}
               className="w-full rounded-2xl border border-white/[0.08] bg-[#1C1C21] px-3.5 py-2.5 text-base font-medium text-[#F4F4F6] placeholder:text-[#71717A] outline-none focus:border-[#3B96F3]"
             />
@@ -515,8 +611,8 @@ function QuickLinksModal({
                     handleAddLink()
                   }
                 }}
-                placeholder="網址（例：ceec.edu.tw）"
-                aria-label="網站網址"
+                placeholder="URL (e.g. ceec.edu.tw)"
+                aria-label="Link URL"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -527,13 +623,13 @@ function QuickLinksModal({
                 onClick={handleAddLink}
                 className="shrink-0 rounded-2xl bg-[#3B96F3] px-4 py-2.5 text-sm font-bold text-white hover:opacity-90"
               >
-                新增
+                Add
               </button>
             </div>
           </div>
         ) : (
           <p className="border-t border-white/[0.06] pt-3 text-center text-xs font-semibold text-[#8E9297]">
-            已達上限 {MAX_QUICK_LINKS} 個常用網站
+            Maximum {MAX_QUICK_LINKS} links reached
           </p>
         )}
 
@@ -550,7 +646,7 @@ function QuickLinksModal({
             onClick={onClose}
             className="tap-target flex-1 rounded-2xl bg-[#1C1C21] px-4 py-3 text-base font-bold text-[#D4D4D8] hover:bg-[#27272F] disabled:opacity-50"
           >
-            取消
+            Cancel
           </button>
           <button
             type="button"
@@ -558,7 +654,7 @@ function QuickLinksModal({
             onClick={() => void handleSave()}
             className="tap-target flex-1 rounded-2xl bg-[#F4F4F6] px-4 py-3 text-base font-bold text-[#09090B] hover:opacity-90 disabled:opacity-50"
           >
-            {saving ? '儲存中…' : '儲存'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>
@@ -589,7 +685,10 @@ export function TopSwipeCard({ settings }: { settings: AppSettings }) {
     [slide, settings.hapticFeedback],
   )
 
-  const swipeHandlers = useVerticalSwipe(handleSelectSlide)
+  const { containerRef, dragOffset, dragging } = useHorizontalSwipe<HTMLElement>(
+    slide,
+    handleSelectSlide,
+  )
   const countdownDays = useMemo(
     () => computeGsatCountdownDays(planner.gsatTargetDate, now),
     [planner.gsatTargetDate, now],
@@ -602,21 +701,21 @@ export function TopSwipeCard({ settings }: { settings: AppSettings }) {
   return (
     <>
       <section
-        className="card-apple relative h-[138px] overflow-hidden"
-        aria-label="學測倒數與手機載具"
-        onTouchStart={swipeHandlers.onTouchStart}
-        onTouchEnd={swipeHandlers.onTouchEnd}
-        onTouchCancel={swipeHandlers.onTouchCancel}
+        ref={containerRef}
+        className="card-apple relative touch-pan-y overflow-hidden"
+        aria-label="GSAT Countdown and E-Invoice Carrier"
       >
         <div
-          className="h-full w-full transition-transform duration-300 ease-out motion-reduce:transition-none"
-          style={{ transform: `translateY(-${slide * 100}%)` }}
+          className={`flex w-full items-stretch ${
+            dragging ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'
+          }`}
+          style={{ transform: `translate3d(calc(-${slide * 100}% + ${dragOffset}px), 0, 0)` }}
         >
           {/* Slide 0: GSAT Countdown */}
-          <div className="flex h-full w-full flex-col justify-between px-4 py-3.5 pr-10">
+          <div className="flex min-h-[112px] w-full shrink-0 flex-col justify-between px-4 pt-3.5 pb-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="whitespace-nowrap text-xs font-bold tracking-wider text-[#8E9297]">
-                學測倒數
+              <span className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-widest text-[#8E9297]">
+                GSAT COUNTDOWN
               </span>
               <button
                 type="button"
@@ -625,26 +724,26 @@ export function TopSwipeCard({ settings }: { settings: AppSettings }) {
                   setEditModal('gsat')
                 }}
                 className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#1C1C21] px-2.5 py-1 text-xs font-bold tabular-nums text-[#D4D4D8] hover:bg-[#24242C]"
-                aria-label={`設定學測目標日期，目前為 ${formatDisplayDate(planner.gsatTargetDate)}`}
+                aria-label={`Set GSAT target date, currently ${formatDisplayDate(planner.gsatTargetDate)}`}
               >
                 <CalendarDays className="h-3 w-3 shrink-0 text-[#8E9297]" />
                 <span>{formatDisplayDate(planner.gsatTargetDate)}</span>
               </button>
             </div>
 
-            <div className="flex items-baseline gap-2 min-w-0">
+            <div className="mt-1 flex min-w-0 items-baseline gap-2">
               <span className="text-[52px] font-extrabold leading-none tracking-tight tabular-nums text-[#F4F4F6]">
                 {countdownDays}
               </span>
-              <span className="text-base font-bold text-[#8E9297]">天</span>
+              <span className="text-base font-bold text-[#8E9297]">days</span>
             </div>
           </div>
 
           {/* Slide 1: Carrier Barcode */}
-          <div className="flex h-full w-full flex-col justify-between gap-2 px-4 py-2.5 pr-10">
+          <div className="flex min-h-[112px] w-full shrink-0 flex-col justify-between gap-2 px-4 pt-3 pb-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="whitespace-nowrap text-xs font-bold tracking-wider text-[#8E9297]">
-                手機載具
+              <span className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-widest text-[#8E9297]">
+                E-INVOICE CARRIER
               </span>
               <button
                 type="button"
@@ -653,9 +752,9 @@ export function TopSwipeCard({ settings }: { settings: AppSettings }) {
                   setEditModal('carrier')
                 }}
                 className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-full bg-[#1C1C21] px-2.5 py-0.5 text-xs font-bold tabular-nums tracking-wider text-[#F4F4F6] hover:bg-[#24242C]"
-                aria-label={`編輯手機載具條碼，目前為 ${planner.carrierCode || '未設定'}`}
+                aria-label={`Edit carrier barcode, currently ${planner.carrierCode || 'unset'}`}
               >
-                <span>{planner.carrierCode || '設定條碼'}</span>
+                <span>{planner.carrierCode || 'Set code'}</span>
                 <Pencil className="h-3 w-3 shrink-0 text-[#8E9297]" />
               </button>
             </div>
@@ -666,7 +765,7 @@ export function TopSwipeCard({ settings }: { settings: AppSettings }) {
                 triggerHaptic(settings.hapticFeedback)
                 setEditModal('carrier')
               }}
-              aria-label="點擊編輯手機載具條碼"
+              aria-label="Edit carrier barcode"
               className="flex w-full items-center justify-center rounded-xl bg-white px-4 py-2 transition-opacity hover:opacity-95"
             >
               {planner.carrierCode && barcodeData.totalUnits > 0 ? (
@@ -675,7 +774,7 @@ export function TopSwipeCard({ settings }: { settings: AppSettings }) {
                   preserveAspectRatio="none"
                   className="block h-[54px] w-full"
                   role="img"
-                  aria-label={`手機條碼 ${planner.carrierCode}`}
+                  aria-label={`Carrier barcode ${planner.carrierCode}`}
                 >
                   <rect x={0} y={0} width={barcodeData.totalUnits} height={40} fill="#FFFFFF" />
                   {barcodeData.bars.map((bar, idx) => (
@@ -691,17 +790,17 @@ export function TopSwipeCard({ settings }: { settings: AppSettings }) {
                 </svg>
               ) : (
                 <span className="flex h-[54px] items-center justify-center text-sm font-bold text-[#18181B]">
-                  點擊設定手機載具條碼
+                  Tap to set carrier code
                 </span>
               )}
             </button>
           </div>
         </div>
 
-        <VerticalPagerDots
+        <HorizontalPagerDots
           activeSlide={slide}
           onSelect={handleSelectSlide}
-          labels={['顯示學測倒數', '顯示手機載具']}
+          labels={['Show GSAT Countdown', 'Show Carrier Barcode']}
         />
       </section>
 
@@ -819,10 +918,8 @@ export function NextClassAndTodoSplit({
     }))
   }
 
-  const followingSummary = formatFollowingSummary(nextClass.followingText)
-
   return (
-    <section className="grid grid-cols-12 items-stretch gap-2.5" aria-label="下堂課與待辦">
+    <section className="grid grid-cols-12 items-stretch gap-2.5" aria-label="Next Class and To-Do">
       {/* Left: Next Class */}
       <button
         type="button"
@@ -833,18 +930,18 @@ export function NextClassAndTodoSplit({
         className="card-apple col-span-5 flex min-h-[198px] min-w-0 flex-col justify-between p-3.5 text-left transition-colors hover:bg-[#19191E]"
       >
         <div className="w-full min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex min-w-0 items-center justify-between gap-1.5">
+            <span className="truncate text-[10px] font-extrabold uppercase tracking-wider text-[#8E9297]">
+              {nextClass.headerLabel}
+            </span>
             <span
               className="h-2 w-2 shrink-0 rounded-full"
               style={{ backgroundColor: nextClass.accentColor }}
             />
-            <span className="truncate text-xs font-bold text-[#8E9297]">
-              {nextClass.headerLabel}
-            </span>
           </div>
 
           <p
-            className="mt-1.5 break-words text-[11px] font-bold leading-tight tabular-nums"
+            className="mt-1.5 break-words text-[11px] font-extrabold leading-tight tabular-nums"
             style={{ color: nextClass.accentColor }}
           >
             {nextClass.periodLabel}
@@ -856,12 +953,14 @@ export function NextClassAndTodoSplit({
         </div>
 
         <div className="mt-3 w-full min-w-0 border-t border-white/[0.06] pt-2">
-          <span className="block text-[10px] font-bold tracking-wider text-[#8E9297]">下節</span>
+          <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#8E9297]">
+            FOLLOWING
+          </span>
           <span
             className="mt-0.5 block truncate text-xs font-semibold text-[#D4D4D8]"
             title={nextClass.followingText}
           >
-            {followingSummary}
+            {nextClass.followingText}
           </span>
         </div>
       </button>
@@ -870,7 +969,9 @@ export function NextClassAndTodoSplit({
       <div className="card-apple col-span-7 flex min-h-[198px] min-w-0 flex-col p-3.5">
         <div className="mb-2 flex items-center justify-between gap-1.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <h2 className="shrink-0 text-xs font-bold tracking-wider text-[#F4F4F6]">待辦</h2>
+            <h2 className="shrink-0 text-[11px] font-extrabold uppercase tracking-widest text-[#F4F4F6]">
+              TO-DO
+            </h2>
             <span
               className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                 pendingCount > 0
@@ -887,13 +988,13 @@ export function NextClassAndTodoSplit({
               onClick={() => void handleClearDone()}
               className="shrink-0 whitespace-nowrap rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-[#8E9297] hover:bg-white/[0.04] hover:text-[#F87171]"
             >
-              清已完成
+              Clear done
             </button>
           )}
         </div>
 
         {planner.todos.length > 0 ? (
-          <ul className="max-h-[128px] flex-1 space-y-1.5 overflow-y-auto no-scrollbar">
+          <ul className="max-h-[128px] flex-1 space-y-1.5 overflow-y-auto overscroll-contain no-scrollbar">
             {planner.todos.map((todo) => (
               <li
                 key={todo.id}
@@ -903,7 +1004,7 @@ export function NextClassAndTodoSplit({
                   type="button"
                   role="checkbox"
                   aria-checked={todo.done}
-                  aria-label={`${todo.done ? '取消完成' : '標記完成'}：${todo.title}`}
+                  aria-label={`${todo.done ? 'Mark incomplete' : 'Mark complete'}: ${todo.title}`}
                   onClick={() => void handleToggleTodo(todo.id)}
                   className="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left"
                 >
@@ -926,7 +1027,7 @@ export function NextClassAndTodoSplit({
                 </button>
                 <button
                   type="button"
-                  aria-label={`刪除待辦：${todo.title}`}
+                  aria-label={`Delete task: ${todo.title}`}
                   onClick={() => void handleDeleteTodo(todo.id)}
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#8E9297] hover:bg-white/[0.06] hover:text-[#F87171]"
                 >
@@ -937,7 +1038,7 @@ export function NextClassAndTodoSplit({
           </ul>
         ) : (
           <div className="flex flex-1 items-center justify-center py-6 text-xs font-semibold text-[#8E9297]">
-            目前無待辦
+            All clear
           </div>
         )}
 
@@ -949,13 +1050,13 @@ export function NextClassAndTodoSplit({
             type="text"
             value={newTodoText}
             onChange={(e) => setNewTodoText(e.target.value)}
-            placeholder="新增待辦…"
-            aria-label="新增待辦事項"
+            placeholder="New task..."
+            aria-label="New task"
             className="min-w-0 flex-1 rounded-xl border border-white/[0.06] bg-[#18181D] px-2.5 py-1.5 text-base font-medium text-[#F4F4F6] placeholder:text-[#8E9297] outline-none focus:border-[#3B96F3]"
           />
           <button
             type="submit"
-            aria-label="新增待辦"
+            aria-label="Add task"
             disabled={!newTodoText.trim() || adding}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F6] text-[#09090B] hover:opacity-90 disabled:opacity-35"
           >
@@ -975,9 +1076,11 @@ export function MidSwipeCard({
   onQuickAddEvent: () => void
 }) {
   const planner = getPlannerState(settings)
+  const eventsLimit = planner.upcomingEventsLimit
   const [slide, setSlide] = useState<0 | 1>(0)
   const [events, setEvents] = useState<UpcomingEventItem[]>(() => getCachedUpcomingEvents())
   const [loadingEvents, setLoadingEvents] = useState(false)
+  const [showLimitPicker, setShowLimitPicker] = useState(false)
   const [showLinksModal, setShowLinksModal] = useState(false)
 
   const calendarIdsKey = planner.visibleCalendarIds.join('\u0000')
@@ -987,7 +1090,7 @@ export function MidSwipeCard({
   )
   const refreshInFlightRef = useRef(false)
 
-  const refreshEvents = async () => {
+  const refreshEvents = async (limitOverride?: number) => {
     if (refreshInFlightRef.current) return
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
     refreshInFlightRef.current = true
@@ -995,7 +1098,7 @@ export function MidSwipeCard({
     try {
       const next = await fetchUpcomingEvents({
         calendarIds,
-        maxResults: 3,
+        maxResults: limitOverride ?? eventsLimit,
         gasApiUrl: planner.gasApiUrl,
       })
       setEvents(next)
@@ -1021,7 +1124,7 @@ export function MidSwipeCard({
     refreshInFlightRef.current = true
     void fetchUpcomingEvents({
       calendarIds,
-      maxResults: 3,
+      maxResults: eventsLimit,
       gasApiUrl: planner.gasApiUrl,
     })
       .then((next) => {
@@ -1038,7 +1141,7 @@ export function MidSwipeCard({
     return () => {
       cancelled = true
     }
-  }, [calendarIds, planner.gasApiUrl])
+  }, [calendarIds, eventsLimit, planner.gasApiUrl])
 
   const handleSelectSlide = (next: 0 | 1) => {
     if (slide !== next) {
@@ -1047,8 +1150,19 @@ export function MidSwipeCard({
     }
   }
 
-  const swipeHandlers = useVerticalSwipe(handleSelectSlide)
-  const visibleEvents = events.slice(0, 3)
+  const handleSelectLimit = (count: number) => {
+    triggerHaptic(settings.hapticFeedback, 8)
+    setShowLimitPicker(false)
+    if (count !== eventsLimit) {
+      void updatePlannerSection('widgets', () => ({ upcomingEventsLimit: count }))
+    }
+  }
+
+  const { containerRef, dragOffset, dragging } = useHorizontalSwipe<HTMLElement>(
+    slide,
+    handleSelectSlide,
+  )
+  const visibleEvents = events.slice(0, eventsLimit)
   const visibleLinks = useMemo(
     () =>
       planner.quickLinks
@@ -1061,26 +1175,47 @@ export function MidSwipeCard({
   return (
     <>
       <section
-        className="card-apple relative h-[214px] overflow-hidden"
-        aria-label="近期行程與常用網站"
-        onTouchStart={swipeHandlers.onTouchStart}
-        onTouchEnd={swipeHandlers.onTouchEnd}
-        onTouchCancel={swipeHandlers.onTouchCancel}
+        ref={containerRef}
+        className="card-apple relative touch-pan-y overflow-hidden"
+        aria-label="Upcoming Events and Quick Links"
       >
         <div
-          className="h-full w-full transition-transform duration-300 ease-out motion-reduce:transition-none"
-          style={{ transform: `translateY(-${slide * 100}%)` }}
+          className={`flex w-full items-start ${
+            dragging ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'
+          }`}
+          style={{ transform: `translate3d(calc(-${slide * 100}% + ${dragOffset}px), 0, 0)` }}
         >
           {/* Slide 0: Upcoming Events */}
-          <div className="flex h-full w-full flex-col px-4 py-3 pr-10">
+          <div
+            className={`flex w-full shrink-0 flex-col px-4 pt-3 pb-1.5 ${
+              slide !== 0 && !dragging ? 'max-h-0 overflow-hidden py-0' : ''
+            }`}
+          >
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5">
                 <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
-                <h2 className="whitespace-nowrap text-xs font-bold tracking-wider text-[#F4F4F6]">
-                  近期行程
+                <h2 className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-widest text-[#F4F4F6]">
+                  UPCOMING EVENTS
                 </h2>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  id="home-events-limit-btn"
+                  aria-expanded={showLimitPicker}
+                  aria-label="Choose number of upcoming events to show"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback, 8)
+                    setShowLimitPicker((v) => !v)
+                  }}
+                  className={`inline-flex min-h-[30px] items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums transition-colors ${
+                    showLimitPicker
+                      ? 'bg-[#3B96F3] text-white'
+                      : 'bg-[#1C1C21] text-[#D4D4D8] hover:bg-[#24242C]'
+                  }`}
+                >
+                  Show {eventsLimit}
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1090,12 +1225,12 @@ export function MidSwipeCard({
                   className="inline-flex min-h-[30px] items-center gap-1 whitespace-nowrap rounded-full bg-[#F4F4F6] px-2.5 py-1 text-xs font-bold text-[#09090B] hover:opacity-90"
                 >
                   <Plus className="h-3 w-3 shrink-0 stroke-[2.5]" />
-                  <span>行程</span>
+                  <span>Event</span>
                 </button>
                 <button
                   type="button"
                   disabled={loadingEvents}
-                  aria-label="重新整理近期行程"
+                  aria-label="Refresh upcoming events"
                   onClick={() => {
                     triggerHaptic(settings.hapticFeedback, 8)
                     void refreshEvents()
@@ -1107,12 +1242,42 @@ export function MidSwipeCard({
               </div>
             </div>
 
+            {showLimitPicker && (
+              <div
+                className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[#18181D] p-1.5"
+                role="group"
+                aria-label="Upcoming events count"
+              >
+                <span className="pl-1.5 text-[11px] font-bold text-[#8E9297]">Show</span>
+                <div className="grid flex-1 grid-cols-5 gap-1">
+                  {UPCOMING_EVENTS_LIMIT_OPTIONS.map((count) => {
+                    const active = eventsLimit === count
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => handleSelectLimit(count)}
+                        className={`min-h-[32px] rounded-lg text-xs font-bold tabular-nums transition-colors ${
+                          active
+                            ? 'bg-[#F4F4F6] text-[#09090B]'
+                            : 'bg-[#121216] text-[#A1A1AA] hover:text-[#F4F4F6]'
+                        }`}
+                      >
+                        {count}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
             {visibleEvents.length > 0 ? (
-              <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
+              <div className="flex flex-col gap-1.5">
                 {visibleEvents.map((ev, idx) => (
                   <div
                     key={`${ev.title}-${ev.timeLabel ?? ''}-${idx}`}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-xl bg-[#18181D] px-3 py-1.5"
+                    className="flex min-h-[48px] min-w-0 items-center justify-between gap-2.5 rounded-xl bg-[#18181D] px-3 py-2"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold leading-snug text-[#F4F4F6]">
@@ -1133,20 +1298,24 @@ export function MidSwipeCard({
                 ))}
               </div>
             ) : (
-              <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-[#18181D]/60 px-3 text-center">
-                <p className="text-sm font-bold text-[#D4D4D8]">近期沒有行程</p>
-                <p className="text-xs text-[#8E9297]">點擊右上角「+ 行程」快速新增</p>
+              <div className="flex min-h-[128px] flex-col items-center justify-center gap-1 rounded-2xl bg-[#18181D]/60 px-3 text-center">
+                <p className="text-sm font-bold text-[#D4D4D8]">No upcoming events</p>
+                <p className="text-xs text-[#8E9297]">Tap &ldquo;+ Event&rdquo; to add one</p>
               </div>
             )}
           </div>
 
           {/* Slide 1: Quick Links */}
-          <div className="flex h-full w-full flex-col px-4 py-3 pr-10">
+          <div
+            className={`flex w-full shrink-0 flex-col px-4 pt-3 pb-1.5 ${
+              slide !== 1 && !dragging ? 'max-h-0 overflow-hidden py-0' : ''
+            }`}
+          >
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5">
                 <Link2 className="h-3.5 w-3.5 shrink-0 text-[#34C77B]" />
-                <h2 className="whitespace-nowrap text-xs font-bold tracking-wider text-[#F4F4F6]">
-                  常用網站
+                <h2 className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-widest text-[#F4F4F6]">
+                  QUICK LINKS
                 </h2>
               </div>
               <button
@@ -1157,19 +1326,19 @@ export function MidSwipeCard({
                 }}
                 className="min-h-[30px] shrink-0 whitespace-nowrap rounded-full bg-[#1C1C21] px-3 py-1 text-xs font-bold text-[#D4D4D8] hover:bg-[#24242C]"
               >
-                編輯
+                Edit
               </button>
             </div>
 
             {visibleLinks.length > 0 ? (
-              <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2">
+              <div className="grid grid-cols-2 content-start gap-2">
                 {visibleLinks.map((link, idx) => (
                   <a
                     key={`${link.url}-${idx}`}
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[42px] min-w-0 items-center justify-between gap-1.5 rounded-xl bg-[#18181D] px-3 py-2 transition-colors hover:bg-[#22222B]"
+                    className="flex min-h-[44px] min-w-0 items-center justify-between gap-1.5 rounded-xl bg-[#18181D] px-3 py-2 transition-colors hover:bg-[#22222B]"
                   >
                     <span className="truncate text-xs font-bold text-[#F4F4F6]">{link.name}</span>
                     <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#8E9297]" />
@@ -1177,18 +1346,18 @@ export function MidSwipeCard({
                 ))}
               </div>
             ) : (
-              <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-[#18181D]/60 px-3 text-center">
-                <p className="text-sm font-bold text-[#D4D4D8]">尚未設定常用網站</p>
-                <p className="text-xs text-[#8E9297]">點擊右上角「編輯」新增連結</p>
+              <div className="flex min-h-[128px] flex-col items-center justify-center gap-1 rounded-2xl bg-[#18181D]/60 px-3 text-center">
+                <p className="text-sm font-bold text-[#D4D4D8]">No quick links yet</p>
+                <p className="text-xs text-[#8E9297]">Tap &ldquo;Edit&rdquo; to add links</p>
               </div>
             )}
           </div>
         </div>
 
-        <VerticalPagerDots
+        <HorizontalPagerDots
           activeSlide={slide}
           onSelect={handleSelectSlide}
-          labels={['顯示近期行程', '顯示常用網站']}
+          labels={['Show Upcoming Events', 'Show Quick Links']}
         />
       </section>
 

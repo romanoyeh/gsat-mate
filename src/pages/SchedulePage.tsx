@@ -37,13 +37,13 @@ export function SchedulePage({
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-4 safe-pt space-y-4 animate-page-in">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-[#F4F4F6]">
-          {activeTab === 'timetable' ? '課表' : '行程'}
+          {activeTab === 'timetable' ? 'Schedule' : 'Add Event'}
         </h1>
       </header>
 
       <div
         role="tablist"
-        aria-label="課表與行程切換"
+        aria-label="Schedule and Event view switcher"
         className="grid grid-cols-2 gap-1 rounded-2xl bg-[#16161A] p-1 border border-white/[0.06]"
       >
         <button
@@ -57,7 +57,7 @@ export function SchedulePage({
               : 'text-[#8E9297] hover:text-[#F4F4F6]'
           }`}
         >
-          週課表
+          Timetable
         </button>
         <button
           type="button"
@@ -70,7 +70,7 @@ export function SchedulePage({
               : 'text-[#8E9297] hover:text-[#F4F4F6]'
           }`}
         >
-          新增行程
+          Add Event
         </button>
       </div>
 

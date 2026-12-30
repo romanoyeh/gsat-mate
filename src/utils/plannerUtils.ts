@@ -24,7 +24,7 @@ const PLANNER_SECTIONS: readonly PlannerSectionKey[] = [
   'widgets',
 ]
 
-const WEEKDAY_LABELS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'] as const
+const WEEKDAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const
 
 const CODE39_PATTERNS: Record<string, string> = {
   '0': 'nnnwwnwnn',
@@ -234,6 +234,12 @@ export function normalizePlannerState(raw?: Partial<PlannerState> | null): Plann
       ? src.selectedCalendarId.trim()
       : DEFAULT_PLANNER_STATE.selectedCalendarId
 
+  const upcomingEventsLimitRaw =
+    typeof src.upcomingEventsLimit === 'number' && Number.isFinite(src.upcomingEventsLimit)
+      ? Math.round(src.upcomingEventsLimit)
+      : DEFAULT_PLANNER_STATE.upcomingEventsLimit
+  const upcomingEventsLimit = Math.max(1, Math.min(10, upcomingEventsLimitRaw))
+
   const normalized: PlannerState = {
     timetable: normalizeTimetableMatrix(src.timetable),
     swaps: normalizeSwaps(src.swaps),
@@ -255,6 +261,7 @@ export function normalizePlannerState(raw?: Partial<PlannerState> | null): Plann
       (id) => id.trim().length > 0,
     ),
     selectedCalendarId,
+    upcomingEventsLimit,
     gasApiUrl,
     sectionUpdatedAt: normalizeSectionTimestamps(src.sectionUpdatedAt),
   }
@@ -423,10 +430,12 @@ export function computeNextClassStatus(params: {
       const next = todayClasses[i + 1]
       return {
         mode: 'ongoing',
-        headerLabel: '上課中',
-        periodLabel: `${entry.label} ${entry.start}-${entry.end}`,
+        headerLabel: 'NOW IN CLASS',
+        periodLabel: `P${entry.periodIdx + 1} · ${entry.start}`,
         subject: entry.subject,
-        followingText: next ? `下一節：${next.subject} (${next.start})` : '今日最後一堂課',
+        followingText: next
+          ? `P${next.periodIdx + 1} ${next.subject} (${next.start})`
+          : 'Last class today',
         accentColor: subjectColors[entry.subject] || '#3B96F3',
       }
     }
@@ -438,10 +447,12 @@ export function computeNextClassStatus(params: {
       const after = todayClasses[i + 1]
       return {
         mode: 'next',
-        headerLabel: '下一堂課',
-        periodLabel: `${entry.label} ${entry.start}-${entry.end}`,
+        headerLabel: 'NEXT CLASS',
+        periodLabel: `P${entry.periodIdx + 1} · ${entry.start}`,
         subject: entry.subject,
-        followingText: after ? `接著：${after.subject} (${after.start})` : '今日僅剩此堂課',
+        followingText: after
+          ? `P${after.periodIdx + 1} ${after.subject} (${after.start})`
+          : 'Last class today',
         accentColor: subjectColors[entry.subject] || '#3B96F3',
       }
     }
@@ -463,32 +474,32 @@ export function computeNextClassStatus(params: {
     const targetDay = targetDate.getDay()
     let headerLabel: string
     if ((todayDay === 5 || todayDay === 6 || todayDay === 0) && targetDay === 1) {
-      headerLabel = '週一首節'
+      headerLabel = 'MON FIRST'
     } else if (offset === 1) {
-      headerLabel = '明日首節'
+      headerLabel = 'TOMORROW FIRST'
     } else {
-      headerLabel = `${WEEKDAY_LABELS[targetDay]}首節`
+      headerLabel = `${WEEKDAY_LABELS[targetDay]} FIRST`
     }
 
     return {
       mode: 'upcoming_day',
       headerLabel,
-      periodLabel: `${first.label} ${first.start}-${first.end}`,
+      periodLabel: `P${first.periodIdx + 1} · ${first.start}`,
       subject: first.subject,
       followingText:
         dayClasses.length > 1
-          ? `接著：${dayClasses[1].subject} (${dayClasses[1].start})`
-          : `共 ${dayClasses.length} 堂課`,
+          ? `Then: P${dayClasses[1].periodIdx + 1} ${dayClasses[1].subject}`
+          : `${dayClasses.length} class${dayClasses.length > 1 ? 'es' : ''}`,
       accentColor: subjectColors[first.subject] || '#3B96F3',
     }
   }
 
   return {
     mode: 'free',
-    headerLabel: '課表',
-    periodLabel: '無課程',
-    subject: '自由時間',
-    followingText: '點此查看週課表',
+    headerLabel: 'TIMETABLE',
+    periodLabel: 'NO CLASSES',
+    subject: 'Free',
+    followingText: 'Tap for timetable',
     accentColor: '#34C77B',
   }
 }
@@ -586,6 +597,7 @@ export function mergePlannerStates(local: PlannerState, remote: PlannerState): P
     carrierCode: widgetsSrc.carrierCode,
     quickLinks: widgetsSrc.quickLinks.map((link) => ({ ...link })),
     visibleCalendarIds: [...widgetsSrc.visibleCalendarIds],
+    upcomingEventsLimit: widgetsSrc.upcomingEventsLimit,
     gasApiUrl: widgetsSrc.gasApiUrl,
     legacyAllInOneImported: Boolean(l.legacyAllInOneImported || r.legacyAllInOneImported),
     sectionUpdatedAt,

@@ -20,7 +20,7 @@ export function RecordsPage({
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-4 safe-pt space-y-3">
       <div
         role="tablist"
-        aria-label="紀錄檢視切換"
+        aria-label="Records view switcher"
         className="grid grid-cols-2 gap-1 rounded-2xl border border-white/[0.065] bg-[#131316] p-1"
       >
         <button
@@ -34,7 +34,7 @@ export function RecordsPage({
               : 'text-[#8E9297] hover:text-[#F4F4F6]'
           }`}
         >
-          歷史
+          History
         </button>
         <button
           type="button"
@@ -47,7 +47,7 @@ export function RecordsPage({
               : 'text-[#8E9297] hover:text-[#F4F4F6]'
           }`}
         >
-          統計
+          Stats
         </button>
       </div>
 

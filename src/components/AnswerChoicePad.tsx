@@ -74,7 +74,7 @@ export function AnswerChoicePad({
       {mode === 'multi' && (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#18181D] px-4 py-2.5">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <span className="text-xs font-semibold text-[#71717A]">已選</span>
+            <span className="text-xs font-semibold text-[#71717A]">Selected</span>
             {selectedList.length > 0 ? (
               <span className="text-base font-extrabold text-white tracking-wide">
                 {selectedList.join(' + ')}
@@ -93,7 +93,7 @@ export function AnswerChoicePad({
               className="tap-target shrink-0 inline-flex items-center gap-1 rounded-xl bg-white/12 px-3 py-1.5 text-xs font-bold text-white"
             >
               <Eraser className="h-3.5 w-3.5 shrink-0" />
-              <span>清除</span>
+              <span>Clear</span>
             </button>
           )}
         </div>
@@ -108,7 +108,7 @@ export function AnswerChoicePad({
               type="button"
               role={mode === 'single' ? 'radio' : 'checkbox'}
               aria-checked={isSelected}
-              aria-label={`選項 ${letter}`}
+              aria-label={`Option ${letter}`}
               onClick={() => handleToggle(letter)}
               className={`tap-target flex items-center justify-center gap-1.5 rounded-2xl font-bold transition-colors ${buttonHeight} ${
                 isSelected
@@ -134,7 +134,7 @@ export function AnswerChoicePad({
             className="tap-target inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]"
           >
             <Eraser className="h-3.5 w-3.5 shrink-0" />
-            <span>清除</span>
+            <span>Clear</span>
           </button>
         </div>
       )}

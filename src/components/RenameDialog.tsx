@@ -15,9 +15,9 @@ interface RenameDialogProps {
 
 function RenameDialogForm({
   title,
-  label = '新名稱',
+  label = 'New name',
   initialValue,
-  placeholder = '請輸入名稱',
+  placeholder = 'Enter name',
   helperText,
   onConfirm,
   onCancel,
@@ -66,7 +66,7 @@ function RenameDialogForm({
           <button
             type="button"
             onClick={onCancel}
-            aria-label="關閉"
+            aria-label="Close"
             className="tap-target flex h-9 w-9 items-center justify-center rounded-full bg-[#1C1C1E] text-zinc-400"
           >
             <X className="h-4 w-4" />
@@ -94,14 +94,14 @@ function RenameDialogForm({
             onClick={onCancel}
             className="tap-target rounded-2xl bg-[#1C1C1E] border border-white/10 py-3 text-sm font-bold text-white"
           >
-            取消
+            Cancel
           </button>
           <button
             type="submit"
             disabled={!trimmed || saving}
             className="tap-target rounded-2xl bg-white py-3 text-sm font-bold text-black disabled:opacity-40"
           >
-            {saving ? '儲存中…' : '儲存'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </form>

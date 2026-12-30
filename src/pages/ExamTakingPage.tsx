@@ -88,7 +88,6 @@ export function ExamTakingPage({
     currentIndexRef.current = currentIndex
   }, [currentIndex])
 
-  // Settle timer cleanly if unmounted via browser back / hashchange (screen-off keeps component mounted)
   useEffect(() => {
     return () => {
       if (!isGradedReviewRef.current && runStartMsRef.current !== null) {
@@ -109,7 +108,6 @@ export function ExamTakingPage({
       return
     }
 
-    // Reuse persisted timerRunningSince if app was killed/reloaded while screen was off
     const persistedStart = runStartMsRef.current
     const startMs = persistedStart ?? Date.now()
     const baseSec = persistedStart ? baseElapsedSecRef.current : elapsedSecRef.current
@@ -206,7 +204,7 @@ export function ExamTakingPage({
       elapsedSec: 0,
       timerRunningSince: null,
     })
-    flashSaved('已歸零')
+    flashSaved('Reset')
   }
 
   const goToIndex = (nextIdx: number) => {
@@ -226,7 +224,7 @@ export function ExamTakingPage({
   const remainingSec = Math.max(0, exam.timerDurationSec - elapsedSec)
   const isOvertime = exam.timerEnabled && elapsedSec >= exam.timerDurationSec
 
-  const flashSaved = (label = '已存') => {
+  const flashSaved = (label = 'Saved') => {
     setJustSavedText(label)
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
     saveTimerRef.current = window.setTimeout(() => setJustSavedText(''), 1200)
@@ -243,7 +241,7 @@ export function ExamTakingPage({
   ) => {
     if (!question) return
     await updateQuestionConfigInExam(exam.id, question.id, patch)
-    flashSaved('已切換')
+    flashSaved('Updated')
   }
 
   const [customNewQNum, setCustomNewQNum] = useState<string>('')
@@ -263,7 +261,7 @@ export function ExamTakingPage({
     const updated = await appendQuestionToExam(exam.id, targetNum)
     if (updated) {
       setCustomNewQNum('')
-      flashSaved(`+第${targetNum}題`)
+      flashSaved(`+Q${targetNum}`)
     }
   }
 
@@ -276,7 +274,7 @@ export function ExamTakingPage({
       if (updated.questions.length <= 1) {
         setSheetDeleteMode(false)
       }
-      flashSaved(`已刪第${target.number}題`)
+      flashSaved(`Deleted Q${target.number}`)
     }
   }
 
@@ -319,7 +317,7 @@ export function ExamTakingPage({
           onClick={onBack}
           className="tap-target rounded-2xl bg-white px-6 py-3 text-black font-bold"
         >
-          返回首頁
+          Back Home
         </button>
       </div>
     )
@@ -327,12 +325,12 @@ export function ExamTakingPage({
 
   const shortType =
     question.type === 'single'
-      ? '單選'
+      ? 'Single'
       : question.type === 'multi'
-        ? '多選'
+        ? 'Multi'
         : question.type === 'math_fill'
-          ? '選填'
-          : '手寫'
+          ? 'Fill-in'
+          : 'Written'
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
@@ -343,7 +341,7 @@ export function ExamTakingPage({
           <button
             type="button"
             onClick={handleExit}
-            aria-label="返回"
+            aria-label="Back"
             className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black dark:text-white"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -379,7 +377,7 @@ export function ExamTakingPage({
             onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
             className="tap-target shrink-0 rounded-2xl bg-[#3B96F3] px-3.5 py-2 text-xs font-bold text-white"
           >
-            {isGradedReview ? '回報告' : '對答案'}
+            {isGradedReview ? 'Result' : 'Check Key'}
           </button>
         </div>
 
@@ -400,7 +398,7 @@ export function ExamTakingPage({
               }`}
             >
               <SquareCheckBig className="h-3.5 w-3.5 shrink-0" />
-              <span>單題</span>
+              <span>Single</span>
             </button>
             <button
               type="button"
@@ -416,20 +414,20 @@ export function ExamTakingPage({
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
-              <span>答案卡</span>
+              <span>Sheet</span>
             </button>
           </div>
 
           {isGradedReview ? (
             <span className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#3B96F3]/[0.16] px-3 py-1.5 text-xs font-bold text-[#60A5FA]">
-              修改中
+              Editing
             </span>
           ) : exam.timerEnabled ? (
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => void handleTogglePause()}
-                aria-label={timerPaused ? '繼續計時' : '暫停計時'}
+                aria-label={timerPaused ? 'Resume timer' : 'Pause timer'}
                 className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums ${
                   isOvertime
                     ? 'bg-[#EA4335]/[0.18] text-[#F87171]'
@@ -441,7 +439,7 @@ export function ExamTakingPage({
                 <Clock className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {isOvertime
-                    ? `超時 +${formatSeconds(elapsedSec - exam.timerDurationSec)}`
+                    ? `OT +${formatSeconds(elapsedSec - exam.timerDurationSec)}`
                     : formatSeconds(remainingSec)}
                 </span>
                 {timerPaused ? (
@@ -454,7 +452,7 @@ export function ExamTakingPage({
                 <button
                   type="button"
                   onClick={() => void handleResetTimer()}
-                  aria-label="重設計時"
+                  aria-label="Reset timer"
                   className="min-h-[40px] min-w-[40px] shrink-0 inline-flex items-center justify-center rounded-xl bg-[#16161A] text-zinc-300"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
@@ -488,7 +486,7 @@ export function ExamTakingPage({
                 </span>
                 {question.includeInScore && question.type !== 'handwritten_skip' && (
                   <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93] tabular-nums">
-                    {question.points} 分
+                    {question.points} pts
                   </span>
                 )}
               </div>
@@ -501,13 +499,13 @@ export function ExamTakingPage({
                     className="tap-target shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-black/6 dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                    <span>題型</span>
+                    <span>Type</span>
                   </button>
                 )}
                 {canDeleteQuestionFromExam(exam, question.id) && (
                   <button
                     type="button"
-                    aria-label={`刪除第 ${question.number} 題`}
+                    aria-label={`Delete Q${question.number}`}
                     onClick={() => {
                       triggerHaptic(settings.hapticFeedback)
                       setDeleteTarget(question)
@@ -532,7 +530,7 @@ export function ExamTakingPage({
             {question.type === 'handwritten_skip' ? (
               <div className="rounded-2xl bg-black/5 dark:bg-[#2C2C2E] py-8 px-4 text-center space-y-2">
                 <PenLine className="h-7 w-7 mx-auto text-neutral-500 dark:text-[#AEAEB2]" />
-                <div className="text-base font-bold text-black dark:text-white">紙本手寫</div>
+                <div className="text-base font-bold text-black dark:text-white">Written on paper</div>
               </div>
             ) : question.type === 'math_fill' ? (
               <MathKeypad
@@ -543,7 +541,7 @@ export function ExamTakingPage({
                   void updateQuestionConfigInExam(exam.id, question.id, {
                     subFields: buildMathSubFields(question.number, nextCount),
                   })
-                  flashSaved(`${nextCount} 欄`)
+                  flashSaved(`${nextCount} blanks`)
                 }}
                 defaultMode={settings.defaultMathInputMode}
                 hapticEnabled={settings.hapticFeedback}
@@ -560,17 +558,16 @@ export function ExamTakingPage({
             )}
           </div>
         ) : (
-          /* Mode 2: Full Page Answer Sheet Grid (Zero Overlapping Badges!) */
           <div className="space-y-4">
             <div className="card-apple px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <span className="inline-flex items-center gap-1 text-neutral-500 dark:text-[#AEAEB2]">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-neutral-400 inline-block" />
-                  未答
+                  Blank
                 </span>
                 <span className="inline-flex items-center gap-1 text-white">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white inline-block" />
-                  已答
+                  Done
                 </span>
                 <span className="inline-flex items-center gap-1 text-[#F5B82E]">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F5B82E] inline-block" />
@@ -591,25 +588,25 @@ export function ExamTakingPage({
                   }`}
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>{sheetDeleteMode ? '完成刪除' : '刪除題目'}</span>
+                  <span>{sheetDeleteMode ? 'Done' : 'Delete Q'}</span>
                 </button>
               )}
             </div>
 
             {sheetDeleteMode && (
               <div className="rounded-2xl bg-[#EA4335]/[0.15] px-3.5 py-2 text-xs font-bold text-[#FCA5A5] text-center">
-                點題號刪除
+                Tap a question tile to delete
               </div>
             )}
 
-            <div className="grid grid-cols-5 gap-2" role="grid" aria-label="答案卡">
+            <div className="grid grid-cols-5 gap-2" role="grid" aria-label="Answer sheet">
               {exam.questions.map((q, idx) => {
                 const isHandwritten = q.type === 'handwritten_skip'
                 const filled = isAnswerFilled(q.userAnswer)
                 const isCurrent = idx === safeIndex
                 const canDeleteTile = canDeleteQuestionFromExam(exam, q.id)
                 const shortAns = isHandwritten
-                  ? '手寫'
+                  ? 'Write'
                   : filled
                     ? formatAnswerDisplay(q.userAnswer, q)
                     : '—'
@@ -664,7 +661,7 @@ export function ExamTakingPage({
                                 : 'bg-white/10 text-zinc-300'
                           }`}
                         >
-                          多
+                          M
                         </span>
                       )}
                     </span>
@@ -679,7 +676,7 @@ export function ExamTakingPage({
                               : 'opacity-75'
                       }`}
                     >
-                      {sheetDeleteMode ? '✕ 刪除' : q.flagged ? `⚑ ${shortAns}` : shortAns}
+                      {sheetDeleteMode ? '✕ Del' : q.flagged ? `⚑ ${shortAns}` : shortAns}
                     </span>
                   </button>
                 )
@@ -690,7 +687,7 @@ export function ExamTakingPage({
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  aria-label="減少新增題號"
+                  aria-label="Decrease new question number"
                   onClick={() => {
                     triggerHaptic(settings.hapticFeedback)
                     const cur = Number.parseInt(customNewQNum || String(defaultNextQNum), 10)
@@ -705,7 +702,7 @@ export function ExamTakingPage({
                 </button>
                 <input
                   type="text"
-                  aria-label="自訂新增題號"
+                  aria-label="New question number"
                   value={customNewQNum}
                   onChange={(e) => setCustomNewQNum(e.target.value)}
                   placeholder={String(defaultNextQNum)}
@@ -713,7 +710,7 @@ export function ExamTakingPage({
                 />
                 <button
                   type="button"
-                  aria-label="增加新增題號"
+                  aria-label="Increase new question number"
                   onClick={() => {
                     triggerHaptic(settings.hapticFeedback)
                     const cur = Number.parseInt(customNewQNum || String(defaultNextQNum), 10)
@@ -731,7 +728,7 @@ export function ExamTakingPage({
                 className="tap-target flex-1 rounded-xl bg-[#F4F4F6] px-3 py-2.5 text-sm font-bold text-[#09090B] flex items-center justify-center gap-1"
               >
                 <Plus className="h-4 w-4 shrink-0" />
-                <span>第 {customNewQNum.trim() || defaultNextQNum} 題</span>
+                <span>Add Q{customNewQNum.trim() || defaultNextQNum}</span>
               </button>
             </div>
 
@@ -741,14 +738,14 @@ export function ExamTakingPage({
               className="tap-target w-full rounded-2xl bg-[#3B96F3] px-5 py-4 text-base font-bold text-white flex items-center justify-center gap-2"
             >
               <ListChecks className="h-5 w-5 shrink-0" />
-              <span>{isGradedReview ? '回報告' : '輸入解答'}</span>
+              <span>{isGradedReview ? 'Back to Result' : 'Enter Answer Key'}</span>
             </button>
           </div>
         )}
         </div>
       </main>
 
-      {/* Clean Bottom Navigation Bar */}
+      {/* Bottom Navigation Bar */}
       {viewMode === 'single' && (
         <footer className="ios-glass-bar shrink-0 w-full z-20 px-4 pt-2 safe-bottom-nav">
           <div className="mx-auto max-w-xl grid grid-cols-3 gap-2.5">
@@ -763,7 +760,7 @@ export function ExamTakingPage({
               className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#1C1C21] px-3 py-3.5 text-base font-bold text-[#F4F4F6] disabled:opacity-30"
             >
               <ChevronLeft className="h-5 w-5 shrink-0" />
-              <span>上一題</span>
+              <span>Prev</span>
             </button>
 
             <button
@@ -778,7 +775,7 @@ export function ExamTakingPage({
               }`}
             >
               <Flag className={`h-4 w-4 shrink-0 ${question.flagged ? 'fill-current' : ''}`} />
-              <span>{question.flagged ? '已標記' : '標記'}</span>
+              <span>{question.flagged ? 'Flagged' : 'Flag'}</span>
             </button>
 
             {safeIndex < exam.questions.length - 1 ? (
@@ -791,7 +788,7 @@ export function ExamTakingPage({
                 }}
                 className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#F4F4F6] px-3 py-3.5 text-base font-bold text-[#09090B]"
               >
-                <span>下一題</span>
+                <span>Next</span>
                 <ChevronRight className="h-5 w-5 shrink-0" />
               </button>
             ) : (
@@ -801,7 +798,7 @@ export function ExamTakingPage({
                 onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
                 className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#3B96F3] px-3 py-3.5 text-base font-bold text-white"
               >
-                <span>{isGradedReview ? '回報告' : '對答案'}</span>
+                <span>{isGradedReview ? 'Result' : 'Check Key'}</span>
                 <ChevronRight className="h-5 w-5 shrink-0" />
               </button>
             )}
@@ -811,10 +808,10 @@ export function ExamTakingPage({
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={`刪除第 ${deleteTarget?.number ?? ''} 題？`}
-        description="將永久移除此題與其作答紀錄，無法復原。"
-        confirmLabel="刪除題目"
-        cancelLabel="取消"
+        title={`Delete Q${deleteTarget?.number ?? ''}?`}
+        description="This permanently removes the question and its answer."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         danger
         onConfirm={async () => {
           if (!deleteTarget) return

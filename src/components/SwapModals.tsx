@@ -20,7 +20,7 @@ import {
   parseLocalDateString,
 } from '../utils/plannerUtils'
 
-const SHORT_WEEKDAYS = ['一', '二', '三', '四', '五'] as const
+const SHORT_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const
 
 type SwapMode = 'two' | 'multi'
 
@@ -79,10 +79,10 @@ function formatShortDate(dateStr: string): string {
 
 function getWeekdayBadge(dateStr: string): string {
   const idx = getWeekdayIndex(dateStr)
-  if (idx >= 0) return `週${SHORT_WEEKDAYS[idx]}`
+  if (idx >= 0) return SHORT_WEEKDAYS[idx]
   const parsed = parseLocalDateString(dateStr)
   if (!parsed) return ''
-  return parsed.getDay() === 6 ? '週六' : '週日'
+  return parsed.getDay() === 6 ? 'Sat' : 'Sun'
 }
 
 function isDarkHex(hex: string): boolean {
@@ -112,7 +112,7 @@ function SlotPreviewBadge({
   if (!dateObj) {
     return (
       <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
-        尚未選擇有效日期
+        Select a valid date
       </span>
     )
   }
@@ -122,7 +122,7 @@ function SlotPreviewBadge({
     return (
       <span className="inline-flex items-center gap-1 rounded-lg bg-[#EA4335]/15 px-2 py-0.5 text-xs font-medium text-[#FCA5A5]">
         <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-        {getWeekdayBadge(date)} 非上課日（請選週一至週五）
+        {getWeekdayBadge(date)} is not a school day (Mon–Fri only)
       </span>
     )
   }
@@ -141,7 +141,7 @@ function SlotPreviewBadge({
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <span className="text-zinc-400 tabular-nums">
-        週{SHORT_WEEKDAYS[dayIdx]} P{period}
+        {SHORT_WEEKDAYS[dayIdx]} P{period}
         {slotTime?.start ? ` ${slotTime.start}` : ''}
       </span>
       <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-2 py-0.5 font-semibold text-[#F4F4F6]">
@@ -149,11 +149,11 @@ function SlotPreviewBadge({
           className="h-2 w-2 rounded-full shrink-0"
           style={{ backgroundColor: dotColor }}
         />
-        {effective.subject || '空堂'}
+        {effective.subject || 'Empty'}
       </span>
       {effective.swapped && (
         <span className="inline-flex items-center gap-1 rounded-lg bg-[#F5B82E]/[0.14] px-2 py-0.5 font-medium text-[#FBBF24]">
-          已調課{baseSubject && baseSubject !== effective.subject ? `（原 ${baseSubject}）` : ''}
+          Swapped{baseSubject && baseSubject !== effective.subject ? ` (was ${baseSubject})` : ''}
         </span>
       )}
     </div>
@@ -192,7 +192,7 @@ function SwapSlotRow({
           <button
             type="button"
             onClick={onRemove}
-            aria-label={`刪除${label}`}
+            aria-label={`Remove ${label}`}
             className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl bg-white/[0.05] text-zinc-400 hover:bg-[#EA4335]/15 hover:text-[#FCA5A5]"
           >
             <Trash2 className="h-4 w-4" />
@@ -205,14 +205,14 @@ function SwapSlotRow({
           type="date"
           value={date}
           onChange={(e) => onDateChange(e.target.value)}
-          aria-label={`${label} 日期`}
+          aria-label={`${label} date`}
           className="min-h-[44px] w-full min-w-0 rounded-xl border border-white/[0.1] bg-[#131316] px-3 text-base font-medium text-[#F4F4F6] outline-none focus:border-[#3B96F3] tabular-nums"
         />
         <div className="relative min-w-0">
           <select
             value={period}
             onChange={(e) => onPeriodChange(Number(e.target.value))}
-            aria-label={`${label} 節次`}
+            aria-label={`${label} period`}
             className="min-h-[44px] w-full min-w-0 rounded-xl border border-white/[0.1] bg-[#131316] pl-3 pr-7 text-base font-semibold text-[#F4F4F6] outline-none focus:border-[#3B96F3] tabular-nums"
           >
             {periodOptions.map((p) => (
@@ -304,17 +304,17 @@ function SwapCreateModalContent({
     for (let i = 0; i < slots.length; i += 1) {
       const slot = slots[i]
       if (!slot.date || !parseLocalDateString(slot.date)) {
-        return '請為每個節次選擇有效的日期。'
+        return 'Select a valid date for each slot.'
       }
       if (getWeekdayIndex(slot.date) < 0) {
-        return `「${formatShortDate(slot.date)}」為周末非上課日，課表僅支援週一至週五。`
+        return `${formatShortDate(slot.date)} is on a weekend (Mon–Fri only).`
       }
       if (!Number.isInteger(slot.period) || slot.period < 1 || slot.period > totalPeriods) {
-        return `節次必須介於 P1 至 P${totalPeriods}。`
+        return `Period must be between P1 and P${totalPeriods}.`
       }
       const key = `${slot.date}__${slot.period}`
       if (seen.has(key)) {
-        return '對調／輪調的日期與節次不可重複。'
+        return 'Duplicate date and period in swap.'
       }
       seen.add(key)
     }
@@ -378,7 +378,7 @@ function SwapCreateModalContent({
       triggerHaptic(hapticFeedback)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '儲存調課紀錄失敗，請稍後再試。')
+      setError(err instanceof Error ? err.message : 'Failed to save swap.')
     } finally {
       setSaving(false)
     }
@@ -401,7 +401,7 @@ function SwapCreateModalContent({
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-4">
           <div className="min-w-0">
             <h2 id="swap-create-title" className="text-lg font-bold tracking-tight text-[#F4F4F6]">
-              新增調課
+              Swap Class
             </h2>
             {onOpenList && planner.swaps.length > 0 && (
               <button
@@ -409,7 +409,7 @@ function SwapCreateModalContent({
                 onClick={onOpenList}
                 className="mt-0.5 text-xs font-semibold text-[#FBBF24] hover:underline"
               >
-                查看現有 {planner.swaps.length} 筆調課紀錄
+                View {planner.swaps.length} active swap{planner.swaps.length > 1 ? 's' : ''}
               </button>
             )}
           </div>
@@ -417,7 +417,7 @@ function SwapCreateModalContent({
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="關閉"
+            aria-label="Close"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-[#1C1C21] text-zinc-400 hover:text-white disabled:opacity-40"
           >
             <X className="h-5 w-5" />
@@ -439,7 +439,7 @@ function SwapCreateModalContent({
               }`}
             >
               <ArrowLeftRight className="h-4 w-4 shrink-0" />
-              雙向對調
+              2-Way
             </button>
             <button
               type="button"
@@ -454,14 +454,14 @@ function SwapCreateModalContent({
               }`}
             >
               <Repeat2 className="h-4 w-4 shrink-0" />
-              多點輪調
+              Multi
             </button>
           </div>
 
           {mode === 'two' ? (
             <div className="space-y-3">
               <SwapSlotRow
-                label="節次 A（FROM）"
+                label="FROM"
                 date={fromSlot.date}
                 period={fromSlot.period}
                 totalPeriods={totalPeriods}
@@ -479,12 +479,12 @@ function SwapCreateModalContent({
               <div className="flex items-center justify-center text-zinc-500">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1C21] border border-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-400">
                   <ArrowLeftRight className="h-3.5 w-3.5 text-[#FBBF24]" />
-                  互換科目
+                  Swap subjects
                 </span>
               </div>
 
               <SwapSlotRow
-                label="節次 B（TO）"
+                label="TO"
                 date={toSlot.date}
                 period={toSlot.period}
                 totalPeriods={totalPeriods}
@@ -502,14 +502,14 @@ function SwapCreateModalContent({
           ) : (
             <div className="space-y-3">
               <p className="rounded-xl bg-white/[0.04] px-3 py-2 text-xs leading-relaxed text-zinc-400">
-                依序循環輪調：
-                {nodes.map((_, idx) => `節點 ${idx + 1}`).join(' → ')} → 節點 1
+                Rotate in order:{' '}
+                {nodes.map((_, idx) => `Node ${idx + 1}`).join(' → ')} → Node 1
               </p>
 
               {nodes.map((node, idx) => (
                 <SwapSlotRow
                   key={node.id}
-                  label={`節點 ${idx + 1}`}
+                  label={`Node ${idx + 1}`}
                   date={node.date}
                   period={node.period}
                   totalPeriods={totalPeriods}
@@ -526,21 +526,21 @@ function SwapCreateModalContent({
                 className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-white/[0.16] bg-white/[0.02] px-4 text-sm font-semibold text-[#F4F4F6] hover:bg-white/[0.05]"
               >
                 <Plus className="h-4 w-4" />
-                新增節點
+                + Node
               </button>
             </div>
           )}
 
           <div className="space-y-1.5">
             <label htmlFor="swap-note-input" className="block text-xs font-bold text-zinc-400">
-              備註（選填）
+              Note (optional)
             </label>
             <input
               id="swap-note-input"
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="例如：老師公假、考前複習調課"
+              placeholder="Reason or note..."
               maxLength={80}
               className="min-h-[44px] w-full rounded-xl border border-white/[0.1] bg-[#1C1C21] px-3.5 text-base text-[#F4F4F6] placeholder:text-zinc-500 outline-none focus:border-[#3B96F3]"
             />
@@ -564,7 +564,7 @@ function SwapCreateModalContent({
             onClick={onClose}
             className="min-h-[48px] rounded-2xl border border-white/[0.08] bg-[#1C1C21] px-4 text-base font-semibold text-[#F4F4F6] hover:bg-[#25252C] disabled:opacity-40"
           >
-            取消
+            Cancel
           </button>
           <button
             type="button"
@@ -572,7 +572,7 @@ function SwapCreateModalContent({
             onClick={() => void handleSubmit()}
             className="min-h-[48px] rounded-2xl bg-[#F4F4F6] px-4 text-base font-bold text-[#09090B] hover:opacity-90 disabled:opacity-50"
           >
-            {saving ? '儲存中…' : '儲存調課'}
+            {saving ? 'Saving...' : 'Confirm Swap'}
           </button>
         </div>
       </div>
@@ -646,7 +646,7 @@ function SwapListModalContent({
       }))
       triggerHaptic(hapticFeedback)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '刪除調課紀錄失敗，請稍後再試。')
+      setError(err instanceof Error ? err.message : 'Failed to delete swap.')
     } finally {
       setDeletingKey(null)
     }
@@ -669,11 +669,11 @@ function SwapListModalContent({
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-4">
           <div className="flex items-center gap-2 min-w-0">
             <h2 id="swap-list-title" className="text-lg font-bold tracking-tight text-[#F4F4F6]">
-              調課紀錄
+              Active Swaps
             </h2>
             {planner.swaps.length > 0 && (
               <span className="rounded-full bg-[#F5B82E]/[0.14] px-2 py-0.5 text-xs font-bold text-[#FBBF24] tabular-nums">
-                {planner.swaps.length} 筆
+                {planner.swaps.length}
               </span>
             )}
           </div>
@@ -681,7 +681,7 @@ function SwapListModalContent({
             type="button"
             disabled={Boolean(deletingKey)}
             onClick={onClose}
-            aria-label="關閉"
+            aria-label="Close"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-[#1C1C21] text-zinc-400 hover:text-white disabled:opacity-40"
           >
             <X className="h-5 w-5" />
@@ -702,9 +702,9 @@ function SwapListModalContent({
           {groups.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-[#1C1C21] px-6 py-10 text-center">
               <ArrowLeftRight className="h-8 w-8 text-zinc-600" />
-              <p className="mt-3 text-base font-semibold text-zinc-300">目前沒有調課紀錄</p>
+              <p className="mt-3 text-base font-semibold text-zinc-300">No active swaps</p>
               <p className="mt-1 text-xs text-zinc-500">
-                點擊課表頁面的「調課」即可建立雙向對調或多點輪調。
+                Tap &ldquo;Swap&rdquo; on the timetable to create a 2-way or multi-node swap.
               </p>
             </div>
           ) : (
@@ -721,10 +721,10 @@ function SwapListModalContent({
                       <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
                     )}
                     {group.kind === 'two'
-                      ? '雙向對調'
+                      ? '2-Way Swap'
                       : group.kind === 'multi'
-                        ? `多點輪調（${group.items.length} 筆）`
-                        : '單筆調課'}
+                        ? `Multi (${group.items.length})`
+                        : 'Single Swap'}
                   </span>
                   <button
                     type="button"
@@ -733,7 +733,7 @@ function SwapListModalContent({
                     className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#EA4335]/15 px-3 text-xs font-bold text-[#FCA5A5] hover:bg-[#EA4335]/25 disabled:opacity-40"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    {deletingKey === group.key ? '刪除中…' : '刪除'}
+                    {deletingKey === group.key ? 'Deleting...' : 'Delete'}
                   </button>
                 </div>
 
@@ -756,7 +756,7 @@ function SwapListModalContent({
 
                 {group.notes.length > 0 && (
                   <p className="text-xs leading-relaxed text-zinc-400">
-                    備註：{group.notes.join(' / ')}
+                    Note: {group.notes.join(' / ')}
                   </p>
                 )}
               </div>
@@ -771,7 +771,7 @@ function SwapListModalContent({
             onClick={onClose}
             className="min-h-[48px] w-full rounded-2xl bg-[#1C1C21] border border-white/[0.08] px-4 text-base font-semibold text-[#F4F4F6] hover:bg-[#25252C] disabled:opacity-40"
           >
-            關閉
+            Close
           </button>
         </div>
       </div>

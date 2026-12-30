@@ -24,7 +24,7 @@ export function MathKeypad({
   hapticEnabled = true,
 }: MathKeypadProps) {
   const fields: MathSubField[] =
-    subFields.length > 0 ? subFields : [{ id: 'main', label: '答案' }]
+    subFields.length > 0 ? subFields : [{ id: 'main', label: 'Answer' }]
 
   const [selectedFieldId, setSelectedFieldId] = useState<string>(fields[0].id)
   const [inputMode, setInputMode] = useState<MathInputMode>(defaultMode)
@@ -124,16 +124,16 @@ export function MathKeypad({
 
   return (
     <div className="space-y-3.5">
-      {/* Dynamic Sub-Field Count Adjuster (each exam/year has different blanks) */}
+      {/* Dynamic Sub-Field Count Adjuster */}
       {onChangeSubFieldCount && (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2">
           <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2]">
-            選填欄數
+            Blanks
           </span>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              aria-label="減少答案欄數"
+              aria-label="Decrease blank count"
               disabled={fields.length <= 1}
               onClick={() => {
                 triggerHaptic(hapticEnabled)
@@ -147,11 +147,11 @@ export function MathKeypad({
               data-testid="math-subfield-count"
               className="min-w-[38px] text-center text-sm font-extrabold text-black dark:text-white tabular-nums"
             >
-              {fields.length} 欄
+              {fields.length}
             </span>
             <button
               type="button"
-              aria-label="增加答案欄數"
+              aria-label="Increase blank count"
               disabled={fields.length >= 6}
               onClick={() => {
                 triggerHaptic(hapticEnabled)
@@ -165,7 +165,7 @@ export function MathKeypad({
         </div>
       )}
 
-      {/* Multi-field sub-question selector (e.g. 13-1, 13-2, 13-3) */}
+      {/* Multi-field sub-question selector */}
       {fields.length > 1 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {fields.map((field) => {
@@ -195,17 +195,17 @@ export function MathKeypad({
         </div>
       )}
 
-      {/* Authentic iOS Segmented Control: 數學鍵盤 / 分數模式 / 官方劃記 */}
+      {/* Segmented Control */}
       <div
         className="grid grid-cols-3 gap-1 rounded-[16px] bg-[#1C1C1E] border border-white/10 p-1"
         role="tablist"
-        aria-label="數學輸入模式"
+        aria-label="Math input mode"
       >
         {(
           [
-            { id: 'keypad', label: '數學鍵盤', icon: Keyboard },
-            { id: 'fraction', label: '分數模式', icon: Divide },
-            { id: 'bubble', label: '官方劃記', icon: Grid3X3 },
+            { id: 'keypad', label: 'Keypad', icon: Keyboard },
+            { id: 'fraction', label: 'Fraction', icon: Divide },
+            { id: 'bubble', label: 'Bubble', icon: Grid3X3 },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon
@@ -255,22 +255,21 @@ export function MathKeypad({
             <button
               type="button"
               onClick={handleClear}
-              aria-label="清除"
+              aria-label="Clear"
               className="tap-target shrink-0 rounded-full bg-white dark:bg-[#2C2C2E] px-3.5 py-2 text-xs font-bold text-neutral-700 dark:text-white"
             >
-              清除
+              Clear
             </button>
           )}
         </div>
       ) : (
-        /* Dedicated Fraction Input Display */
         <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#141416] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">符號</span>
+            <span className="text-xs font-semibold text-neutral-500 dark:text-[#8E8E93]">Sign</span>
             <div className="flex gap-1.5">
               {(
                 [
-                  { val: '', label: '正' },
+                  { val: '', label: '+' },
                   { val: '-', label: '−' },
                   { val: '±', label: '±' },
                 ] as const
@@ -317,7 +316,7 @@ export function MathKeypad({
               >
                 {fractionParts.numerator || (
                   <span className="text-sm font-normal text-neutral-400 dark:text-[#8E8E93]">
-                    分子
+                    Num
                   </span>
                 )}
               </button>
@@ -336,7 +335,7 @@ export function MathKeypad({
               >
                 {fractionParts.denominator || (
                   <span className="text-sm font-normal text-neutral-400 dark:text-[#8E8E93]">
-                    分母
+                    Den
                   </span>
                 )}
               </button>
@@ -347,14 +346,13 @@ export function MathKeypad({
 
       {/* Input Interface Body */}
       {inputMode === 'bubble' ? (
-        /* Official CEEC Answer Sheet Bubble Grid */
         <div className="rounded-2xl border border-black/8 dark:border-white/10 bg-[#F2F2F7] dark:bg-[#141416] p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-black dark:text-white">官方劃記</span>
+            <span className="text-sm font-bold text-black dark:text-white">Bubble Sheet</span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                aria-label="減少劃記列數"
+                aria-label="Decrease columns"
                 onClick={() => {
                   triggerHaptic(hapticEnabled)
                   setBubbleCols((c) => Math.max(1, c - 1))
@@ -364,11 +362,11 @@ export function MathKeypad({
                 <Minus className="h-4 w-4 mx-auto shrink-0" />
               </button>
               <span className="text-sm font-bold text-neutral-700 dark:text-neutral-200 px-1 tabular-nums">
-                {effectiveCols} 格
+                {effectiveCols} cols
               </span>
               <button
                 type="button"
-                aria-label="增加劃記列數"
+                aria-label="Increase columns"
                 onClick={() => {
                   triggerHaptic(hapticEnabled)
                   setBubbleCols((c) => Math.min(8, c + 1))
@@ -390,10 +388,10 @@ export function MathKeypad({
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2]">
-                      劃記第 {colIdx + 1} 格
+                      Slot {colIdx + 1}
                     </span>
                     <span className="text-xs font-bold text-white">
-                      {selectedToken ? `已劃記：${selectedToken}` : '未劃記'}
+                      {selectedToken ? `Selected: ${selectedToken}` : 'Empty'}
                     </span>
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
@@ -404,7 +402,7 @@ export function MathKeypad({
                           key={tok}
                           type="button"
                           onClick={() => handleBubbleTap(colIdx, tok)}
-                          aria-label={`第 ${colIdx + 1} 格劃記 ${tok}`}
+                          aria-label={`Slot ${colIdx + 1} value ${tok}`}
                           className={`tap-target rounded-full text-base font-bold border-2 transition-colors ${
                             active
                               ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
@@ -422,9 +420,7 @@ export function MathKeypad({
           </div>
         </div>
       ) : (
-        /* iPhone Calculator-inspired Tactile Math Keypad */
         <div className="space-y-2">
-          {/* Symbol row */}
           <div className="grid grid-cols-6 gap-2">
             {[
               { label: '+', token: '+' },
@@ -445,7 +441,6 @@ export function MathKeypad({
             ))}
           </div>
 
-          {/* Numeric 4-column ergonomic grid */}
           <div className="grid grid-cols-4 gap-2">
             {['7', '8', '9'].map((d) => (
               <button
@@ -460,11 +455,11 @@ export function MathKeypad({
             <button
               type="button"
               onClick={handleBackspace}
-              aria-label="刪除一字"
+              aria-label="Backspace"
               className="tap-target min-h-[56px] flex items-center justify-center gap-1 rounded-2xl bg-[#F5B82E]/[0.16] text-[#FBBF24] font-bold"
             >
               <Delete className="h-5 w-5 shrink-0" />
-              <span className="text-sm">刪除</span>
+              <span className="text-sm">Del</span>
             </button>
 
             {['4', '5', '6'].map((d) => (
@@ -480,10 +475,10 @@ export function MathKeypad({
             <button
               type="button"
               onClick={() => appendToken('/')}
-              aria-label="分數斜線"
+              aria-label="Fraction slash"
               className="tap-target min-h-[56px] rounded-2xl bg-white/14 text-base font-bold text-white"
             >
-              {inputMode === 'fraction' ? '切分母' : '/ 分數'}
+              {inputMode === 'fraction' ? 'Num/Den' : '/ Frac'}
             </button>
 
             {['1', '2', '3'].map((d) => (
@@ -499,7 +494,7 @@ export function MathKeypad({
             <button
               type="button"
               onClick={() => appendToken('.')}
-              aria-label="小數點"
+              aria-label="Decimal point"
               className="tap-target min-h-[56px] rounded-2xl bg-[#E5E5EA] dark:bg-[#3A3A3C] text-2xl font-bold text-black dark:text-white"
             >
               .
@@ -518,7 +513,7 @@ export function MathKeypad({
               className="tap-target col-span-2 min-h-[56px] flex items-center justify-center gap-1.5 rounded-2xl bg-[#E5E5EA] dark:bg-[#3A3A3C] text-sm font-bold text-neutral-800 dark:text-neutral-200"
             >
               <RotateCcw className="h-4 w-4 shrink-0" />
-              <span>清除本欄</span>
+              <span>Clear Field</span>
             </button>
           </div>
         </div>
