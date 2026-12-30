@@ -26,8 +26,13 @@ import {
   syncAndRegradeExistingExams,
   updateSettings,
 } from '../db/database'
+import { SUBJECT_LIST } from '../data/subjects'
 import type { AppSettings, FontScale, MathInputMode } from '../types/exam'
 import { getTodayDateString, triggerHaptic } from '../utils/haptics'
+import {
+  normalizeTargetSubjects,
+  toggleTargetSubject,
+} from '../utils/studyRecommendation'
 
 interface SettingsPageProps {
   settings: AppSettings
@@ -465,6 +470,44 @@ export function SettingsPage({
                 {opt.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-3 border-t border-black/6 dark:border-white/10">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-[#F4F4F6]">選考科目（每日推薦範圍）</span>
+            <span className="text-xs font-semibold text-[#8E9297]">
+              已選 {normalizeTargetSubjects(settings.targetSubjects).length} 科
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {SUBJECT_LIST.map((s) => {
+              const active = normalizeTargetSubjects(settings.targetSubjects).includes(s.id)
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    void updateSettings({
+                      targetSubjects: toggleTargetSubject(settings.targetSubjects, s.id),
+                    })
+                  }}
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
+                    active
+                      ? 'bg-[#F4F4F6] text-[#09090B]'
+                      : 'bg-[#1A1A20] text-[#8E9297]'
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: s.accentColor }}
+                  />
+                  <span>{s.shortName}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 

@@ -48,6 +48,10 @@ import {
   isQuestionAnswerComplete,
 } from '../utils/gradingEngine'
 import { compareMathAnswers, joinFractionInput, splitFractionInput } from '../utils/mathEngine'
+import {
+  computeSubjectRecommendations,
+  toggleTargetSubject,
+} from '../utils/studyRecommendation'
 
 describe('Math Normalization & Comparison Engine', () => {
   it('distinguishes positive, negative, and plus-minus signs strictly', () => {
@@ -1600,6 +1604,160 @@ describe('Cloud Sync Merge, Tombstones & Immutability', () => {
       'exam:exam_w_1',
       'wrong:exam_w_1_q1',
     ])
+  })
+})
+
+describe('Daily Subject Recommendation Engine', () => {
+  const makeExam = (overrides: Partial<ExamRecord>): ExamRecord => ({
+    id: createUid('rec'),
+    subject: 'chinese',
+    title: '測試模考',
+    examDate: '2026-12-20',
+    status: 'graded',
+    timerEnabled: false,
+    timerDurationSec: 5400,
+    elapsedSec: 0,
+    currentQuestionIndex: 0,
+    multiChoiceScoringMode: 'all_or_nothing',
+    mathEquivalentMode: true,
+    questions: [createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })],
+    createdAt: Date.UTC(2026, 11, 20, 4, 0, 0),
+    updatedAt: Date.UTC(2026, 11, 20, 5, 0, 0),
+    gradedAt: Date.UTC(2026, 11, 20, 5, 0, 0),
+    ...overrides,
+  })
+
+  it('prioritizes never-practiced subjects first, then longest-untouched subjects', () => {
+    const todayStr = '2026-12-30'
+    const exams: ExamRecord[] = [
+      makeExam({
+        subject: 'chinese',
+        examDate: '2026-12-24',
+        createdAt: Date.UTC(2026, 11, 24, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 24, 5, 0, 0),
+      }),
+      makeExam({
+        subject: 'english',
+        examDate: '2026-12-28',
+        createdAt: Date.UTC(2026, 11, 28, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 28, 5, 0, 0),
+      }),
+      makeExam({
+        subject: 'mathA',
+        examDate: '2026-12-29',
+        createdAt: Date.UTC(2026, 11, 29, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 29, 5, 0, 0),
+      }),
+      makeExam({
+        subject: 'science',
+        examDate: '2026-12-30',
+        createdAt: Date.UTC(2026, 11, 30, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 30, 5, 0, 0),
+      }),
+    ]
+
+    const rec = computeSubjectRecommendations({ exams, todayStr })
+    expect(rec.primary.subject).toBe('mathB')
+    expect(rec.primary.daysSinceLastTouch).toBeNull()
+    expect(rec.rankedTargets.map((s) => s.subject)).toEqual([
+      'mathB',
+      'chinese',
+      'english',
+      'mathA',
+      'science',
+    ])
+    expect(rec.allSubjectStats.chinese.daysSinceLastTouch).toBe(6)
+    expect(rec.allSubjectStats.chinese.freshnessLevel).toBe('overdue')
+    expect(rec.allSubjectStats.english.shortAgeLabel).toBe('2天')
+    expect(rec.allSubjectStats.mathA.shortAgeLabel).toBe('昨天')
+    expect(rec.allSubjectStats.science.shortAgeLabel).toBe('今天')
+    expect(rec.touchedTodaySubjects).toEqual(['science'])
+    expect(rec.allTargetsTouchedToday).toBe(false)
+  })
+
+  it('excludes non-target subjects and prevents removing the last remaining subject', () => {
+    const todayStr = '2026-12-30'
+    const exams: ExamRecord[] = [
+      makeExam({
+        subject: 'chinese',
+        examDate: '2026-12-25',
+        createdAt: Date.UTC(2026, 11, 25, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 25, 5, 0, 0),
+      }),
+      makeExam({
+        subject: 'english',
+        examDate: '2026-12-28',
+        createdAt: Date.UTC(2026, 11, 28, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 28, 5, 0, 0),
+      }),
+    ]
+
+    const stemTargets = toggleTargetSubject(undefined, 'mathB')
+    expect(stemTargets).not.toContain('mathB')
+    expect(toggleTargetSubject(['science'], 'science')).toEqual(['science'])
+
+    const rec = computeSubjectRecommendations({
+      exams,
+      targetSubjects: ['chinese', 'english'],
+      todayStr,
+    })
+    expect(rec.primary.subject).toBe('chinese')
+    expect(rec.rankedTargets).toHaveLength(2)
+  })
+
+  it('ignores updatedAt on graded old exams while counting in-progress updates today', () => {
+    const todayStr = '2026-12-30'
+    const oldGradedRenamedToday = makeExam({
+      subject: 'chinese',
+      status: 'graded',
+      examDate: '2026-12-20',
+      createdAt: Date.UTC(2026, 11, 20, 4, 0, 0),
+      gradedAt: Date.UTC(2026, 11, 20, 5, 0, 0),
+      updatedAt: Date.UTC(2026, 11, 30, 5, 0, 0),
+    })
+    const activeExamAnsweredToday = makeExam({
+      subject: 'mathA',
+      status: 'in_progress',
+      examDate: '2026-12-20',
+      createdAt: Date.UTC(2026, 11, 20, 4, 0, 0),
+      gradedAt: undefined,
+      updatedAt: Date.UTC(2026, 11, 30, 5, 0, 0),
+    })
+
+    const rec = computeSubjectRecommendations({
+      exams: [oldGradedRenamedToday, activeExamAnsweredToday],
+      targetSubjects: ['chinese', 'mathA'],
+      todayStr,
+    })
+    expect(rec.allSubjectStats.chinese.daysSinceLastTouch).toBe(10)
+    expect(rec.allSubjectStats.mathA.daysSinceLastTouch).toBe(0)
+    expect(rec.primary.subject).toBe('chinese')
+  })
+
+  it('detects when all target subjects have been touched today', () => {
+    const todayStr = '2026-12-30'
+    const exams: ExamRecord[] = [
+      makeExam({
+        subject: 'mathA',
+        examDate: todayStr,
+        createdAt: Date.UTC(2026, 11, 30, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 30, 5, 0, 0),
+      }),
+      makeExam({
+        subject: 'science',
+        examDate: todayStr,
+        createdAt: Date.UTC(2026, 11, 30, 4, 0, 0),
+        gradedAt: Date.UTC(2026, 11, 30, 5, 0, 0),
+      }),
+    ]
+
+    const rec = computeSubjectRecommendations({
+      exams,
+      targetSubjects: ['mathA', 'science'],
+      todayStr,
+    })
+    expect(rec.allTargetsTouchedToday).toBe(true)
+    expect(rec.primary.detailReason).toContain('狀態很棒')
   })
 })
 

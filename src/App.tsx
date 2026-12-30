@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { BarChart3, BookOpenCheck, History, Home, Settings } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CloudSyncProvider } from './cloud/cloudSync'
 import {
   createExam,
@@ -20,14 +20,20 @@ import { type AppRoute, HomePage } from './pages/HomePage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatisticsPage } from './pages/StatisticsPage'
 import { WrongQuestionsPage } from './pages/WrongQuestionsPage'
-import type { ExamRecord } from './types/exam'
+import type { ExamRecord, SubjectId } from './types/exam'
+import { ALL_SUBJECT_IDS, computeSubjectRecommendations } from './utils/studyRecommendation'
 
 function parseHashToRoute(hash: string): AppRoute {
   const clean = hash.replace(/^#\/?/, '')
   const parts = clean.split('/').filter(Boolean)
   if (parts.length === 0) return { page: 'home' }
   const [head, id] = parts
-  if (head === 'create') return { page: 'create' }
+  if (head === 'create') {
+    if (id && (ALL_SUBJECT_IDS as readonly string[]).includes(id)) {
+      return { page: 'create', initialSubject: id as SubjectId }
+    }
+    return { page: 'create' }
+  }
   if (head === 'history') return { page: 'history' }
   if (head === 'wrongs') return { page: 'wrongs' }
   if (head === 'stats') return { page: 'stats' }
@@ -43,7 +49,7 @@ function routeToHash(route: AppRoute): string {
     case 'home':
       return '#/'
     case 'create':
-      return '#/create'
+      return route.initialSubject ? `#/create/${route.initialSubject}` : '#/create'
     case 'history':
       return '#/history'
     case 'wrongs':
@@ -67,12 +73,27 @@ export function App() {
   )
   const [pwaBanner, setPwaBanner] = useState<string | null>(null)
 
-  const exams =
-    useLiveQuery(() => db.exams.orderBy('updatedAt').reverse().toArray(), []) ?? []
-  const wrongQuestions =
-    useLiveQuery(() => db.wrongQuestions.orderBy('updatedAt').reverse().toArray(), []) ?? []
+  const examsRaw = useLiveQuery(() => db.exams.orderBy('updatedAt').reverse().toArray(), [])
+  const wrongQuestionsRaw = useLiveQuery(
+    () => db.wrongQuestions.orderBy('updatedAt').reverse().toArray(),
+    [],
+  )
   const settingsRecord = useLiveQuery(() => db.settings.get('default'), [])
-  const settings = settingsRecord ? { ...DEFAULT_SETTINGS, ...settingsRecord } : DEFAULT_SETTINGS
+  const exams = useMemo(() => examsRaw ?? [], [examsRaw])
+  const wrongQuestions = useMemo(() => wrongQuestionsRaw ?? [], [wrongQuestionsRaw])
+  const settings = useMemo(
+    () => (settingsRecord ? { ...DEFAULT_SETTINGS, ...settingsRecord } : DEFAULT_SETTINGS),
+    [settingsRecord],
+  )
+  const recommendation = useMemo(
+    () =>
+      computeSubjectRecommendations({
+        exams,
+        wrongQuestions,
+        targetSubjects: settings.targetSubjects,
+      }),
+    [exams, wrongQuestions, settings.targetSubjects],
+  )
 
   // Always enforce pure-black dark mode & iPhone status bar theme-color
   useEffect(() => {
@@ -146,7 +167,12 @@ export function App() {
 
   const activeWrongBadge = wrongQuestions.filter((w) => !w.removed && !w.corrected).length
 
-  const routeKey = 'examId' in route ? `${route.page}-${route.examId}` : route.page
+  const routeKey =
+    route.page === 'create'
+      ? `create-${route.initialSubject ?? 'auto'}`
+      : 'examId' in route
+        ? `${route.page}-${route.examId}`
+        : route.page
 
   return (
     <CloudSyncProvider>
@@ -182,6 +208,8 @@ export function App() {
           <HomePage
             exams={exams}
             wrongQuestions={wrongQuestions}
+            settings={settings}
+            recommendation={recommendation}
             onNavigate={navigate}
             onLoadDemoData={handleLoadDemo}
           />
@@ -190,6 +218,8 @@ export function App() {
         {route.page === 'create' && (
           <CreateExamPage
             settings={settings}
+            initialSubject={route.initialSubject ?? recommendation.primary.subject}
+            recommendation={recommendation}
             onBack={() => navigate({ page: 'home' })}
             onCreated={handleCreatedExam}
           />

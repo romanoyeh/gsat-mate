@@ -43,6 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hapticFeedback: true,
   oneHandedLayout: true,
   customTitlePresets: DEFAULT_TITLE_PRESETS,
+  targetSubjects: ['chinese', 'english', 'mathA', 'mathB', 'science'],
   updatedAt: 0,
 }
 

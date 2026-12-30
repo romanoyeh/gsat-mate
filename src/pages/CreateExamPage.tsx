@@ -32,9 +32,12 @@ import type {
 } from '../types/exam'
 import { getGradableQuestions, inferWorkbookMeta } from '../utils/gradingEngine'
 import { getTodayDateString, triggerHaptic } from '../utils/haptics'
+import type { DailyRecommendationResult } from '../utils/studyRecommendation'
 
 interface CreateExamPageProps {
   settings: AppSettings
+  initialSubject?: SubjectId
+  recommendation?: DailyRecommendationResult
   onBack: () => void
   onCreated: (exam: ExamRecord) => Promise<void>
 }
@@ -52,18 +55,25 @@ function composeExamTitle(
   return roundNumber !== null ? `${base} 第 ${roundNumber} 回` : base
 }
 
-export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPageProps) {
-  const [subject, setSubject] = useState<SubjectId>('mathA')
-  const initialTemplates = getTemplatesForSubject('mathA')
+export function CreateExamPage({
+  settings,
+  initialSubject,
+  recommendation,
+  onBack,
+  onCreated,
+}: CreateExamPageProps) {
+  const startSubject: SubjectId = initialSubject ?? 'mathA'
+  const initialTemplates = getTemplatesForSubject(startSubject)
+  const [subject, setSubject] = useState<SubjectId>(startSubject)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(initialTemplates[0].id)
   const [selectedBook, setSelectedBook] = useState<string | null>(null)
   const [roundNumber, setRoundNumber] = useState<number | null>(null)
-  const [title, setTitle] = useState<string>(`115 學測 ${SUBJECTS.mathA.name} 模擬考`)
+  const [title, setTitle] = useState<string>(`115 學測 ${SUBJECTS[startSubject].name} 模擬考`)
   const [editingPresets, setEditingPresets] = useState<boolean>(false)
   const [newPresetText, setNewPresetText] = useState<string>('')
   const [examDate, setExamDate] = useState<string>(getTodayDateString())
   const [timerEnabled, setTimerEnabled] = useState<boolean>(true)
-  const [durationMin, setDurationMin] = useState<number>(SUBJECTS.mathA.defaultDurationMin)
+  const [durationMin, setDurationMin] = useState<number>(initialTemplates[0].durationMin)
   const [multiChoiceScoringMode, setMultiChoiceScoringMode] = useState<MultiChoiceScoringMode>(
     settings.multiChoiceScoringDefault,
   )
@@ -74,11 +84,21 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
     initialTemplates[0].buildQuestions(),
   )
   const [showEditor, setShowEditor] = useState<boolean>(false)
-  const [batchType, setBatchType] = useState<QuestionType>('single')
+  const [batchType, setBatchType] = useState<QuestionType>(
+    startSubject === 'mathA' || startSubject === 'mathB' ? 'math_fill' : 'single',
+  )
   const [batchStartNumber, setBatchStartNumber] = useState<string>('')
   const [batchCount, setBatchCount] = useState<number>(1)
-  const [batchOptionCount, setBatchOptionCount] = useState<number>(4)
-  const [batchPoints, setBatchPoints] = useState<number>(2)
+  const [batchOptionCount, setBatchOptionCount] = useState<number>(
+    startSubject === 'english' ? 4 : 5,
+  )
+  const [batchPoints, setBatchPoints] = useState<number>(
+    startSubject === 'mathA' || startSubject === 'mathB'
+      ? 5
+      : startSubject === 'english'
+        ? 1
+        : 2,
+  )
   const [submitting, setSubmitting] = useState<boolean>(false)
 
   const defaultNextNumber = (() => {
@@ -371,6 +391,11 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {SUBJECT_LIST.map((s) => {
             const active = s.id === subject
+            const stat = recommendation?.allSubjectStats[s.id]
+            const isPrimaryRec =
+              Boolean(recommendation) &&
+              s.id === recommendation?.primary.subject &&
+              !recommendation?.allTargetsTouchedToday
             return (
               <button
                 key={s.id}
@@ -396,6 +421,30 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                     </span>
                   )}
                 </div>
+                {stat && (
+                  <div className="mt-1 pl-[18px] text-[11px] font-semibold truncate">
+                    {isPrimaryRec ? (
+                      <span className="text-[#FBBF24]">
+                        今日建議 ·{' '}
+                        {stat.daysSinceLastTouch === null
+                          ? '尚未寫過'
+                          : `${stat.daysSinceLastTouch} 天未碰`}
+                      </span>
+                    ) : stat.freshnessLevel === 'today' ? (
+                      <span className="text-[#4ADE80]">今天已寫 ✓</span>
+                    ) : stat.daysSinceLastTouch === null ? (
+                      <span className="text-[#8E9297]">尚未寫過</span>
+                    ) : stat.freshnessLevel === 'overdue' ? (
+                      <span className="text-[#FBBF24]">{stat.daysSinceLastTouch} 天沒碰</span>
+                    ) : (
+                      <span className="text-[#8E9297]">
+                        {stat.daysSinceLastTouch === 1
+                          ? '昨天練過'
+                          : `${stat.daysSinceLastTouch} 天前`}
+                      </span>
+                    )}
+                  </div>
+                )}
               </button>
             )
           })}
@@ -415,10 +464,10 @@ export function CreateExamPage({ settings, onBack, onCreated }: CreateExamPagePr
                 key={tmpl.id}
                 type="button"
                 onClick={() => handleSelectTemplate(tmpl.id)}
-                className={`tap-target w-full rounded-[20px] p-4 text-left border-2 transition-colors ${
+                className={`tap-target w-full rounded-[20px] p-4 text-left transition-all ${
                   active
-                    ? 'border-white bg-[#1C1C1E]'
-                    : 'border-black/6 dark:border-white/8 bg-white dark:bg-[#1C1C1E]'
+                    ? 'bg-[#1D1D24] ring-1 ring-white/75'
+                    : 'bg-[#131316] hover:bg-[#19191E]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">

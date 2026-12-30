@@ -152,6 +152,7 @@ export interface AppSettings {
   hapticFeedback: boolean
   oneHandedLayout: boolean
   customTitlePresets?: string[]
+  targetSubjects?: SubjectId[]
   updatedAt?: number
 }
 
