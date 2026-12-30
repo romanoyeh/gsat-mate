@@ -91,14 +91,19 @@ export function parseDateToUtcDay(dateStr: string): number | null {
  * an old exam does not make it look like the subject was practiced today.
  */
 export function getEffectiveExamTouchDate(exam: ExamRecord, todayStr: string): string {
+  const hasValidExamDate = typeof exam.examDate === 'string' && DATE_PATTERN.test(exam.examDate)
+  if (exam.status === 'graded' && hasValidExamDate) {
+    return exam.examDate > todayStr ? todayStr : exam.examDate
+  }
+
   const candidates: string[] = []
-  if (typeof exam.examDate === 'string' && DATE_PATTERN.test(exam.examDate)) {
+  if (hasValidExamDate) {
     candidates.push(exam.examDate)
   }
   if (typeof exam.createdAt === 'number' && exam.createdAt > 0) {
     candidates.push(formatEpochToLocalDate(exam.createdAt))
   }
-  if (typeof exam.gradedAt === 'number' && exam.gradedAt > 0) {
+  if (exam.status === 'graded' && typeof exam.gradedAt === 'number' && exam.gradedAt > 0) {
     candidates.push(formatEpochToLocalDate(exam.gradedAt))
   }
   if (exam.status !== 'graded' && typeof exam.updatedAt === 'number' && exam.updatedAt > 0) {

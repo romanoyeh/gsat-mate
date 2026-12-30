@@ -1705,14 +1705,14 @@ describe('Daily Subject Recommendation Engine', () => {
     expect(rec.rankedTargets).toHaveLength(2)
   })
 
-  it('ignores updatedAt on graded old exams while counting in-progress updates today', () => {
+  it('uses examDate on graded old exams even if gradedAt/updatedAt are today, while counting in-progress updates today', () => {
     const todayStr = '2026-12-30'
-    const oldGradedRenamedToday = makeExam({
+    const oldGradedRenamedOrBackfilledToday = makeExam({
       subject: 'chinese',
       status: 'graded',
       examDate: '2026-12-20',
-      createdAt: Date.UTC(2026, 11, 20, 4, 0, 0),
-      gradedAt: Date.UTC(2026, 11, 20, 5, 0, 0),
+      createdAt: Date.UTC(2026, 11, 30, 4, 0, 0),
+      gradedAt: Date.UTC(2026, 11, 30, 5, 0, 0),
       updatedAt: Date.UTC(2026, 11, 30, 5, 0, 0),
     })
     const activeExamAnsweredToday = makeExam({
@@ -1725,7 +1725,7 @@ describe('Daily Subject Recommendation Engine', () => {
     })
 
     const rec = computeSubjectRecommendations({
-      exams: [oldGradedRenamedToday, activeExamAnsweredToday],
+      exams: [oldGradedRenamedOrBackfilledToday, activeExamAnsweredToday],
       targetSubjects: ['chinese', 'mathA'],
       todayStr,
     })

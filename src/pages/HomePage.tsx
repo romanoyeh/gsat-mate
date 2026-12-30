@@ -237,12 +237,12 @@ export function HomePage({
               今日建議
             </h2>
             {recommendation.touchedTodaySubjects.length > 0 ? (
-              <span className="rounded-full bg-[#34C77B]/[0.15] px-2 py-0.5 text-[10px] font-bold text-[#4ADE80] truncate">
-                今日已練{' '}
-                {recommendation.touchedTodaySubjects
-                  .map((id) => SUBJECTS[id].shortName)
-                  .join('・')}{' '}
-                ✓
+              <span className="rounded-full bg-[#34C77B]/[0.15] px-2 py-0.5 text-[10px] font-bold text-[#4ADE80] whitespace-nowrap">
+                {recommendation.touchedTodaySubjects.length > 2
+                  ? `今日已練 ${recommendation.touchedTodaySubjects.length} 科 ✓`
+                  : `今日已練 ${recommendation.touchedTodaySubjects
+                      .map((id) => SUBJECTS[id].shortName)
+                      .join('・')} ✓`}
               </span>
             ) : (
               <span className="text-[11px] font-semibold text-[#8E9297] shrink-0">不強制</span>
