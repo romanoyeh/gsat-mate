@@ -27,15 +27,21 @@ import {
   parseWorkbookTitle,
 } from '../utils/gradingEngine'
 import { describeExamTimeSpent } from '../utils/haptics'
+import {
+  getHistoryViewState,
+  type HistorySortMode,
+  patchHistoryViewState,
+} from '../utils/navHistory'
 import type { AppRoute } from './HomePage'
 
 interface HistoryPageProps {
   exams: ExamRecord[]
   onNavigate: (route: AppRoute) => void
+  onBack?: () => void
   embedded?: boolean
 }
 
-type SortMode = 'recent' | 'date_desc' | 'book_asc' | 'score_desc' | 'score_asc'
+type SortMode = HistorySortMode
 
 const SORT_OPTIONS: { id: SortMode; label: string; shortLabel: string }[] = [
   { id: 'recent', label: 'Recent edits', shortLabel: 'Recent' },
@@ -50,15 +56,20 @@ function getComparableScoreRatio(exam: ExamRecord): number | null {
   return exam.summary.earnedPoints / exam.summary.maxPoints
 }
 
-export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPageProps) {
-  const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>('all')
-  const [bookFilter, setBookFilter] = useState<string | null>(null)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [sortMode, setSortMode] = useState<SortMode>('recent')
+export function HistoryPage({ exams, onNavigate, onBack, embedded = false }: HistoryPageProps) {
+  const [initialView] = useState(() => getHistoryViewState())
+  const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>(initialView.subjectFilter)
+  const [bookFilter, setBookFilter] = useState<string | null>(initialView.bookFilter)
+  const [searchQuery, setSearchQuery] = useState(initialView.searchQuery)
+  const [sortMode, setSortMode] = useState<SortMode>(initialView.sortMode)
   const [showSortMenu, setShowSortMenu] = useState(false)
   const [actionTarget, setActionTarget] = useState<ExamRecord | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ExamRecord | null>(null)
   const [renameTarget, setRenameTarget] = useState<ExamRecord | null>(null)
+
+  useEffect(() => {
+    patchHistoryViewState({ subjectFilter, bookFilter, searchQuery, sortMode })
+  }, [subjectFilter, bookFilter, searchQuery, sortMode])
 
   useEffect(() => {
     if (!actionTarget) return
@@ -159,7 +170,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => onNavigate({ page: 'home' })}
+              onClick={() => (onBack ? onBack() : onNavigate({ page: 'home' }))}
               aria-label="Back"
               className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
             >

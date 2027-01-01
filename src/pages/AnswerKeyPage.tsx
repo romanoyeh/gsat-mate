@@ -39,14 +39,14 @@ import { describeExamTimeSpent, triggerHaptic } from '../utils/haptics'
 interface AnswerKeyPageProps {
   exam: ExamRecord
   settings: AppSettings
-  onBackToTake: () => void
+  onBack: () => void
   onGradeExam: () => Promise<void>
 }
 
 export function AnswerKeyPage({
   exam,
   settings,
-  onBackToTake,
+  onBack,
   onGradeExam,
 }: AnswerKeyPageProps) {
   const gradableQuestions = getGradableQuestions(exam.questions)
@@ -154,10 +154,10 @@ export function AnswerKeyPage({
       <div className="p-6 text-center">
         <button
           type="button"
-          onClick={onBackToTake}
+          onClick={onBack}
           className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
         >
-          Back to Sheet
+          Back
         </button>
       </div>
     )
@@ -171,7 +171,7 @@ export function AnswerKeyPage({
         <div className="flex items-center justify-between gap-2.5">
           <button
             type="button"
-            onClick={onBackToTake}
+            onClick={onBack}
             aria-label="Back"
             className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black dark:text-white"
           >

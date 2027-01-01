@@ -1,5 +1,5 @@
 import { ArrowLeft, Clock, TrendingUp } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CartesianGrid,
   Line,
@@ -12,6 +12,7 @@ import {
 import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
 import type { ExamRecord, SubjectId } from '../types/exam'
 import { describeExamTimeSpent, formatDurationCompact } from '../utils/haptics'
+import { getStatsViewState, patchStatsViewState } from '../utils/navHistory'
 
 interface StatisticsPageProps {
   exams: ExamRecord[]
@@ -26,7 +27,13 @@ export function StatisticsPage({
   onOpenResult,
   embedded = false,
 }: StatisticsPageProps) {
-  const [selectedSubject, setSelectedSubject] = useState<'all' | SubjectId>('all')
+  const [selectedSubject, setSelectedSubject] = useState<'all' | SubjectId>(
+    () => getStatsViewState().selectedSubject,
+  )
+
+  useEffect(() => {
+    patchStatsViewState({ selectedSubject })
+  }, [selectedSubject])
 
   const gradedExams = exams
     .filter((e) => e.status === 'graded' && e.summary)

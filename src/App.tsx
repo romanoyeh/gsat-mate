@@ -21,64 +21,65 @@ import { RecordsPage } from './pages/RecordsPage'
 import { SchedulePage } from './pages/SchedulePage'
 import { SettingsPage } from './pages/SettingsPage'
 import { WrongQuestionsPage } from './pages/WrongQuestionsPage'
-import type { ExamRecord, SubjectId } from './types/exam'
+import type { ExamRecord } from './types/exam'
 import { flushCalendarOfflineQueue } from './utils/calendarApi'
-import { ALL_SUBJECT_IDS, computeSubjectRecommendations } from './utils/studyRecommendation'
+import {
+  createInitialNavStack,
+  getPreviousRoute,
+  getRouteScrollTop,
+  NAV_STACK_STORAGE_KEY,
+  parseHashToRoute,
+  patchWrongsViewState,
+  popNavStack,
+  pushNavRoute,
+  routeToHash,
+  saveRouteScrollTop,
+  serializeNavStack,
+  settleExamResultOnStack,
+  switchBottomTabOnStack,
+  syncStackOnExternalHashChange,
+} from './utils/navHistory'
+import { computeSubjectRecommendations } from './utils/studyRecommendation'
 
-function parseHashToRoute(hash: string): AppRoute {
-  const clean = hash.replace(/^#\/?/, '')
-  const parts = clean.split('/').filter(Boolean)
-  if (parts.length === 0) return { page: 'home' }
-  const [head, id] = parts
-  if (head === 'schedule') {
-    return { page: 'schedule', tab: id === 'add' ? 'add' : 'timetable' }
+function safeReadSessionNavStack(): string | null {
+  try {
+    return typeof sessionStorage !== 'undefined'
+      ? sessionStorage.getItem(NAV_STACK_STORAGE_KEY)
+      : null
+  } catch {
+    return null
   }
-  if (head === 'create') {
-    if (id && (ALL_SUBJECT_IDS as readonly string[]).includes(id)) {
-      return { page: 'create', initialSubject: id as SubjectId }
-    }
-    return { page: 'create' }
-  }
-  if (head === 'records' || head === 'history') return { page: 'history' }
-  if (head === 'wrongs') return { page: 'wrongs' }
-  if (head === 'stats') return { page: 'stats' }
-  if (head === 'settings') return { page: 'settings' }
-  if (head === 'take' && id) return { page: 'take', examId: id }
-  if (head === 'answer-key' && id) return { page: 'answerKey', examId: id }
-  if (head === 'result' && id) return { page: 'result', examId: id }
-  return { page: 'home' }
 }
 
-function routeToHash(route: AppRoute): string {
-  switch (route.page) {
-    case 'home':
-      return '#/'
-    case 'schedule':
-      return route.tab === 'add' ? '#/schedule/add' : '#/schedule'
-    case 'create':
-      return route.initialSubject ? `#/create/${route.initialSubject}` : '#/create'
-    case 'history':
-      return '#/history'
-    case 'wrongs':
-      return '#/wrongs'
-    case 'stats':
-      return '#/stats'
-    case 'settings':
-      return '#/settings'
-    case 'take':
-      return `#/take/${route.examId}`
-    case 'answerKey':
-      return `#/answer-key/${route.examId}`
-    case 'result':
-      return `#/result/${route.examId}`
+function safeWriteSessionNavStack(stack: AppRoute[]): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(NAV_STACK_STORAGE_KEY, serializeNavStack(stack))
+    }
+  } catch {
+    // Ignore storage quota/privacy mode errors
   }
 }
 
 export function App() {
-  const [route, setRoute] = useState<AppRoute>(() =>
-    parseHashToRoute(typeof window !== 'undefined' ? window.location.hash : ''),
+  const [navStack, setNavStack] = useState<AppRoute[]>(() =>
+    createInitialNavStack(
+      typeof window !== 'undefined' ? window.location.hash : '',
+      safeReadSessionNavStack(),
+    ),
   )
+  const navStackRef = useRef<AppRoute[]>(navStack)
+  const ignoreHashChangeRef = useRef<string | null>(null)
+  const [wrongsResetCounter, setWrongsResetCounter] = useState(0)
   const [pwaBanner, setPwaBanner] = useState<string | null>(null)
+
+  const route: AppRoute = navStack[navStack.length - 1] ?? { page: 'home' }
+  const previousRoute: AppRoute = getPreviousRoute(navStack)
+
+  useEffect(() => {
+    navStackRef.current = navStack
+    safeWriteSessionNavStack(navStack)
+  }, [navStack])
 
   const examsRaw = useLiveQuery(() => db.exams.orderBy('updatedAt').reverse().toArray(), [])
   const wrongQuestionsRaw = useLiveQuery(
@@ -148,33 +149,127 @@ export function App() {
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
-  // Sync with browser hash navigation
+  const syncUrlHash = useCallback((nextHash: string, replace: boolean) => {
+    if (window.location.hash === nextHash) return
+    if (replace) {
+      window.history.replaceState(null, '', nextHash)
+    } else {
+      ignoreHashChangeRef.current = nextHash
+      window.location.hash = nextHash
+    }
+  }, [])
+
+  const restoreScrollForHash = useCallback((nextHash: string) => {
+    const saved = getRouteScrollTop(nextHash)
+    window.requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ top: saved })
+    })
+  }, [])
+
+  const saveCurrentScroll = useCallback(() => {
+    const cur = navStackRef.current[navStackRef.current.length - 1] ?? { page: 'home' }
+    saveRouteScrollTop(routeToHash(cur), scrollRef.current?.scrollTop ?? 0)
+  }, [])
+
+  // Sync with browser hash navigation (Back/Forward buttons or manual URL edits)
   useEffect(() => {
     const onHashChange = () => {
-      setRoute(parseHashToRoute(window.location.hash))
-      scrollRef.current?.scrollTo({ top: 0 })
+      const incomingHash = window.location.hash
+      if (ignoreHashChangeRef.current !== null && ignoreHashChangeRef.current === incomingHash) {
+        ignoreHashChangeRef.current = null
+        return
+      }
+      ignoreHashChangeRef.current = null
+      const cur = navStackRef.current[navStackRef.current.length - 1] ?? { page: 'home' }
+      saveRouteScrollTop(routeToHash(cur), scrollRef.current?.scrollTop ?? 0)
+      const nextRoute = parseHashToRoute(incomingHash)
+      const synced = syncStackOnExternalHashChange(navStackRef.current, nextRoute)
+      navStackRef.current = synced.stack
+      setNavStack(synced.stack)
+      if (synced.isBack) {
+        restoreScrollForHash(routeToHash(nextRoute))
+      } else {
+        scrollRef.current?.scrollTo({ top: 0 })
+      }
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
+  }, [restoreScrollForHash])
 
-  const navigate = useCallback((next: AppRoute) => {
-    const nextHash = routeToHash(next)
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash
-    }
-    setRoute(next)
+  const navigate = useCallback(
+    (next: AppRoute, options?: { replace?: boolean }) => {
+      saveCurrentScroll()
+      const transitioned = pushNavRoute(navStackRef.current, next, options)
+      navStackRef.current = transitioned.stack
+      setNavStack(transitioned.stack)
+      syncUrlHash(routeToHash(transitioned.route), transitioned.usedReplace)
+      scrollRef.current?.scrollTo({ top: 0 })
+    },
+    [saveCurrentScroll, syncUrlHash],
+  )
+
+  const navigateBottomTab = useCallback(
+    (target: AppRoute) => {
+      const cur = navStackRef.current[navStackRef.current.length - 1] ?? { page: 'home' }
+      if (target.page === 'wrongs' && cur.page === 'wrongs') {
+        patchWrongsViewState({
+          selectedBookKey: null,
+          selectedExamId: 'all',
+          flaggedOnly: false,
+        })
+        setWrongsResetCounter((c) => c + 1)
+        scrollRef.current?.scrollTo({ top: 0 })
+        return
+      }
+      saveCurrentScroll()
+      const transitioned = switchBottomTabOnStack(navStackRef.current, target)
+      navStackRef.current = transitioned.stack
+      setNavStack(transitioned.stack)
+      syncUrlHash(routeToHash(transitioned.route), transitioned.usedReplace)
+      scrollRef.current?.scrollTo({ top: 0 })
+    },
+    [saveCurrentScroll, syncUrlHash],
+  )
+
+  const goBack = useCallback(() => {
+    saveCurrentScroll()
+    const popped = popNavStack(navStackRef.current)
+    const nextHash = routeToHash(popped.route)
+    navStackRef.current = popped.stack
+    setNavStack(popped.stack)
+    syncUrlHash(nextHash, true)
+    restoreScrollForHash(nextHash)
+  }, [saveCurrentScroll, syncUrlHash, restoreScrollForHash])
+
+  const goHome = useCallback(() => {
+    saveCurrentScroll()
+    const transitioned = switchBottomTabOnStack(navStackRef.current, { page: 'home' })
+    navStackRef.current = transitioned.stack
+    setNavStack(transitioned.stack)
+    syncUrlHash(routeToHash(transitioned.route), true)
     scrollRef.current?.scrollTo({ top: 0 })
-  }, [])
+  }, [saveCurrentScroll, syncUrlHash])
+
+  const handleOpenSettledResult = useCallback(
+    (examId: string) => {
+      saveCurrentScroll()
+      const settled = settleExamResultOnStack(navStackRef.current, examId)
+      navStackRef.current = settled.stack
+      setNavStack(settled.stack)
+      syncUrlHash(routeToHash(settled.route), true)
+      scrollRef.current?.scrollTo({ top: 0 })
+    },
+    [saveCurrentScroll, syncUrlHash],
+  )
 
   const handleCreatedExam = async (exam: ExamRecord) => {
     await createExam(exam)
-    navigate({ page: 'take', examId: exam.id })
+    navigate({ page: 'take', examId: exam.id }, { replace: true })
   }
 
   const handleGradeExam = async (examId: string) => {
     await gradeAndPersistExam(examId)
-    navigate({ page: 'result', examId })
+    handleOpenSettledResult(examId)
   }
 
   const handleLoadDemo = async () => {
@@ -250,7 +345,7 @@ export function App() {
             settings={settings}
             initialSubject={route.initialSubject ?? recommendation.primary.subject}
             recommendation={recommendation}
-            onBack={() => navigate({ page: 'home' })}
+            onBack={goBack}
             onCreated={handleCreatedExam}
           />
         )}
@@ -264,10 +359,10 @@ export function App() {
                   <p className="text-zinc-400">Exam not found</p>
                   <button
                     type="button"
-                    onClick={() => navigate({ page: 'home' })}
+                    onClick={goBack}
                     className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
-                    Back Home
+                    Back
                   </button>
                 </div>
               )
@@ -277,13 +372,8 @@ export function App() {
                 key={exam.id}
                 exam={exam}
                 settings={settings}
-                onBack={() =>
-                  navigate(
-                    exam.status === 'graded'
-                      ? { page: 'result', examId: exam.id }
-                      : { page: 'home' },
-                  )
-                }
+                onBack={goBack}
+                onFinishGradedReview={() => handleOpenSettledResult(exam.id)}
                 onGoAnswerKey={() => navigate({ page: 'answerKey', examId: exam.id })}
               />
             )
@@ -298,10 +388,10 @@ export function App() {
                   <p className="text-zinc-400">Exam not found</p>
                   <button
                     type="button"
-                    onClick={() => navigate({ page: 'home' })}
+                    onClick={goBack}
                     className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
-                    Back Home
+                    Back
                   </button>
                 </div>
               )
@@ -311,13 +401,7 @@ export function App() {
                 key={exam.id}
                 exam={exam}
                 settings={settings}
-                onBackToTake={() =>
-                  navigate(
-                    exam.status === 'graded'
-                      ? { page: 'result', examId: exam.id }
-                      : { page: 'take', examId: exam.id },
-                  )
-                }
+                onBack={goBack}
                 onGradeExam={() => handleGradeExam(exam.id)}
               />
             )
@@ -332,10 +416,10 @@ export function App() {
                   <p className="text-neutral-500 dark:text-neutral-400">Exam not found</p>
                   <button
                     type="button"
-                    onClick={() => navigate({ page: 'home' })}
+                    onClick={goBack}
                     className="tap-target rounded-2xl bg-white px-6 py-3 font-bold text-black"
                   >
-                    Back Home
+                    Back
                   </button>
                 </div>
               )
@@ -345,7 +429,9 @@ export function App() {
                 key={exam.id}
                 exam={exam}
                 settings={settings}
-                onBackHome={() => navigate({ page: 'home' })}
+                onBack={goBack}
+                onBackHome={goHome}
+                canGoBackToPrevious={previousRoute.page !== 'home'}
                 onEditAnswers={() => navigate({ page: 'take', examId: exam.id })}
                 onEditAnswerKey={() => navigate({ page: 'answerKey', examId: exam.id })}
                 onGoWrongBank={() => navigate({ page: 'wrongs' })}
@@ -368,16 +454,18 @@ export function App() {
             onSwitchTab={(tab) => navigate({ page: tab })}
             exams={exams}
             onNavigate={navigate}
+            onBack={goBack}
             onOpenResult={(examId) => navigate({ page: 'result', examId })}
           />
         )}
 
         {route.page === 'wrongs' && (
           <WrongQuestionsPage
+            key={wrongsResetCounter}
             wrongQuestions={wrongQuestions}
             exams={exams}
             settings={settings}
-            onBack={() => navigate({ page: 'home' })}
+            onBack={goBack}
             onOpenResult={(examId) => navigate({ page: 'result', examId })}
           />
         )}
@@ -387,7 +475,7 @@ export function App() {
             settings={settings}
             examCount={exams.length}
             wrongCount={wrongQuestions.filter((w) => !w.removed).length}
-            onBack={() => navigate({ page: 'home' })}
+            onBack={goBack}
           />
         )}
         </div>
@@ -445,7 +533,7 @@ export function App() {
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => navigate(tab.target)}
+                  onClick={() => navigateBottomTab(tab.target)}
                   className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     tab.active ? 'text-[#F4F4F6]' : 'text-[#8E9297]'
                   }`}

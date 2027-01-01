@@ -45,6 +45,7 @@ interface ExamTakingPageProps {
   exam: ExamRecord
   settings: AppSettings
   onBack: () => void
+  onFinishGradedReview?: () => void
   onGoAnswerKey: () => void
 }
 
@@ -52,6 +53,7 @@ export function ExamTakingPage({
   exam,
   settings,
   onBack,
+  onFinishGradedReview,
   onGoAnswerKey,
 }: ExamTakingPageProps) {
   const isGradedReview = exam.status === 'graded'
@@ -395,6 +397,14 @@ export function ExamTakingPage({
     onGoAnswerKey()
   }
 
+  const handleFinishGradedReview = () => {
+    if (onFinishGradedReview) {
+      onFinishGradedReview()
+    } else {
+      void handleExit()
+    }
+  }
+
   if (!question) {
     return (
       <div className="p-6 text-center">
@@ -403,7 +413,7 @@ export function ExamTakingPage({
           onClick={onBack}
           className="tap-target rounded-2xl bg-white px-6 py-3 text-black font-bold"
         >
-          Back Home
+          Back
         </button>
       </div>
     )
@@ -460,7 +470,7 @@ export function ExamTakingPage({
           <button
             type="button"
             id="exam-go-answer-key"
-            onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
+            onClick={isGradedReview ? handleFinishGradedReview : handleFinishToAnswerKey}
             className="tap-target shrink-0 rounded-2xl bg-[#3B96F3] px-3.5 py-2 text-xs font-bold text-white"
           >
             {isGradedReview ? 'Result' : 'Check Key'}
@@ -830,7 +840,7 @@ export function ExamTakingPage({
 
             <button
               type="button"
-              onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
+              onClick={isGradedReview ? handleFinishGradedReview : handleFinishToAnswerKey}
               className="tap-target w-full rounded-2xl bg-[#3B96F3] px-5 py-4 text-base font-bold text-white flex items-center justify-center gap-2"
             >
               <ListChecks className="h-5 w-5 shrink-0" />
@@ -891,7 +901,7 @@ export function ExamTakingPage({
               <button
                 type="button"
                 id="exam-finish-btn"
-                onClick={isGradedReview ? handleExit : handleFinishToAnswerKey}
+                onClick={isGradedReview ? handleFinishGradedReview : handleFinishToAnswerKey}
                 className="tap-target flex items-center justify-center gap-1 rounded-2xl bg-[#3B96F3] px-3 py-3.5 text-base font-bold text-white"
               >
                 <span>{isGradedReview ? 'Result' : 'Check Key'}</span>

@@ -8,14 +8,17 @@ export function RecordsPage({
   onSwitchTab,
   exams,
   onNavigate,
+  onBack,
   onOpenResult,
 }: {
   activeTab: 'history' | 'stats'
   onSwitchTab: (tab: 'history' | 'stats') => void
   exams: ExamRecord[]
   onNavigate: (route: AppRoute) => void
+  onBack?: () => void
   onOpenResult: (examId: string) => void
 }) {
+  const handleBack = onBack ?? (() => onNavigate({ page: 'home' }))
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-4 safe-pt space-y-3">
       <div
@@ -52,11 +55,11 @@ export function RecordsPage({
       </div>
 
       {activeTab === 'history' ? (
-        <HistoryPage exams={exams} onNavigate={onNavigate} embedded />
+        <HistoryPage exams={exams} onNavigate={onNavigate} onBack={handleBack} embedded />
       ) : (
         <StatisticsPage
           exams={exams}
-          onBack={() => onNavigate({ page: 'home' })}
+          onBack={handleBack}
           onOpenResult={onOpenResult}
           embedded
         />

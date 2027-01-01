@@ -34,6 +34,7 @@ import {
   parseWorkbookTitle,
 } from '../utils/gradingEngine'
 import { describeExamTimeSpent, triggerHaptic } from '../utils/haptics'
+import { getWrongsViewState, patchWrongsViewState } from '../utils/navHistory'
 
 interface WrongQuestionsPageProps {
   wrongQuestions: WrongQuestionRecord[]
@@ -72,17 +73,29 @@ export function WrongQuestionsPage({
   onBack,
   onOpenResult,
 }: WrongQuestionsPageProps) {
-  const [subjectFilter, setSubjectFilter] = useState<SubjectFilter>('all')
-  const [showCorrected, setShowCorrected] = useState<boolean>(false)
-  const [selectedBookKey, setSelectedBookKey] = useState<string | null>(null)
-  const [selectedExamId, setSelectedExamId] = useState<string>('all')
-  const [flaggedOnly, setFlaggedOnly] = useState<boolean>(false)
-  const [bookViewMode, setBookViewMode] = useState<'list' | 'sheet'>('list')
+  const [initialView] = useState(() => getWrongsViewState())
+  const [subjectFilter, setSubjectFilter] = useState<SubjectFilter>(initialView.subjectFilter)
+  const [showCorrected, setShowCorrected] = useState<boolean>(initialView.showCorrected)
+  const [selectedBookKey, setSelectedBookKey] = useState<string | null>(initialView.selectedBookKey)
+  const [selectedExamId, setSelectedExamId] = useState<string>(initialView.selectedExamId)
+  const [flaggedOnly, setFlaggedOnly] = useState<boolean>(initialView.flaggedOnly)
+  const [bookViewMode, setBookViewMode] = useState<'list' | 'sheet'>(initialView.bookViewMode)
   const [sheetFocus, setSheetFocus] = useState<{ examId: string; tileId: string } | null>(null)
   const [renameBookTarget, setRenameBookTarget] = useState<{
     subject: SubjectId
     bookName: string
   } | null>(null)
+
+  useEffect(() => {
+    patchWrongsViewState({
+      subjectFilter,
+      showCorrected,
+      selectedBookKey,
+      selectedExamId,
+      flaggedOnly,
+      bookViewMode,
+    })
+  }, [subjectFilter, showCorrected, selectedBookKey, selectedExamId, flaggedOnly, bookViewMode])
   useEffect(() => {
     if (!sheetFocus || renameBookTarget) return
     const onKeyDown = (e: KeyboardEvent) => {

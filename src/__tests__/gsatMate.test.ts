@@ -2182,6 +2182,130 @@ describe('Exam timer force-stop, overtime, and time-spent formatting', () => {
   })
 })
 
+describe('Navigation stack and back-to-previous-page logic', () => {
+  it('returns to History or Stats when opening a graded exam result and replaces sub-tabs cleanly', async () => {
+    const {
+      getPreviousRoute,
+      popNavStack,
+      pushNavRoute,
+      switchBottomTabOnStack,
+    } = await import('../utils/navHistory')
+
+    let stack = switchBottomTabOnStack([{ page: 'home' }], { page: 'history' }).stack
+    stack = pushNavRoute(stack, { page: 'result', examId: 'ex1' }).stack
+    expect(getPreviousRoute(stack)).toEqual({ page: 'history' })
+    const backToHistory = popNavStack(stack)
+    expect(backToHistory.route).toEqual({ page: 'history' })
+
+    // Switching History -> Stats replaces top instead of piling up
+    const switched = pushNavRoute(backToHistory.stack, { page: 'stats' })
+    expect(switched.usedReplace).toBe(true)
+    expect(switched.stack).toEqual([{ page: 'home' }, { page: 'stats' }])
+
+    stack = pushNavRoute(switched.stack, { page: 'result', examId: 'ex2' }).stack
+    expect(popNavStack(stack).route).toEqual({ page: 'stats' })
+  })
+
+  it('handles in-progress Take, AnswerKey, and grading settlement without looping back through wizard screens', async () => {
+    const {
+      popNavStack,
+      pushNavRoute,
+      settleExamResultOnStack,
+    } = await import('../utils/navHistory')
+
+    // History -> Take -> Back -> History
+    const fromHistoryTake = pushNavRoute([{ page: 'home' }, { page: 'history' }], {
+      page: 'take',
+      examId: 'inprog',
+    }).stack
+    expect(popNavStack(fromHistoryTake).route).toEqual({ page: 'history' })
+
+    // History -> Take -> AnswerKey -> Back -> Take -> Back -> History
+    let flow = pushNavRoute([{ page: 'home' }, { page: 'history' }], {
+      page: 'take',
+      examId: 'inprog',
+    }).stack
+    flow = pushNavRoute(flow, { page: 'answerKey', examId: 'inprog' }).stack
+    const backToTake = popNavStack(flow)
+    expect(backToTake.route).toEqual({ page: 'take', examId: 'inprog' })
+    expect(popNavStack(backToTake.stack).route).toEqual({ page: 'history' })
+
+    // History -> Take -> AnswerKey -> Grade -> Result -> Back -> History
+    const settled = settleExamResultOnStack(flow, 'inprog')
+    expect(settled.route).toEqual({ page: 'result', examId: 'inprog' })
+    expect(popNavStack(settled.stack).route).toEqual({ page: 'history' })
+
+    // History -> Result -> Edit Answers (Take) -> Back -> Result -> Back -> History
+    let editFlow = pushNavRoute([{ page: 'home' }, { page: 'history' }], {
+      page: 'result',
+      examId: 'g1',
+    }).stack
+    editFlow = pushNavRoute(editFlow, { page: 'take', examId: 'g1' }).stack
+    const backToResult = popNavStack(editFlow)
+    expect(backToResult.route).toEqual({ page: 'result', examId: 'g1' })
+    expect(popNavStack(backToResult.stack).route).toEqual({ page: 'history' })
+
+    // History -> AnswerKey -> Back -> History; Home -> AnswerKey -> Back -> Home
+    const fromHistoryKey = pushNavRoute([{ page: 'home' }, { page: 'history' }], {
+      page: 'answerKey',
+      examId: 'g1',
+    }).stack
+    expect(popNavStack(fromHistoryKey).route).toEqual({ page: 'history' })
+
+    const fromHomeKey = pushNavRoute([{ page: 'home' }], {
+      page: 'answerKey',
+      examId: 'g1',
+    }).stack
+    expect(popNavStack(fromHomeKey).route).toEqual({ page: 'home' })
+  })
+
+  it('preserves Wrongs, Schedule add tab, and reload persistence across navigation stack', async () => {
+    const {
+      createInitialNavStack,
+      popNavStack,
+      pushNavRoute,
+      routeToHash,
+      serializeNavStack,
+      syncStackOnExternalHashChange,
+    } = await import('../utils/navHistory')
+
+    // Wrongs -> Result -> Back -> Wrongs
+    const fromWrongs = pushNavRoute([{ page: 'home' }, { page: 'wrongs' }], {
+      page: 'result',
+      examId: 'ex1',
+    }).stack
+    expect(popNavStack(fromWrongs).route).toEqual({ page: 'wrongs' })
+
+    // History -> Result -> Wrongs -> Back -> Result -> Back -> History
+    let deep = pushNavRoute([{ page: 'home' }, { page: 'history' }], {
+      page: 'result',
+      examId: 'ex1',
+    }).stack
+    deep = pushNavRoute(deep, { page: 'wrongs' }).stack
+    const step1 = popNavStack(deep)
+    expect(step1.route).toEqual({ page: 'result', examId: 'ex1' })
+    expect(popNavStack(step1.stack).route).toEqual({ page: 'history' })
+
+    // Schedule (add) -> Settings -> Back -> Schedule (add)
+    let sched = pushNavRoute([{ page: 'home' }], { page: 'schedule', tab: 'timetable' }).stack
+    sched = pushNavRoute(sched, { page: 'schedule', tab: 'add' }).stack
+    expect(sched).toEqual([{ page: 'home' }, { page: 'schedule', tab: 'add' }])
+    sched = pushNavRoute(sched, { page: 'settings' }).stack
+    expect(popNavStack(sched).route).toEqual({ page: 'schedule', tab: 'add' })
+
+    // Reload persistence via sessionStorage serialization
+    const serialized = serializeNavStack(fromWrongs)
+    const restored = createInitialNavStack(routeToHash({ page: 'result', examId: 'ex1' }), serialized)
+    expect(restored).toEqual(fromWrongs)
+
+    // External browser Back hashchange truncates stack to ancestor
+    const synced = syncStackOnExternalHashChange(deep, { page: 'history' })
+    expect(synced.isBack).toBe(true)
+    expect(synced.stack).toEqual([{ page: 'home' }, { page: 'history' }])
+  })
+})
+
+
 
 
 

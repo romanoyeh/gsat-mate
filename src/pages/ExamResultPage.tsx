@@ -64,7 +64,9 @@ import { describeExamTimeSpent, triggerHaptic } from '../utils/haptics'
 interface ExamResultPageProps {
   exam: ExamRecord
   settings: AppSettings
+  onBack: () => void
   onBackHome: () => void
+  canGoBackToPrevious?: boolean
   onEditAnswers: () => void
   onEditAnswerKey: () => void
   onGoWrongBank: () => void
@@ -75,7 +77,9 @@ type ResultFilter = 'all' | 'wrong' | 'flagged' | 'manual'
 export function ExamResultPage({
   exam,
   settings,
+  onBack,
   onBackHome,
+  canGoBackToPrevious = false,
   onEditAnswers,
   onEditAnswerKey,
   onGoWrongBank,
@@ -807,8 +811,9 @@ export function ExamResultPage({
       <header className="flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={onBackHome}
-          aria-label="Back Home"
+          id="result-back-btn"
+          onClick={onBack}
+          aria-label="Back"
           className="ios-btn-circle tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         >
           <ArrowLeft className="h-5 w-5 shrink-0" />
@@ -1411,11 +1416,20 @@ export function ExamResultPage({
         <div className="mx-auto max-w-xl grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={onBackHome}
+            onClick={canGoBackToPrevious ? onBack : onBackHome}
             className="tap-target flex items-center justify-center gap-2 rounded-2xl bg-[#2C2C2E] py-3.5 text-base font-bold text-[#F4F4F6]"
           >
-            <Home className="h-5 w-5 shrink-0" />
-            <span>Home</span>
+            {canGoBackToPrevious ? (
+              <>
+                <ArrowLeft className="h-5 w-5 shrink-0" />
+                <span>Back</span>
+              </>
+            ) : (
+              <>
+                <Home className="h-5 w-5 shrink-0" />
+                <span>Home</span>
+              </>
+            )}
           </button>
           <button
             type="button"
