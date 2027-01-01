@@ -5,6 +5,7 @@ import {
   BookOpenCheck,
   Check,
   CheckCircle2,
+  Clock,
   Edit3,
   Flag,
   HelpCircle,
@@ -58,7 +59,7 @@ import type {
   QuestionConfig,
 } from '../types/exam'
 import { buildExamResultSheetTiles, formatAnswerDisplay } from '../utils/gradingEngine'
-import { triggerHaptic } from '../utils/haptics'
+import { describeExamTimeSpent, triggerHaptic } from '../utils/haptics'
 
 interface ExamResultPageProps {
   exam: ExamRecord
@@ -94,6 +95,7 @@ export function ExamResultPage({
   const [deductionDrafts, setDeductionDrafts] = useState<Record<string, string>>({})
   const [editingMaxItemIds, setEditingMaxItemIds] = useState<Record<string, boolean>>({})
   const summary = exam.summary
+  const timeInfo = describeExamTimeSpent(exam)
   const subjectMeta = SUBJECTS[exam.subject]
   const isMath = exam.subject === 'mathA' || exam.subject === 'mathB'
   const flaggedCount = exam.questions.filter((q) => q.flagged).length
@@ -920,6 +922,36 @@ export function ExamResultPage({
               </span>
             </div>
           )}
+
+          {/* Time Spent Row */}
+          <div
+            data-testid="result-time-spent"
+            className="rounded-2xl bg-[#1C1C21] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+          >
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#A1A1AA]">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
+              <span>Time Spent</span>
+            </span>
+            <span className="flex items-center gap-1.5 tabular-nums flex-wrap justify-end">
+              {timeInfo.hasTime ? (
+                <>
+                  <strong className="text-sm font-extrabold text-[#F4F4F6]">
+                    {timeInfo.durationLabel}
+                  </strong>
+                  {timeInfo.limitLabel && (
+                    <span className="font-semibold text-[#8E9297]">/ {timeInfo.limitLabel}</span>
+                  )}
+                  {timeInfo.overtimeLabel && (
+                    <span className="rounded-full bg-[#EA4335]/[0.16] px-2 py-0.5 text-[11px] font-bold text-[#F87171]">
+                      {timeInfo.overtimeLabel}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="font-semibold text-[#8E9297]">Untimed</span>
+              )}
+            </span>
+          </div>
 
           {/* 4-Column Stat Strip */}
           <div className="grid grid-cols-4 gap-2 pt-3 border-t border-white/[0.06] text-center">

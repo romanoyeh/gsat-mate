@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Flag,
   Pencil,
   Trash2,
@@ -32,7 +33,7 @@ import {
   inferWorkbookMeta,
   parseWorkbookTitle,
 } from '../utils/gradingEngine'
-import { triggerHaptic } from '../utils/haptics'
+import { describeExamTimeSpent, triggerHaptic } from '../utils/haptics'
 
 interface WrongQuestionsPageProps {
   wrongQuestions: WrongQuestionRecord[]
@@ -509,17 +510,33 @@ export function WrongQuestionsPage({
                 variant="wrong_book"
                 hasFullExamContext={sheetRounds.some((r) => r.examRecord !== null)}
               />
-              {sheetRounds.map((round) => (
+              {sheetRounds.map((round) => {
+                const roundTime = round.examRecord
+                  ? describeExamTimeSpent(round.examRecord)
+                  : null
+                return (
                 <section key={round.examId} className="space-y-2.5">
                   {(sheetRounds.length > 1 || (round.examRecord && onOpenResult)) && (
                     <div className="flex items-center justify-between gap-2 px-1">
-                      <div className="min-w-0 flex items-center gap-2">
+                      <div className="min-w-0 flex items-center gap-x-2 gap-y-0.5 flex-wrap">
                         <span className="truncate text-sm font-extrabold text-[#F4F4F6]">
                           {round.label}
                         </span>
                         <span className="shrink-0 text-xs font-semibold text-[#8E9297] tabular-nums">
                           {round.uncorrectedCount} left
                         </span>
+                        {roundTime?.hasTime && (
+                          <span
+                            className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${
+                              roundTime.isOvertime || roundTime.isTimeUpStop
+                                ? 'text-[#F87171]'
+                                : 'text-[#A1A1AA]'
+                            }`}
+                          >
+                            <Clock className="h-3 w-3 shrink-0" />
+                            <span>{roundTime.compactBadgeLabel}</span>
+                          </span>
+                        )}
                       </div>
                       {round.examRecord && onOpenResult && (
                         <button
@@ -547,7 +564,8 @@ export function WrongQuestionsPage({
                     ariaLabel={`${round.label} wrong answer sheet`}
                   />
                 </section>
-              ))}
+                )
+              })}
             </div>
           ) : detailItems.length === 0 ? (
             <div className="card-apple p-8 text-center space-y-2">

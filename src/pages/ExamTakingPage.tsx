@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MathKeypad } from '../components/MathKeypad'
@@ -38,7 +39,7 @@ import {
   getGradableQuestions,
   isAnswerFilled,
 } from '../utils/gradingEngine'
-import { formatSeconds, triggerHaptic } from '../utils/haptics'
+import { formatDurationCompact, formatSeconds, triggerHaptic } from '../utils/haptics'
 
 interface ExamTakingPageProps {
   exam: ExamRecord
@@ -59,21 +60,36 @@ export function ExamTakingPage({
     Math.min(exam.currentQuestionIndex || 0, Math.max(0, exam.questions.length - 1)),
   )
   const [showTypeBar, setShowTypeBar] = useState<boolean>(exam.subject === 'science')
-  const [timerPaused, setTimerPaused] = useState<boolean>(isGradedReview)
-  const [elapsedSec, setElapsedSec] = useState<number>(() => computeExamElapsedSec(exam))
+  const initialOvertimeUnlocked =
+    Boolean(exam.overtimeUnlocked) ||
+    (exam.timerDurationSec > 0 && (exam.elapsedSec || 0) > exam.timerDurationSec)
+  const initialElapsed = computeExamElapsedSec(exam)
+  const initialTimeUpLocked =
+    !isGradedReview &&
+    exam.timerEnabled &&
+    exam.timerDurationSec > 0 &&
+    !initialOvertimeUnlocked &&
+    initialElapsed >= exam.timerDurationSec
+
+  const [overtimeUnlocked, setOvertimeUnlocked] = useState<boolean>(initialOvertimeUnlocked)
+  const [timerPaused, setTimerPaused] = useState<boolean>(isGradedReview || initialTimeUpLocked)
+  const [elapsedSec, setElapsedSec] = useState<number>(initialElapsed)
   const [justSavedText, setJustSavedText] = useState<string>('')
   const saveTimerRef = useRef<number | null>(null)
   const elapsedSecRef = useRef(elapsedSec)
+  const overtimeUnlockedRef = useRef<boolean>(initialOvertimeUnlocked)
   const currentIndexRef = useRef(currentIndex)
   const runStartMsRef = useRef<number | null>(
-    isGradedReview ? null : (exam.timerRunningSince ?? null),
+    isGradedReview || initialTimeUpLocked ? null : (exam.timerRunningSince ?? null),
   )
   const examIdRef = useRef(exam.id)
   const isGradedReviewRef = useRef(isGradedReview)
-  const baseElapsedSecRef = useRef<number>(exam.elapsedSec || 0)
-  const overtimeAlertedRef = useRef<boolean>(
-    exam.timerEnabled && computeExamElapsedSec(exam) >= exam.timerDurationSec,
+  const baseElapsedSecRef = useRef<number>(
+    initialTimeUpLocked ? initialElapsed : (exam.elapsedSec || 0),
   )
+  const [customNewQNum, setCustomNewQNum] = useState<string>('')
+  const [sheetDeleteMode, setSheetDeleteMode] = useState<boolean>(false)
+  const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
 
   useEffect(() => {
     examIdRef.current = exam.id
@@ -85,6 +101,10 @@ export function ExamTakingPage({
   }, [elapsedSec])
 
   useEffect(() => {
+    overtimeUnlockedRef.current = overtimeUnlocked
+  }, [overtimeUnlocked])
+
+  useEffect(() => {
     currentIndexRef.current = currentIndex
   }, [currentIndex])
 
@@ -92,7 +112,11 @@ export function ExamTakingPage({
     return () => {
       if (!isGradedReviewRef.current && runStartMsRef.current !== null) {
         const delta = Math.max(0, Math.floor((Date.now() - runStartMsRef.current) / 1000))
-        const settled = baseElapsedSecRef.current + delta
+        const raw = baseElapsedSecRef.current + delta
+        const settled =
+          exam.timerEnabled && exam.timerDurationSec > 0 && !overtimeUnlockedRef.current
+            ? Math.min(exam.timerDurationSec, raw)
+            : raw
         runStartMsRef.current = null
         void updateExamTimerState(examIdRef.current, {
           elapsedSec: settled,
@@ -100,10 +124,26 @@ export function ExamTakingPage({
         })
       }
     }
-  }, [])
+  }, [exam.timerEnabled, exam.timerDurationSec])
+
+  const isTimeUpLocked =
+    !isGradedReview &&
+    exam.timerEnabled &&
+    exam.timerDurationSec > 0 &&
+    !overtimeUnlocked &&
+    elapsedSec >= exam.timerDurationSec
 
   useEffect(() => {
-    if (!exam.timerEnabled || timerPaused || isGradedReview) {
+    if (isTimeUpLocked && exam.timerRunningSince != null) {
+      void updateExamTimerState(exam.id, {
+        elapsedSec: exam.timerDurationSec,
+        timerRunningSince: null,
+      })
+    }
+  }, [isTimeUpLocked, exam.id, exam.timerDurationSec, exam.timerRunningSince])
+
+  useEffect(() => {
+    if (!exam.timerEnabled || timerPaused || isGradedReview || isTimeUpLocked) {
       runStartMsRef.current = null
       return
     }
@@ -117,18 +157,35 @@ export function ExamTakingPage({
     void updateExamTimerState(exam.id, {
       elapsedSec: baseSec,
       timerRunningSince: startMs,
+      ...(overtimeUnlockedRef.current ? { overtimeUnlocked: true } : {}),
     })
 
     const syncElapsed = () => {
       if (runStartMsRef.current === null) return
       const delta = Math.max(0, Math.floor((Date.now() - runStartMsRef.current) / 1000))
-      const next = baseElapsedSecRef.current + delta
-      setElapsedSec(next)
-      elapsedSecRef.current = next
-      if (!overtimeAlertedRef.current && next >= exam.timerDurationSec) {
-        overtimeAlertedRef.current = true
-        triggerHaptic(settings.hapticFeedback, 120)
+      const rawNext = baseElapsedSecRef.current + delta
+      if (
+        exam.timerDurationSec > 0 &&
+        !overtimeUnlockedRef.current &&
+        rawNext >= exam.timerDurationSec
+      ) {
+        const clamped = exam.timerDurationSec
+        runStartMsRef.current = null
+        baseElapsedSecRef.current = clamped
+        elapsedSecRef.current = clamped
+        setElapsedSec(clamped)
+        setTimerPaused(true)
+        setDeleteTarget(null)
+        setSheetDeleteMode(false)
+        triggerHaptic(settings.hapticFeedback, 200)
+        void updateExamTimerState(exam.id, {
+          elapsedSec: clamped,
+          timerRunningSince: null,
+        })
+        return
       }
+      setElapsedSec(rawNext)
+      elapsedSecRef.current = rawNext
     }
 
     syncElapsed()
@@ -156,6 +213,7 @@ export function ExamTakingPage({
     exam.timerDurationSec,
     timerPaused,
     isGradedReview,
+    isTimeUpLocked,
     settings.hapticFeedback,
   ])
 
@@ -164,10 +222,15 @@ export function ExamTakingPage({
       return elapsedSecRef.current
     }
     const delta = Math.max(0, Math.floor((Date.now() - runStartMsRef.current) / 1000))
-    return baseElapsedSecRef.current + delta
+    const raw = baseElapsedSecRef.current + delta
+    if (exam.timerDurationSec > 0 && !overtimeUnlockedRef.current) {
+      return Math.min(exam.timerDurationSec, raw)
+    }
+    return raw
   }
 
   const handleTogglePause = async () => {
+    if (isTimeUpLocked) return
     triggerHaptic(settings.hapticFeedback)
     if (!timerPaused) {
       const exact = getCurrentExactElapsedSec()
@@ -192,17 +255,38 @@ export function ExamTakingPage({
     }
   }
 
+  const handleContinueOvertime = async () => {
+    triggerHaptic(settings.hapticFeedback)
+    const now = Date.now()
+    const base = Math.max(elapsedSecRef.current, exam.timerDurationSec)
+    overtimeUnlockedRef.current = true
+    setOvertimeUnlocked(true)
+    baseElapsedSecRef.current = base
+    elapsedSecRef.current = base
+    setElapsedSec(base)
+    runStartMsRef.current = now
+    setTimerPaused(false)
+    await updateExamTimerState(exam.id, {
+      elapsedSec: base,
+      timerRunningSince: now,
+      overtimeUnlocked: true,
+    })
+    flashSaved('Overtime')
+  }
+
   const handleResetTimer = async () => {
     triggerHaptic(settings.hapticFeedback)
+    overtimeUnlockedRef.current = false
+    setOvertimeUnlocked(false)
     setElapsedSec(0)
     elapsedSecRef.current = 0
     baseElapsedSecRef.current = 0
     runStartMsRef.current = null
-    overtimeAlertedRef.current = false
     setTimerPaused(true)
     await updateExamTimerState(exam.id, {
       elapsedSec: 0,
       timerRunningSince: null,
+      overtimeUnlocked: false,
     })
     flashSaved('Reset')
   }
@@ -222,7 +306,11 @@ export function ExamTakingPage({
   const progressPct = gradable.length > 0 ? Math.round((answeredCount / gradable.length) * 100) : 0
 
   const remainingSec = Math.max(0, exam.timerDurationSec - elapsedSec)
-  const isOvertime = exam.timerEnabled && elapsedSec >= exam.timerDurationSec
+  const isOvertime =
+    exam.timerEnabled &&
+    exam.timerDurationSec > 0 &&
+    overtimeUnlocked &&
+    elapsedSec >= exam.timerDurationSec
 
   const flashSaved = (label = 'Saved') => {
     setJustSavedText(label)
@@ -231,7 +319,7 @@ export function ExamTakingPage({
   }
 
   const handleAnswerChange = async (nextAnswer: AnswerValue | null) => {
-    if (!question) return
+    if (!question || isTimeUpLocked) return
     await updateQuestionUserAnswer(exam.id, question.id, nextAnswer, safeIndex)
     flashSaved()
   }
@@ -239,14 +327,11 @@ export function ExamTakingPage({
   const handleChangeQuestionConfig = async (
     patch: Partial<Pick<QuestionConfig, 'type' | 'optionCount' | 'points' | 'includeInScore'>>,
   ) => {
-    if (!question) return
+    if (!question || isTimeUpLocked) return
     await updateQuestionConfigInExam(exam.id, question.id, patch)
     flashSaved('Updated')
   }
 
-  const [customNewQNum, setCustomNewQNum] = useState<string>('')
-  const [sheetDeleteMode, setSheetDeleteMode] = useState<boolean>(false)
-  const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
   const defaultNextQNum = (() => {
     const nums = exam.questions
       .map((q) => Number.parseInt(q.number, 10))
@@ -256,6 +341,7 @@ export function ExamTakingPage({
   })()
 
   const handleAppendQuestion = async () => {
+    if (isTimeUpLocked) return
     triggerHaptic(settings.hapticFeedback)
     const targetNum = customNewQNum.trim() || String(defaultNextQNum)
     const updated = await appendQuestionToExam(exam.id, targetNum)
@@ -266,7 +352,7 @@ export function ExamTakingPage({
   }
 
   const handleDeleteQuestion = async (target: QuestionConfig) => {
-    if (exam.questions.length <= 1) return
+    if (isTimeUpLocked || exam.questions.length <= 1) return
     triggerHaptic(settings.hapticFeedback)
     const updated = await deleteQuestionFromExam(exam.id, target.id)
     if (updated) {
@@ -279,7 +365,7 @@ export function ExamTakingPage({
   }
 
   const handleToggleFlag = async () => {
-    if (!question) return
+    if (!question || isTimeUpLocked) return
     triggerHaptic(settings.hapticFeedback)
     await toggleQuestionFlag(exam.id, question.id)
   }
@@ -426,10 +512,17 @@ export function ExamTakingPage({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
+                disabled={isTimeUpLocked}
                 onClick={() => void handleTogglePause()}
-                aria-label={timerPaused ? 'Resume timer' : 'Pause timer'}
+                aria-label={
+                  isTimeUpLocked
+                    ? "Time's Up"
+                    : timerPaused
+                      ? 'Resume timer'
+                      : 'Pause timer'
+                }
                 className={`min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums ${
-                  isOvertime
+                  isTimeUpLocked || isOvertime
                     ? 'bg-[#EA4335]/[0.18] text-[#F87171]'
                     : timerPaused
                       ? 'bg-[#F5B82E]/[0.16] text-[#FBBF24]'
@@ -438,17 +531,20 @@ export function ExamTakingPage({
               >
                 <Clock className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  {isOvertime
-                    ? `OT +${formatSeconds(elapsedSec - exam.timerDurationSec)}`
-                    : formatSeconds(remainingSec)}
+                  {isTimeUpLocked
+                    ? "Time's Up"
+                    : isOvertime
+                      ? `OT +${formatSeconds(elapsedSec - exam.timerDurationSec)}`
+                      : formatSeconds(remainingSec)}
                 </span>
-                {timerPaused ? (
-                  <Play className="h-3.5 w-3.5 shrink-0" />
-                ) : (
-                  <Pause className="h-3.5 w-3.5 shrink-0" />
-                )}
+                {!isTimeUpLocked &&
+                  (timerPaused ? (
+                    <Play className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Pause className="h-3.5 w-3.5 shrink-0" />
+                  ))}
               </button>
-              {timerPaused && elapsedSec > 0 && (
+              {timerPaused && !isTimeUpLocked && elapsedSec > 0 && (
                 <button
                   type="button"
                   onClick={() => void handleResetTimer()}
@@ -821,6 +917,65 @@ export function ExamTakingPage({
         }}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {isTimeUpLocked &&
+        createPortal(
+          <div
+            data-testid="timeup-force-stop-dialog"
+            className="animate-backdrop-in fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-[3px] p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="timeup-dialog-title"
+          >
+            <div className="animate-sheet-in w-full max-w-md rounded-[28px] bg-[#141418] p-6 shadow-2xl border border-white/[0.10] safe-pb">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EA4335]/[0.18] text-[#F87171]">
+                  <Clock className="h-5 w-5 shrink-0" />
+                </div>
+                <h2
+                  id="timeup-dialog-title"
+                  className="text-xl font-extrabold tracking-tight text-white"
+                >
+                  Time&apos;s Up
+                </h2>
+              </div>
+
+              <p className="mt-3 text-sm leading-relaxed text-zinc-300 tabular-nums">
+                {formatDurationCompact(exam.timerDurationSec)} limit reached · {answeredCount}/
+                {gradable.length} answered. Answering is paused — check the answer key now, or
+                continue in overtime to keep tracking total time spent.
+              </p>
+
+              <div className="mt-5 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  id="timeup-go-answer-key-btn"
+                  onClick={() => void handleFinishToAnswerKey()}
+                  className="tap-target w-full rounded-2xl bg-[#3B96F3] px-5 py-3.5 text-base font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  Check Answer Key
+                </button>
+                <button
+                  type="button"
+                  id="timeup-continue-overtime-btn"
+                  onClick={() => void handleContinueOvertime()}
+                  className="tap-target w-full rounded-2xl bg-[#F4F4F6] px-5 py-3.5 text-base font-bold text-[#09090B] transition-opacity hover:opacity-90"
+                >
+                  Continue in Overtime
+                </button>
+                <button
+                  type="button"
+                  id="timeup-save-exit-btn"
+                  onClick={() => void handleExit()}
+                  className="tap-target w-full rounded-2xl bg-[#1E1E24] px-5 py-3.5 text-base font-semibold text-[#D4D4D8] transition-colors hover:bg-[#27272F]"
+                >
+                  Save &amp; Exit
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

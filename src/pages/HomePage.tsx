@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  Clock,
   Cloud,
   CloudOff,
   FilePlus2,
@@ -20,7 +21,7 @@ import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
 import { updateSettings } from '../db/database'
 import type { AppSettings, ExamRecord, SubjectId, WrongQuestionRecord } from '../types/exam'
 import { getGradableQuestions, isAnswerFilled } from '../utils/gradingEngine'
-import { triggerHaptic } from '../utils/haptics'
+import { describeExamTimeSpent, triggerHaptic } from '../utils/haptics'
 import {
   type DailyRecommendationResult,
   type FreshnessLevel,
@@ -261,11 +262,12 @@ export function HomePage({
       {inProgressExam &&
         (() => {
           const prog = getExamProgress(inProgressExam)
+          const inProgTime = describeExamTimeSpent(inProgressExam)
           return (
             <section className="card-apple p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap">
                     <span
                       className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${SUBJECTS[inProgressExam.subject].pillClass}`}
                     >
@@ -274,6 +276,24 @@ export function HomePage({
                     <span className="text-xs text-[#8E9297] tabular-nums">
                       {prog.answered}/{prog.total} done
                     </span>
+                    {inProgTime.hasTime && (
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${
+                          inProgTime.isOvertime || inProgTime.isTimeUpStop
+                            ? 'text-[#F87171]'
+                            : 'text-[#A1A1AA]'
+                        }`}
+                      >
+                        <Clock className="h-3 w-3 shrink-0" />
+                        <span>
+                          {inProgTime.isTimeUpStop
+                            ? `${inProgTime.durationLabel} · Time's Up`
+                            : inProgTime.limitLabel && !inProgTime.isOvertime
+                              ? `${inProgTime.durationLabel} / ${inProgTime.limitLabel}`
+                              : inProgTime.compactBadgeLabel}
+                        </span>
+                      </span>
+                    )}
                   </div>
                   <h2 className="truncate text-base font-bold text-[#F4F4F6]">
                     {inProgressExam.title}
@@ -568,6 +588,7 @@ export function HomePage({
           <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
             {exams.slice(0, 3).map((exam) => {
               const meta = SUBJECTS[exam.subject]
+              const timeInfo = describeExamTimeSpent(exam)
               return (
                 <button
                   key={exam.id}
@@ -581,13 +602,30 @@ export function HomePage({
                   }
                   className="tap-target w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
                 >
-                  <div className="min-w-0 flex-1 flex items-center gap-2.5">
-                    <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}>
-                      {meta.shortName}
-                    </span>
-                    <span className="truncate text-sm font-bold text-[#F4F4F6]">
-                      {exam.title}
-                    </span>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${meta.pillClass}`}>
+                        {meta.shortName}
+                      </span>
+                      <span className="truncate text-sm font-bold text-[#F4F4F6]">
+                        {exam.title}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-x-1.5 gap-y-0.5 flex-wrap text-xs text-[#8E9297] tabular-nums">
+                      <span>{exam.examDate}</span>
+                      <span>·</span>
+                      <span
+                        data-testid="home-recent-time-spent"
+                        className={`inline-flex items-center gap-1 ${
+                          timeInfo.isOvertime || timeInfo.isTimeUpStop
+                            ? 'font-semibold text-[#F87171]'
+                            : ''
+                        }`}
+                      >
+                        <Clock className="h-3 w-3 shrink-0" />
+                        <span>{timeInfo.compactBadgeLabel}</span>
+                      </span>
+                    </div>
                   </div>
                   <div className="text-right shrink-0 tabular-nums">
                     {exam.status === 'graded' && exam.summary ? (

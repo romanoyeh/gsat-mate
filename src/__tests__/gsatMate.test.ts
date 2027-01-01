@@ -1989,6 +1989,200 @@ describe('Workbook naming and round number preservation', () => {
   })
 })
 
+describe('Exam timer force-stop, overtime, and time-spent formatting', () => {
+  it('formats durations compactly and describes exam time spent states', async () => {
+    const { describeExamTimeSpent, formatDurationCompact } = await import('../utils/haptics')
+
+    expect(formatDurationCompact(0)).toBe('0s')
+    expect(formatDurationCompact(45)).toBe('45s')
+    expect(formatDurationCompact(60)).toBe('1m')
+    expect(formatDurationCompact(3200)).toBe('53m 20s')
+    expect(formatDurationCompact(6485)).toBe('108m 05s')
+    expect(formatDurationCompact(14400)).toBe('4h')
+    expect(formatDurationCompact(15000)).toBe('4h 10m')
+
+    const untimed = describeExamTimeSpent({
+      timerEnabled: false,
+      timerDurationSec: 5400,
+      elapsedSec: 0,
+      timerRunningSince: null,
+      status: 'graded',
+    })
+    expect(untimed.hasTime).toBe(false)
+    expect(untimed.durationLabel).toBe('Untimed')
+    expect(untimed.compactBadgeLabel).toBe('Untimed')
+    expect(untimed.isOvertime).toBe(false)
+    expect(untimed.isTimeUpStop).toBe(false)
+
+    const stopped = describeExamTimeSpent(
+      {
+        timerEnabled: true,
+        timerDurationSec: 600,
+        elapsedSec: 590,
+        timerRunningSince: 1_000_000,
+        overtimeUnlocked: false,
+        status: 'in_progress',
+      },
+      1_060_000,
+    )
+    expect(stopped.hasTime).toBe(true)
+    expect(stopped.elapsedSec).toBe(600)
+    expect(stopped.isTimeUpStop).toBe(true)
+    expect(stopped.isOvertime).toBe(false)
+    expect(stopped.durationLabel).toBe('10m')
+    expect(stopped.limitLabel).toBe('10m')
+    expect(stopped.overtimeLabel).toBeNull()
+
+    const overtime = describeExamTimeSpent(
+      {
+        timerEnabled: true,
+        timerDurationSec: 600,
+        elapsedSec: 600,
+        timerRunningSince: 1_000_000,
+        overtimeUnlocked: true,
+        status: 'in_progress',
+      },
+      1_125_000,
+    )
+    expect(overtime.hasTime).toBe(true)
+    expect(overtime.elapsedSec).toBe(725)
+    expect(overtime.overtimeSec).toBe(125)
+    expect(overtime.isOvertime).toBe(true)
+    expect(overtime.isTimeUpStop).toBe(false)
+    expect(overtime.durationLabel).toBe('12m 05s')
+    expect(overtime.overtimeLabel).toBe('+2m 05s OT')
+    expect(overtime.compactBadgeLabel).toBe('12m 05s (+2m 05s OT)')
+  })
+
+  it('clamps computeExamElapsedSec at limit until overtimeUnlocked is true and preserves legacy overtime records', async () => {
+    const { computeExamElapsedSec } = await import('../utils/haptics')
+
+    expect(
+      computeExamElapsedSec(
+        {
+          timerEnabled: true,
+          timerDurationSec: 3600,
+          elapsedSec: 3500,
+          timerRunningSince: 1_000_000,
+          overtimeUnlocked: false,
+          status: 'in_progress',
+        },
+        1_500_000,
+      ),
+    ).toBe(3600)
+
+    expect(
+      computeExamElapsedSec(
+        {
+          timerEnabled: true,
+          timerDurationSec: 3600,
+          elapsedSec: 3600,
+          timerRunningSince: 1_000_000,
+          overtimeUnlocked: true,
+          status: 'in_progress',
+        },
+        1_180_000,
+      ),
+    ).toBe(3780)
+
+    expect(
+      computeExamElapsedSec(
+        {
+          timerEnabled: true,
+          timerDurationSec: 3600,
+          elapsedSec: 3900,
+          timerRunningSince: 1_000_000,
+          status: 'in_progress',
+        },
+        1_060_000,
+      ),
+    ).toBe(3960)
+
+    expect(
+      computeExamElapsedSec(
+        {
+          timerEnabled: true,
+          timerDurationSec: 3600,
+          elapsedSec: 3420,
+          timerRunningSince: 1_000_000,
+          overtimeUnlocked: true,
+          status: 'graded',
+        },
+        9_000_000,
+      ),
+    ).toBe(3420)
+  })
+
+  it('persists overtimeUnlocked and settles both force-stopped and overtime exams during grading', async () => {
+    const { gradeAndPersistExam, saveExam, updateExamTimerState } = await import('../db/database')
+
+    const now = Date.now()
+    const q1Stopped = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })
+    q1Stopped.userAnswer = { kind: 'single', choice: 'A' }
+    q1Stopped.correctAnswer = { kind: 'single', choice: 'A' }
+
+    const stoppedExam: ExamRecord = {
+      id: createUid('test_timer_stop'),
+      subject: 'chinese',
+      title: 'Timer Stop Test',
+      examDate: '2027-01-01',
+      status: 'in_progress',
+      timerEnabled: true,
+      timerDurationSec: 60,
+      elapsedSec: 55,
+      timerRunningSince: now - 30_000,
+      overtimeUnlocked: false,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1Stopped],
+      createdAt: now,
+      updatedAt: now,
+    }
+    await saveExam(stoppedExam)
+    const gradedStopped = await gradeAndPersistExam(stoppedExam.id)
+    expect(gradedStopped?.elapsedSec).toBe(60)
+    expect(gradedStopped?.timerRunningSince).toBeNull()
+
+    const q1Ot = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })
+    q1Ot.userAnswer = { kind: 'single', choice: 'B' }
+    q1Ot.correctAnswer = { kind: 'single', choice: 'B' }
+
+    const otExam: ExamRecord = {
+      id: createUid('test_timer_ot'),
+      subject: 'english',
+      title: 'Timer OT Test',
+      examDate: '2027-01-01',
+      status: 'in_progress',
+      timerEnabled: true,
+      timerDurationSec: 60,
+      elapsedSec: 60,
+      timerRunningSince: null,
+      overtimeUnlocked: false,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1Ot],
+      createdAt: now,
+      updatedAt: now,
+    }
+    await saveExam(otExam)
+    await updateExamTimerState(otExam.id, {
+      elapsedSec: 60,
+      timerRunningSince: now - 15_000,
+      overtimeUnlocked: true,
+    })
+    const unlocked = await db.exams.get(otExam.id)
+    expect(unlocked?.overtimeUnlocked).toBe(true)
+
+    const gradedOt = await gradeAndPersistExam(otExam.id)
+    expect(gradedOt?.overtimeUnlocked).toBe(true)
+    expect(gradedOt?.timerRunningSince).toBeNull()
+    expect(gradedOt?.elapsedSec ?? 0).toBeGreaterThanOrEqual(74)
+  })
+})
+
+
 
 
 

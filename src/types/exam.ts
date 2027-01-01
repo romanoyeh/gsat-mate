@@ -108,6 +108,7 @@ export interface ExamRecord {
   timerDurationSec: number
   elapsedSec: number
   timerRunningSince?: number | null
+  overtimeUnlocked?: boolean
   currentQuestionIndex: number
   multiChoiceScoringMode: MultiChoiceScoringMode
   mathEquivalentMode: boolean

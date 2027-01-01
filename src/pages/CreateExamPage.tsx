@@ -88,6 +88,7 @@ export function CreateExamPage({
   const [examDate, setExamDate] = useState<string>(getTodayDateString())
   const [timerEnabled, setTimerEnabled] = useState<boolean>(true)
   const [durationMin, setDurationMin] = useState<number>(initialTemplates[0].durationMin)
+  const [durationDraft, setDurationDraft] = useState<string>(String(initialTemplates[0].durationMin))
   const [multiChoiceScoringMode, setMultiChoiceScoringMode] = useState<MultiChoiceScoringMode>(
     settings.multiChoiceScoringDefault,
   )
@@ -158,6 +159,7 @@ export function CreateExamPage({
     setQuestions(first.buildQuestions())
     setBatchStartNumber('')
     setDurationMin(first.durationMin)
+    setDurationDraft(String(first.durationMin))
     const currentBook =
       selectedBook ?? (title.trim() ? parseWorkbookTitle(title).bookName : '')
     if (selectedBook !== null) {
@@ -236,6 +238,7 @@ export function CreateExamPage({
     setQuestions(tmpl.buildQuestions())
     setBatchStartNumber('')
     setDurationMin(tmpl.durationMin)
+    setDurationDraft(String(tmpl.durationMin))
   }
 
   const handleBatchAdd = () => {
@@ -366,6 +369,7 @@ export function CreateExamPage({
       timerEnabled,
       timerDurationSec: durationMin * 60,
       elapsedSec: 0,
+      overtimeUnlocked: false,
       currentQuestionIndex: 0,
       multiChoiceScoringMode,
       mathEquivalentMode,
@@ -775,24 +779,87 @@ export function CreateExamPage({
         </div>
 
         {timerEnabled && (
-          <div className="flex flex-wrap gap-1.5">
-            {DURATION_OPTIONS.map((min) => (
-              <button
-                key={min}
-                type="button"
-                onClick={() => {
-                  triggerHaptic(settings.hapticFeedback)
-                  setDurationMin(min)
-                }}
-                className={`tap-target flex-1 rounded-xl px-2 py-2 text-xs font-bold ${
-                  durationMin === min
-                    ? 'bg-[#F4F4F6] text-[#09090B]'
-                    : 'bg-[#18181D] text-[#D4D4D8]'
-                }`}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              {DURATION_OPTIONS.map((min) => (
+                <button
+                  key={min}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    setDurationMin(min)
+                    setDurationDraft(String(min))
+                  }}
+                  className={`tap-target flex-1 rounded-xl px-2 py-2 text-xs font-bold ${
+                    durationMin === min
+                      ? 'bg-[#F4F4F6] text-[#09090B]'
+                      : 'bg-[#18181D] text-[#D4D4D8]'
+                  }`}
+                >
+                  {min}m
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#18181D] px-4 py-2">
+              <label
+                htmlFor="exam-duration-input"
+                className="text-xs font-bold text-[#A1A1AA] shrink-0"
               >
-                {min}m
-              </button>
-            ))}
+                Custom (min)
+              </label>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  aria-label="Decrease timer minutes"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    const next = Math.max(1, durationMin - 5)
+                    setDurationMin(next)
+                    setDurationDraft(String(next))
+                  }}
+                  className="tap-target h-9 w-9 rounded-xl bg-[#22222B] flex items-center justify-center text-[#F4F4F6]"
+                >
+                  <Minus className="h-4 w-4 shrink-0" />
+                </button>
+                <input
+                  id="exam-duration-input"
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Custom timer minutes"
+                  value={durationDraft}
+                  onChange={(e) => {
+                    const normalized = e.target.value.replace(/[０-９]/g, (ch) =>
+                      String.fromCharCode(ch.charCodeAt(0) - 0xfee0),
+                    )
+                    const digitsOnly = normalized.replace(/[^0-9]/g, '')
+                    setDurationDraft(digitsOnly)
+                    if (digitsOnly !== '') {
+                      const parsed = Number.parseInt(digitsOnly, 10)
+                      if (Number.isFinite(parsed) && parsed > 0) {
+                        const clamped = Math.max(1, Math.min(300, parsed))
+                        setDurationMin(clamped)
+                      }
+                    }
+                  }}
+                  onBlur={() => setDurationDraft(String(durationMin))}
+                  className="h-9 w-16 rounded-xl bg-[#121216] px-2 text-center text-base font-extrabold tabular-nums text-[#F4F4F6] outline-none ring-1 ring-white/10 focus:ring-white/30"
+                />
+                <button
+                  type="button"
+                  aria-label="Increase timer minutes"
+                  onClick={() => {
+                    triggerHaptic(settings.hapticFeedback)
+                    const next = Math.min(300, durationMin + 5)
+                    setDurationMin(next)
+                    setDurationDraft(String(next))
+                  }}
+                  className="tap-target h-9 w-9 rounded-xl bg-[#22222B] flex items-center justify-center text-[#F4F4F6]"
+                >
+                  <Plus className="h-4 w-4 shrink-0" />
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

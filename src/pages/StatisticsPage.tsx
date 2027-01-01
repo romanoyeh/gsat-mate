@@ -1,4 +1,4 @@
-import { ArrowLeft, TrendingUp } from 'lucide-react'
+import { ArrowLeft, Clock, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import {
   CartesianGrid,
@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
 import type { ExamRecord, SubjectId } from '../types/exam'
+import { describeExamTimeSpent, formatDurationCompact } from '../utils/haptics'
 
 interface StatisticsPageProps {
   exams: ExamRecord[]
@@ -53,12 +54,21 @@ export function StatisticsPage({
         ) / 10
       : 0
 
+  const timedGraded = filteredGraded.filter((e) => e.timerEnabled || e.elapsedSec > 0)
+  const totalTimeSec = timedGraded.reduce(
+    (acc, e) => acc + describeExamTimeSpent(e).elapsedSec,
+    0,
+  )
+  const avgTimeSec = timedGraded.length > 0 ? Math.round(totalTimeSec / timedGraded.length) : 0
+  const overtimeCount = timedGraded.filter((e) => describeExamTimeSpent(e).isOvertime).length
+
   const chartData = filteredGraded.map((exam, idx) => ({
     name: `${exam.examDate.slice(5)} #${idx + 1}`,
     title: exam.title,
     subject: SUBJECTS[exam.subject].shortName,
     accuracy: exam.summary?.accuracy ?? 0,
     score: exam.summary?.earnedPoints ?? 0,
+    timeLabel: describeExamTimeSpent(exam).compactBadgeLabel,
   }))
 
   const subjectCards = SUBJECT_LIST.map((meta) => {
@@ -78,7 +88,15 @@ export function StatisticsPage({
             (list.reduce((a, e) => a + (e.summary?.accuracy ?? 0), 0) / list.length) * 10,
           ) / 10
         : null
-    return { meta, count: list.length, correct, wrong, avg }
+    const timedList = list.filter((e) => e.timerEnabled || e.elapsedSec > 0)
+    const avgSubTimeSec =
+      timedList.length > 0
+        ? Math.round(
+            timedList.reduce((a, e) => a + describeExamTimeSpent(e).elapsedSec, 0) /
+              timedList.length,
+          )
+        : null
+    return { meta, count: list.length, correct, wrong, avg, avgTimeSec: avgSubTimeSec }
   })
 
   return (
@@ -160,6 +178,30 @@ export function StatisticsPage({
         </div>
       </section>
 
+      {/* Study Time Summary */}
+      <section
+        data-testid="stats-time-summary"
+        className="card-apple px-4 py-3 flex items-center justify-between gap-2 flex-wrap text-xs tabular-nums"
+      >
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+          <span className="font-semibold text-[#A1A1AA]">Avg Time</span>
+          <strong className="text-sm font-extrabold text-[#F4F4F6]">
+            {timedGraded.length > 0 ? formatDurationCompact(avgTimeSec) : '—'}
+          </strong>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-[#8E9297]">
+            Total {timedGraded.length > 0 ? formatDurationCompact(totalTimeSec) : '—'}
+          </span>
+          {overtimeCount > 0 && (
+            <span className="rounded-full bg-[#EA4335]/[0.16] px-2 py-0.5 text-[11px] font-bold text-[#F87171]">
+              {overtimeCount} OT
+            </span>
+          )}
+        </div>
+      </section>
+
       {/* Theme-Aware Recharts Accuracy Trend Line Chart */}
       {(() => {
         const lineColor =
@@ -199,7 +241,7 @@ export function StatisticsPage({
                       formatter={(value) => [`${value}%`, 'Accuracy']}
                       labelFormatter={(_, payload) =>
                         payload?.[0]?.payload
-                          ? `${payload[0].payload.subject} | ${payload[0].payload.title}`
+                          ? `${payload[0].payload.subject} | ${payload[0].payload.title} · ${payload[0].payload.timeLabel}`
                           : ''
                       }
                     />
@@ -230,7 +272,7 @@ export function StatisticsPage({
           By Subject
         </h2>
         <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
-          {subjectCards.map(({ meta, count, correct, wrong, avg }) => (
+          {subjectCards.map(({ meta, count, correct, wrong, avg, avgTimeSec: subAvgTime }) => (
             <div key={meta.id} className="px-4 py-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -246,6 +288,9 @@ export function StatisticsPage({
                     <strong className="text-[#4ADE80]">✓ {correct}</strong>
                     {' · '}
                     <strong className="text-[#F87171]">✕ {wrong}</strong>
+                    {subAvgTime !== null && (
+                      <span> · Avg {formatDurationCompact(subAvgTime)}</span>
+                    )}
                   </div>
                 </div>
                 <div className="text-right tabular-nums">
@@ -275,35 +320,48 @@ export function StatisticsPage({
             Graded Exams
           </h2>
           <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
-            {[...filteredGraded].reverse().map((exam) => (
-              <button
-                key={exam.id}
-                type="button"
-                onClick={() => onOpenResult(exam.id)}
-                className="tap-target w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs text-[#8E9297]">
-                    {exam.examDate} • {SUBJECTS[exam.subject].shortName}
+            {[...filteredGraded].reverse().map((exam) => {
+              const timeInfo = describeExamTimeSpent(exam)
+              return (
+                <button
+                  key={exam.id}
+                  type="button"
+                  onClick={() => onOpenResult(exam.id)}
+                  className="tap-target w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-x-1.5 gap-y-0.5 flex-wrap text-xs text-[#8E9297] tabular-nums">
+                      <span>
+                        {exam.examDate} • {SUBJECTS[exam.subject].shortName} •
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 ${
+                          timeInfo.isOvertime ? 'font-semibold text-[#F87171]' : ''
+                        }`}
+                      >
+                        <Clock className="h-3 w-3 shrink-0" />
+                        <span>{timeInfo.compactBadgeLabel}</span>
+                      </span>
+                    </div>
+                    <div className="truncate text-sm font-bold text-[#F4F4F6]">
+                      {exam.title}
+                    </div>
                   </div>
-                  <div className="truncate text-sm font-bold text-[#F4F4F6]">
-                    {exam.title}
+                  <div className="text-right shrink-0 tabular-nums">
+                    <div className="text-base font-extrabold text-[#4ADE80]">
+                      {exam.summary?.accuracy}%
+                    </div>
+                    <div className="text-xs text-[#8E9297]">
+                      {exam.subject === 'science' &&
+                      exam.summary?.scaledScore !== undefined &&
+                      exam.summary.maxPoints !== 128
+                        ? `Scaled ${exam.summary.scaledScore}/128`
+                        : `${exam.summary?.earnedPoints}/${exam.summary?.maxPoints} pts`}
+                    </div>
                   </div>
-                </div>
-                <div className="text-right shrink-0 tabular-nums">
-                  <div className="text-base font-extrabold text-[#4ADE80]">
-                    {exam.summary?.accuracy}%
-                  </div>
-                  <div className="text-xs text-[#8E9297]">
-                    {exam.subject === 'science' &&
-                    exam.summary?.scaledScore !== undefined &&
-                    exam.summary.maxPoints !== 128
-                      ? `Scaled ${exam.summary.scaledScore}/128`
-                      : `${exam.summary?.earnedPoints}/${exam.summary?.maxPoints} pts`}
-                  </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              )
+            })}
           </div>
         </section>
       )}

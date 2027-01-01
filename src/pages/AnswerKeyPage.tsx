@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Eye,
   EyeOff,
   SlidersHorizontal,
@@ -19,7 +20,9 @@ import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
 import {
   canDeleteQuestionFromExam,
+  computeExamElapsedSec,
   deleteQuestionFromExam,
+  updateExamTimerState,
   updateQuestionConfigInExam,
   updateQuestionCorrectAnswer,
 } from '../db/database'
@@ -31,7 +34,7 @@ import {
   isAnswerFilled,
   isQuestionAnswerComplete,
 } from '../utils/gradingEngine'
-import { triggerHaptic } from '../utils/haptics'
+import { describeExamTimeSpent, triggerHaptic } from '../utils/haptics'
 
 interface AnswerKeyPageProps {
   exam: ExamRecord
@@ -69,6 +72,15 @@ export function AnswerKeyPage({
     }
   }, [])
 
+  useEffect(() => {
+    if (exam.status !== 'graded' && exam.timerRunningSince) {
+      void updateExamTimerState(exam.id, {
+        elapsedSec: computeExamElapsedSec(exam),
+        timerRunningSince: null,
+      })
+    }
+  }, [exam])
+
   const idx = Math.min(rawIdx, Math.max(0, gradableQuestions.length - 1))
   const current = gradableQuestions[idx]
   const enteredCount = gradableQuestions.filter((q) =>
@@ -76,6 +88,7 @@ export function AnswerKeyPage({
   ).length
   const missingCount = gradableQuestions.length - enteredCount
   const subjectMeta = SUBJECTS[exam.subject]
+  const timeInfo = describeExamTimeSpent(exam)
 
   const moveNext = () => {
     if (autoAdvanceTimerRef.current !== null) {
@@ -169,8 +182,24 @@ export function AnswerKeyPage({
             <div className="truncate text-sm font-extrabold text-black dark:text-white">
               {subjectMeta.shortName} • Answer Key
             </div>
-            <div className="text-xs font-bold text-[#3B96F3] tabular-nums">
-              {enteredCount} / {gradableQuestions.length}
+            <div className="mt-0.5 flex items-center justify-center gap-x-2 gap-y-0.5 flex-wrap text-xs font-bold tabular-nums">
+              <span className="text-[#3B96F3]">
+                {enteredCount} / {gradableQuestions.length}
+              </span>
+              {timeInfo.hasTime && (
+                <span
+                  data-testid="answerkey-time-spent"
+                  className={`inline-flex items-center gap-1 ${
+                    timeInfo.isOvertime || timeInfo.isTimeUpStop
+                      ? 'text-[#F87171]'
+                      : 'text-[#A1A1AA]'
+                  }`}
+                >
+                  <span>·</span>
+                  <Clock className="h-3 w-3 shrink-0" />
+                  <span>{timeInfo.compactBadgeLabel}</span>
+                </span>
+              )}
             </div>
           </div>
 

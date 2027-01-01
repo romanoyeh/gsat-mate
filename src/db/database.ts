@@ -30,7 +30,10 @@ import {
   isAnswerFilled,
   parseWorkbookTitle,
 } from '../utils/gradingEngine'
+import { computeExamElapsedSec } from '../utils/haptics'
 import { normalizePlannerState } from '../utils/plannerUtils'
+
+export { computeExamElapsedSec }
 
 export const DEFAULT_TITLE_PRESETS = [
   '115 學測模擬考',
@@ -765,21 +768,12 @@ function convertAnswerForType(
   return null
 }
 
-export function computeExamElapsedSec(
-  exam: Pick<ExamRecord, 'elapsedSec' | 'timerEnabled' | 'timerRunningSince'>,
-  nowMs = Date.now(),
-): number {
-  const base = Math.max(0, Math.floor(exam.elapsedSec || 0))
-  if (!exam.timerEnabled || !exam.timerRunningSince) return base
-  const delta = Math.max(0, Math.floor((nowMs - exam.timerRunningSince) / 1000))
-  return base + delta
-}
-
 export async function updateExamTimerState(
   examId: string,
   patch: {
     elapsedSec?: number
     timerRunningSince?: number | null
+    overtimeUnlocked?: boolean
     currentQuestionIndex?: number
   },
 ): Promise<void> {
@@ -791,6 +785,9 @@ export async function updateExamTimerState(
       ...(patch.elapsedSec !== undefined ? { elapsedSec: patch.elapsedSec } : {}),
       ...(patch.timerRunningSince !== undefined
         ? { timerRunningSince: patch.timerRunningSince }
+        : {}),
+      ...(patch.overtimeUnlocked !== undefined
+        ? { overtimeUnlocked: patch.overtimeUnlocked }
         : {}),
       ...(patch.currentQuestionIndex !== undefined
         ? { currentQuestionIndex: patch.currentQuestionIndex }

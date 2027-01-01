@@ -3,6 +3,7 @@ import {
   ArrowUpDown,
   BookOpen,
   ChevronRight,
+  Clock,
   Edit3,
   FilePlus2,
   MoreHorizontal,
@@ -25,6 +26,7 @@ import {
   isAnswerFilled,
   parseWorkbookTitle,
 } from '../utils/gradingEngine'
+import { describeExamTimeSpent } from '../utils/haptics'
 import type { AppRoute } from './HomePage'
 
 interface HistoryPageProps {
@@ -359,6 +361,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
             const meta = SUBJECTS[exam.subject]
             const wbMeta = inferWorkbookMeta(exam.title, exam.bookName, exam.roundNumber)
             const titleHasRound = parseWorkbookTitle(exam.title).roundNumber !== undefined
+            const timeInfo = describeExamTimeSpent(exam)
             const gradable = getGradableQuestions(exam.questions)
             const answered = gradable.filter((q) => isAnswerFilled(q.userAnswer)).length
             const isGraded = exam.status === 'graded' && Boolean(exam.summary)
@@ -392,7 +395,7 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                         {exam.title}
                       </h2>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-xs text-[#8E9297] tabular-nums">
+                    <div className="mt-0.5 flex items-center gap-x-2 gap-y-0.5 flex-wrap text-xs text-[#8E9297] tabular-nums">
                       <span>{exam.examDate}</span>
                       {wbMeta.roundLabel && !titleHasRound && (
                         <span>· {wbMeta.roundLabel}</span>
@@ -402,6 +405,24 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                           · {answered}/{gradable.length}
                         </span>
                       )}
+                      <span
+                        data-testid="history-time-spent"
+                        className={`inline-flex items-center gap-1 font-semibold ${
+                          timeInfo.isOvertime || timeInfo.isTimeUpStop
+                            ? 'text-[#F87171]'
+                            : timeInfo.hasTime
+                              ? 'text-[#A1A1AA]'
+                              : 'text-[#71717A]'
+                        }`}
+                      >
+                        <span>·</span>
+                        <Clock className="h-3 w-3 shrink-0" />
+                        <span>
+                          {timeInfo.isTimeUpStop
+                            ? `${timeInfo.durationLabel} · Time's Up`
+                            : timeInfo.compactBadgeLabel}
+                        </span>
+                      </span>
                     </div>
                   </div>
 
@@ -453,8 +474,9 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-2 pb-1">
-                <div className="text-xs font-bold text-[#8E9297]">
-                  {SUBJECTS[actionTarget.subject].name} · {actionTarget.examDate}
+                <div className="text-xs font-bold text-[#8E9297] tabular-nums">
+                  {SUBJECTS[actionTarget.subject].name} · {actionTarget.examDate} ·{' '}
+                  {describeExamTimeSpent(actionTarget).compactBadgeLabel}
                 </div>
                 <div className="truncate text-base font-extrabold text-[#F4F4F6]">
                   {actionTarget.title}
