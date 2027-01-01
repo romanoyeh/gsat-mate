@@ -28,6 +28,7 @@ import {
   gradeExam,
   inferWorkbookMeta,
   isAnswerFilled,
+  parseWorkbookTitle,
 } from '../utils/gradingEngine'
 import { normalizePlannerState } from '../utils/plannerUtils'
 
@@ -487,38 +488,86 @@ export async function renameWorkbook(
       return meta.bookName === oldBookName
     })
 
-    const nextExamTitles = new Map<string, string>()
-    for (const exam of matchingExams) {
-      const nextTitle = exam.title.startsWith(oldBookName)
-        ? `${newBookName}${exam.title.slice(oldBookName.length)}`
-        : exam.title
-      nextExamTitles.set(exam.id, nextTitle)
-      await db.exams.put({
-        ...exam,
-        title: nextTitle,
-        bookName: newBookName,
-        updatedAt: Date.now(),
-      })
-      count += 1
-    }
-
     const allWrongs = await db.wrongQuestions.where('subject').equals(subject).toArray()
     const matchingWrongs = allWrongs.filter((w) => {
       const meta = inferWorkbookMeta(w.examTitle, w.bookName, w.roundNumber)
       return meta.bookName === oldBookName
     })
+
+    const isSingleUnrounded =
+      matchingExams.length <= 1 &&
+      matchingExams.every(
+        (e) => inferWorkbookMeta(e.title, e.bookName, e.roundNumber).roundNumber === undefined,
+      ) &&
+      matchingWrongs.every(
+        (w) => inferWorkbookMeta(w.examTitle, w.bookName, w.roundNumber).roundNumber === undefined,
+      )
+
+    const parsedNew = parseWorkbookTitle(newBookName)
+    const now = Date.now()
+
+    if (isSingleUnrounded && parsedNew.roundNumber !== undefined) {
+      for (const exam of matchingExams) {
+        await db.exams.put({
+          ...exam,
+          title: newBookName,
+          bookName: parsedNew.bookName,
+          roundNumber: parsedNew.roundNumber,
+          updatedAt: now,
+        })
+        count += 1
+      }
+      if (matchingWrongs.length > 0) {
+        await db.wrongQuestions.bulkPut(
+          matchingWrongs.map((w) => ({
+            ...w,
+            bookName: parsedNew.bookName,
+            roundNumber: parsedNew.roundNumber,
+            examTitle: newBookName,
+            updatedAt: now,
+          })),
+        )
+      }
+      return
+    }
+
+    const nextExamTitles = new Map<string, string>()
+    for (const exam of matchingExams) {
+      const meta = inferWorkbookMeta(exam.title, exam.bookName, exam.roundNumber)
+      const nextTitle = exam.title.startsWith(oldBookName)
+        ? `${newBookName}${exam.title.slice(oldBookName.length)}`
+        : meta.roundNumber !== undefined
+          ? `${newBookName} 第 ${meta.roundNumber} 回`
+          : newBookName
+      nextExamTitles.set(exam.id, nextTitle)
+      await db.exams.put({
+        ...exam,
+        title: nextTitle,
+        bookName: newBookName,
+        roundNumber: meta.roundNumber,
+        updatedAt: now,
+      })
+      count += 1
+    }
+
     if (matchingWrongs.length > 0) {
       await db.wrongQuestions.bulkPut(
-        matchingWrongs.map((w) => ({
-          ...w,
-          bookName: newBookName,
-          examTitle:
-            nextExamTitles.get(w.examId) ??
-            (w.examTitle.startsWith(oldBookName)
-              ? `${newBookName}${w.examTitle.slice(oldBookName.length)}`
-              : w.examTitle),
-          updatedAt: Date.now(),
-        })),
+        matchingWrongs.map((w) => {
+          const wMeta = inferWorkbookMeta(w.examTitle, w.bookName, w.roundNumber)
+          return {
+            ...w,
+            bookName: newBookName,
+            roundNumber: w.roundNumber ?? wMeta.roundNumber,
+            examTitle:
+              nextExamTitles.get(w.examId) ??
+              (w.examTitle.startsWith(oldBookName)
+                ? `${newBookName}${w.examTitle.slice(oldBookName.length)}`
+                : wMeta.roundNumber !== undefined
+                  ? `${newBookName} 第 ${wMeta.roundNumber} 回`
+                  : newBookName),
+            updatedAt: now,
+          }
+        }),
       )
     }
   })
@@ -1209,7 +1258,9 @@ export async function syncAndRegradeExistingExams(forceAll = false): Promise<num
         (baseExam.summary?.scaledMaxPoints !== 128 || baseExam.summary?.scaledScore === undefined)
 
       const existingWrongs = await db.wrongQuestions.where('examId').equals(baseExam.id).toArray()
-      const wrongsNeedBookMeta = existingWrongs.some((w) => !w.bookName)
+      const wrongsNeedBookMeta = existingWrongs.some(
+        (w) => w.bookName !== inferred.bookName || w.roundNumber !== inferred.roundNumber,
+      )
       const flaggedQIds = new Set(baseExam.questions.filter((q) => q.flagged).map((q) => q.id))
       const wrongsNeedFlagSync = existingWrongs.some(
         (w) => Boolean(w.flagged) !== flaggedQIds.has(w.questionId),

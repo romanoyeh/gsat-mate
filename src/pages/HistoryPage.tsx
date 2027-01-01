@@ -19,7 +19,12 @@ import { RenameDialog } from '../components/RenameDialog'
 import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
 import { deleteExam, renameExam } from '../db/database'
 import type { ExamRecord, SubjectId } from '../types/exam'
-import { getGradableQuestions, inferWorkbookMeta, isAnswerFilled } from '../utils/gradingEngine'
+import {
+  getGradableQuestions,
+  inferWorkbookMeta,
+  isAnswerFilled,
+  parseWorkbookTitle,
+} from '../utils/gradingEngine'
 import type { AppRoute } from './HomePage'
 
 interface HistoryPageProps {
@@ -352,6 +357,8 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
         <div className="card-apple divide-y divide-white/[0.06] overflow-hidden">
           {filteredAndSorted.map((exam) => {
             const meta = SUBJECTS[exam.subject]
+            const wbMeta = inferWorkbookMeta(exam.title, exam.bookName, exam.roundNumber)
+            const titleHasRound = parseWorkbookTitle(exam.title).roundNumber !== undefined
             const gradable = getGradableQuestions(exam.questions)
             const answered = gradable.filter((q) => isAnswerFilled(q.userAnswer)).length
             const isGraded = exam.status === 'graded' && Boolean(exam.summary)
@@ -387,6 +394,9 @@ export function HistoryPage({ exams, onNavigate, embedded = false }: HistoryPage
                     </div>
                     <div className="mt-0.5 flex items-center gap-2 text-xs text-[#8E9297] tabular-nums">
                       <span>{exam.examDate}</span>
+                      {wbMeta.roundLabel && !titleHasRound && (
+                        <span>· {wbMeta.roundLabel}</span>
+                      )}
                       {!isGraded && (
                         <span>
                           · {answered}/{gradable.length}

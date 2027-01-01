@@ -11,37 +11,255 @@ import type {
 } from '../types/exam'
 import { compareMathAnswers, sanitizeMathString } from './mathEngine'
 
+function toHalfWidthDigits(input: string): string {
+  return input.replace(/[\uff10-\uff19]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0xfee0),
+  )
+}
+
+const CHINESE_DIGIT_MAP: Record<string, number> = {
+  零: 0,
+  〇: 0,
+  一: 1,
+  二: 2,
+  兩: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+}
+
+function parseChineseRoundNumeral(raw: string): number | undefined {
+  const half = toHalfWidthDigits(raw.trim())
+  if (!half) return undefined
+  if (/^\d+$/.test(half)) {
+    const n = Number.parseInt(half, 10)
+    return n >= 1 && n <= 99 ? n : undefined
+  }
+  if (half === '十') return 10
+  if (half.includes('十')) {
+    const parts = half.split('十')
+    if (parts.length !== 2) return undefined
+    const tens = parts[0] === '' ? 1 : CHINESE_DIGIT_MAP[parts[0]]
+    const ones = parts[1] === '' ? 0 : CHINESE_DIGIT_MAP[parts[1]]
+    if (tens === undefined || ones === undefined) return undefined
+    const n = tens * 10 + ones
+    return n >= 1 && n <= 99 ? n : undefined
+  }
+  if (half.length === 1 && CHINESE_DIGIT_MAP[half] !== undefined) {
+    const n = CHINESE_DIGIT_MAP[half]
+    return n >= 1 && n <= 99 ? n : undefined
+  }
+  return undefined
+}
+
+function cleanExtractedBookName(raw: string): string {
+  return raw.trim().replace(/[\s\-_./]+$/, '').trim()
+}
+
+export function parseWorkbookTitle(rawTitle: string): {
+  bookName: string
+  roundNumber?: number
+} {
+  const trimmed = rawTitle.trim()
+  if (!trimmed) return { bookName: '未命名題本' }
+
+  // a. Explicit 第 N 回/次/卷 (optional brackets, Arabic/full-width digits or Chinese numerals 1..99)
+  const explicitDiMatch = trimmed.match(
+    /^(.+?)\s*(?:[(（[【]\s*)?第\s*([0-9\uff10-\uff19]{1,2}|[一二三四五六七八九十零〇兩]{1,3})\s*[回次卷](?:\s*[)）\]】])?$/,
+  )
+  if (explicitDiMatch) {
+    const book = cleanExtractedBookName(explicitDiMatch[1])
+    const num = parseChineseRoundNumeral(explicitDiMatch[2])
+    if (book.length > 0 && num !== undefined) {
+      return { bookName: book, roundNumber: num }
+    }
+  }
+
+  // b. Explicit <digits> 回 without 第 (digits only so titles like "決勝八回" are not split)
+  const digitsHuiMatch = trimmed.match(
+    /^(.+?)\s*(?:[(（[【]\s*)?([0-9\uff10-\uff19]{1,2})\s*回(?:\s*[)）\]】])?$/,
+  )
+  if (digitsHuiMatch) {
+    const book = cleanExtractedBookName(digitsHuiMatch[1])
+    const num = Number.parseInt(toHalfWidthDigits(digitsHuiMatch[2]), 10)
+    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 99) {
+      return { bookName: book, roundNumber: num }
+    }
+  }
+
+  // c. Explicit prefix Round N / No. N / #N / ＃N (1..99)
+  const prefixMatch = trimmed.match(
+    /^(.+?)\s*(?:[(（[【]\s*)?(?:round\s+|no\.?\s*|[#＃]\s*)([0-9\uff10-\uff19]{1,2})(?:\s*[)）\]】])?$/i,
+  )
+  if (prefixMatch) {
+    const book = cleanExtractedBookName(prefixMatch[1])
+    const num = Number.parseInt(toHalfWidthDigits(prefixMatch[2]), 10)
+    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 99) {
+      return { bookName: book, roundNumber: num }
+    }
+  }
+
+  // d. Explicit R8 / R.8 preceded by whitespace, CJK character, or bracket (1..99)
+  const rPrefixMatch = trimmed.match(
+    /^(.+?(?:[\u4e00-\u9fff\u3400-\u4dbf]|\s))(?:[(（[【]\s*)?r\.?\s*([0-9\uff10-\uff19]{1,2})(?:\s*[)）\]】])?$/i,
+  )
+  if (rPrefixMatch) {
+    const book = cleanExtractedBookName(rPrefixMatch[1])
+    const num = Number.parseInt(toHalfWidthDigits(rPrefixMatch[2]), 10)
+    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 99) {
+      return { bookName: book, roundNumber: num }
+    }
+  }
+
+  // e. Parenthesized/bracketed bare number at end (1..50)
+  const bracketNumMatch = trimmed.match(
+    /^(.+?)\s*[(（[【]\s*([0-9\uff10-\uff19]{1,2})\s*[)）\]】]$/,
+  )
+  if (bracketNumMatch) {
+    const book = cleanExtractedBookName(bracketNumMatch[1])
+    const num = Number.parseInt(toHalfWidthDigits(bracketNumMatch[2]), 10)
+    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 50) {
+      return { bookName: book, roundNumber: num }
+    }
+  }
+
+  // f. Whitespace or separator followed by trailing 1..2 digit number (1..50; avoid splitting years like 114)
+  const trailingSepMatch = trimmed.match(
+    /^(.+?)(?:\s+|[-_./]+)\s*([0-9\uff10-\uff19]{1,2})$/,
+  )
+  if (trailingSepMatch) {
+    const book = cleanExtractedBookName(trailingSepMatch[1])
+    const num = Number.parseInt(toHalfWidthDigits(trailingSepMatch[2]), 10)
+    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 50) {
+      return { bookName: book, roundNumber: num }
+    }
+  }
+
+  // g. No-space CJK character immediately followed by 1..2 digits (1..50)
+  const cjkTrailingNumMatch = trimmed.match(
+    /^(.+?[\u4e00-\u9fff\u3400-\u4dbf])([0-9\uff10-\uff19]{1,2})$/,
+  )
+  if (cjkTrailingNumMatch) {
+    const book = cleanExtractedBookName(cjkTrailingNumMatch[1])
+    const num = Number.parseInt(toHalfWidthDigits(cjkTrailingNumMatch[2]), 10)
+    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 50) {
+      return { bookName: book, roundNumber: num }
+    }
+  }
+
+  return { bookName: trimmed }
+}
+
 export function inferWorkbookMeta(
   title: string,
   explicitBookName?: string,
   explicitRoundNumber?: number,
 ): { bookName: string; roundNumber?: number; roundLabel?: string } {
-  if (explicitBookName && explicitBookName.trim().length > 0) {
-    const cleanBook = explicitBookName.trim()
+  const validExplicitRound =
+    typeof explicitRoundNumber === 'number' &&
+    Number.isFinite(explicitRoundNumber) &&
+    explicitRoundNumber >= 1
+      ? Math.floor(explicitRoundNumber)
+      : undefined
+  const cleanExplicitBook = explicitBookName?.trim() || ''
+  const trimmedTitle = title.trim()
+
+  if (cleanExplicitBook.length > 0) {
+    if (validExplicitRound !== undefined) {
+      return {
+        bookName: cleanExplicitBook,
+        roundNumber: validExplicitRound,
+        roundLabel: `第 ${validExplicitRound} 回`,
+      }
+    }
+    if (trimmedTitle.startsWith(cleanExplicitBook)) {
+      const remainder = trimmedTitle.slice(cleanExplicitBook.length).trim()
+      if (remainder.length > 0) {
+        const reparsed = parseWorkbookTitle(`${cleanExplicitBook} ${remainder}`)
+        if (reparsed.roundNumber !== undefined) {
+          return {
+            bookName: cleanExplicitBook,
+            roundNumber: reparsed.roundNumber,
+            roundLabel: `第 ${reparsed.roundNumber} 回`,
+          }
+        }
+      } else {
+        // Auto-heal previously mis-saved records where bookName equaled title (e.g. "刷霸8")
+        const parsed = parseWorkbookTitle(trimmedTitle)
+        if (parsed.roundNumber !== undefined) {
+          return {
+            bookName: parsed.bookName,
+            roundNumber: parsed.roundNumber,
+            roundLabel: `第 ${parsed.roundNumber} 回`,
+          }
+        }
+      }
+    }
+    return { bookName: cleanExplicitBook }
+  }
+
+  const parsed = parseWorkbookTitle(title)
+  const finalRound = parsed.roundNumber ?? validExplicitRound
+  return {
+    bookName: parsed.bookName,
+    ...(finalRound !== undefined
+      ? { roundNumber: finalRound, roundLabel: `第 ${finalRound} 回` }
+      : {}),
+  }
+}
+
+export function resolveExamTitleAndWorkbook(params: {
+  rawTitle: string
+  selectedBook: string | null
+  roundNumber: number | null
+  fallbackBookName: string
+}): { finalTitle: string; bookName: string; roundNumber?: number } {
+  const trimmed = params.rawTitle.trim()
+  const validRound =
+    params.roundNumber !== null &&
+    Number.isFinite(params.roundNumber) &&
+    params.roundNumber >= 1
+      ? Math.floor(params.roundNumber)
+      : undefined
+
+  if (!trimmed) {
+    const base = params.selectedBook?.trim() || params.fallbackBookName
+    const finalTitle = validRound !== undefined ? `${base} 第 ${validRound} 回` : base
     return {
-      bookName: cleanBook,
-      roundNumber: explicitRoundNumber,
-      roundLabel: explicitRoundNumber !== undefined ? `第 ${explicitRoundNumber} 回` : undefined,
+      finalTitle,
+      bookName: base,
+      ...(validRound !== undefined ? { roundNumber: validRound } : {}),
     }
   }
-  const trimmed = title.trim()
-  const explicitRoundMatch = trimmed.match(/^(.+?)\s*第\s*(\d+)\s*回$/)
-  if (explicitRoundMatch) {
-    const book = explicitRoundMatch[1].trim()
-    const num = Number.parseInt(explicitRoundMatch[2], 10)
-    if (book.length > 0 && !Number.isNaN(num)) {
-      return { bookName: book, roundNumber: num, roundLabel: `第 ${num} 回` }
+
+  const parsed = parseWorkbookTitle(trimmed)
+  if (parsed.roundNumber !== undefined) {
+    const selectedTrimmed = params.selectedBook?.trim()
+    const bookName =
+      selectedTrimmed && selectedTrimmed === parsed.bookName
+        ? selectedTrimmed
+        : parsed.bookName
+    return {
+      finalTitle: trimmed,
+      bookName,
+      roundNumber: parsed.roundNumber,
     }
   }
-  const trailingNumMatch = trimmed.match(/^(.+?)(?:\s+|[-_#]+)(\d{1,2})$/)
-  if (trailingNumMatch) {
-    const book = trailingNumMatch[1].trim()
-    const num = Number.parseInt(trailingNumMatch[2], 10)
-    if (book.length > 0 && !Number.isNaN(num) && num >= 1 && num <= 50) {
-      return { bookName: book, roundNumber: num, roundLabel: `第 ${num} 回` }
+
+  const selectedTrimmed = params.selectedBook?.trim()
+  const bookName = selectedTrimmed === trimmed ? selectedTrimmed : trimmed
+  if (validRound !== undefined) {
+    return {
+      finalTitle: `${bookName} 第 ${validRound} 回`,
+      bookName,
+      roundNumber: validRound,
     }
   }
-  return { bookName: trimmed || '未命名題本' }
+  return { finalTitle: trimmed, bookName }
 }
 
 export function isAnswerFilled(answer: AnswerValue | null | undefined): boolean {

@@ -30,6 +30,7 @@ import {
   buildWrongBookSheetTiles,
   formatAnswerDisplay,
   inferWorkbookMeta,
+  parseWorkbookTitle,
 } from '../utils/gradingEngine'
 import { triggerHaptic } from '../utils/haptics'
 
@@ -51,6 +52,7 @@ interface WorkbookGroup {
   uncorrectedCount: number
   totalCount: number
   examCount: number
+  singleRoundLabel?: string
   latestDate: string
   latestUpdatedAt: number
 }
@@ -145,6 +147,15 @@ export function WrongQuestionsPage({
         return a.questionNumber.localeCompare(b.questionNumber, undefined, { numeric: true })
       })
 
+      const singleRoundLabel =
+        entry.examIds.size === 1 && sortedItems.length > 0
+          ? inferWorkbookMeta(
+              sortedItems[0].examTitle,
+              sortedItems[0].bookName,
+              sortedItems[0].roundNumber,
+            ).roundLabel
+          : undefined
+
       result.push({
         key,
         subject: entry.subject,
@@ -153,6 +164,7 @@ export function WrongQuestionsPage({
         uncorrectedCount: sortedItems.filter((i) => !i.corrected).length,
         totalCount: sortedItems.length,
         examCount: entry.examIds.size,
+        singleRoundLabel,
         latestDate: entry.latestDate,
         latestUpdatedAt: entry.latestUpdatedAt,
       })
@@ -366,7 +378,11 @@ export function WrongQuestionsPage({
                   </button>
                 </div>
                 <p className="mt-0.5 text-xs text-[#8E9297] tabular-nums">
-                  {selectedBook.examCount > 1 ? `${selectedBook.examCount} rounds · ` : ''}
+                  {selectedBook.examCount > 1
+                    ? `${selectedBook.examCount} rounds · `
+                    : selectedBook.singleRoundLabel
+                      ? `${selectedBook.singleRoundLabel} · `
+                      : ''}
                   {selectedBook.uncorrectedCount} / {selectedBook.totalCount}
                 </p>
               </>
@@ -717,7 +733,11 @@ export function WrongQuestionsPage({
                               {book.bookName}
                             </div>
                             <div className="mt-0.5 text-xs font-medium text-[#8E9297] tabular-nums">
-                              {book.examCount > 1 ? `${book.examCount} rounds · ` : ''}
+                              {book.examCount > 1
+                                ? `${book.examCount} rounds · `
+                                : book.singleRoundLabel
+                                  ? `${book.singleRoundLabel} · `
+                                  : ''}
                               {book.latestDate}
                             </div>
                           </div>
@@ -987,12 +1007,21 @@ export function WrongQuestionsPage({
         helperText="Updates all matching rounds and wrong entries; merges automatically if name matches another workbook."
         onConfirm={async (nextBookName) => {
           if (renameBookTarget) {
+            const wasSingleUnrounded =
+              selectedBook !== null &&
+              selectedBook.examCount <= 1 &&
+              selectedBook.items.every(
+                (i) => inferWorkbookMeta(i.examTitle, i.bookName, i.roundNumber).roundNumber === undefined,
+              )
             await renameWorkbook(
               renameBookTarget.subject,
               renameBookTarget.bookName,
               nextBookName,
             )
-            setSelectedBookKey(`${renameBookTarget.subject}::${nextBookName}`)
+            const targetBook = wasSingleUnrounded
+              ? parseWorkbookTitle(nextBookName).bookName
+              : nextBookName.trim()
+            setSelectedBookKey(`${renameBookTarget.subject}::${targetBook}`)
           }
           setRenameBookTarget(null)
         }}

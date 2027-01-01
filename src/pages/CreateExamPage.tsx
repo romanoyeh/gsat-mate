@@ -30,7 +30,11 @@ import type {
   QuestionType,
   SubjectId,
 } from '../types/exam'
-import { getGradableQuestions, inferWorkbookMeta } from '../utils/gradingEngine'
+import {
+  getGradableQuestions,
+  parseWorkbookTitle,
+  resolveExamTitleAndWorkbook,
+} from '../utils/gradingEngine'
 import { getTodayDateString, triggerHaptic } from '../utils/haptics'
 import type { DailyRecommendationResult } from '../utils/studyRecommendation'
 
@@ -51,8 +55,18 @@ function composeExamTitle(
   roundNumber: number | null,
   subject: SubjectId,
 ): string {
-  const base = bookName?.trim() || `${SUBJECTS[subject].name} 模擬考`
+  const base = bookName?.trim() || `115 學測 ${SUBJECTS[subject].name} 模擬考`
   return roundNumber !== null ? `${base} 第 ${roundNumber} 回` : base
+}
+
+function isAutoSubjectBaseBook(bookName: string, sub: SubjectId): boolean {
+  const clean = bookName.trim()
+  return (
+    clean === '' ||
+    clean === '未命名題本' ||
+    clean === `115 學測 ${SUBJECTS[sub].name} 模擬考` ||
+    clean === `${SUBJECTS[sub].name} 模擬考`
+  )
 }
 
 export function CreateExamPage({
@@ -144,12 +158,12 @@ export function CreateExamPage({
     setQuestions(first.buildQuestions())
     setBatchStartNumber('')
     setDurationMin(first.durationMin)
-    if (selectedBook) {
+    const currentBook =
+      selectedBook ?? (title.trim() ? parseWorkbookTitle(title).bookName : '')
+    if (selectedBook !== null) {
       setTitle(composeExamTitle(selectedBook, roundNumber, nextSubject))
-    } else if (roundNumber !== null) {
+    } else if (isAutoSubjectBaseBook(currentBook, subject)) {
       setTitle(composeExamTitle(null, roundNumber, nextSubject))
-    } else {
-      setTitle(`115 學測 ${SUBJECTS[nextSubject].name} 模擬考`)
     }
     if (nextSubject === 'mathA' || nextSubject === 'mathB') {
       setBatchType('math_fill')
@@ -178,20 +192,29 @@ export function CreateExamPage({
 
   const handleSelectRound = (nextRound: number | null) => {
     triggerHaptic(settings.hapticFeedback)
-    setRoundNumber(nextRound)
-    const baseBook = selectedBook ?? inferWorkbookMeta(title).bookName
-    setTitle(composeExamTitle(baseBook, nextRound, subject))
+    const clamped =
+      nextRound === null
+        ? null
+        : Math.max(1, Math.min(99, Math.floor(nextRound)))
+    setRoundNumber(clamped)
+    const baseBook =
+      selectedBook ?? (title.trim() ? parseWorkbookTitle(title).bookName : null)
+    setTitle(composeExamTitle(baseBook, clamped, subject))
   }
 
   const handleAddPreset = async () => {
     const clean = newPresetText.trim()
     if (!clean) return
     triggerHaptic(settings.hapticFeedback)
-    const nextList = [clean, ...titlePresets.filter((p) => p !== clean)]
+    const parsed = parseWorkbookTitle(clean)
+    const bookToSave = parsed.bookName
+    const nextList = [bookToSave, ...titlePresets.filter((p) => p !== bookToSave)]
     await updateSettings({ customTitlePresets: nextList })
+    const effectiveRound = parsed.roundNumber ?? roundNumber
     setNewPresetText('')
-    setSelectedBook(clean)
-    setTitle(composeExamTitle(clean, roundNumber, subject))
+    setSelectedBook(bookToSave)
+    setRoundNumber(effectiveRound)
+    setTitle(composeExamTitle(bookToSave, effectiveRound, subject))
   }
 
   const handleRemovePreset = async (preset: string) => {
@@ -314,12 +337,12 @@ export function CreateExamPage({
     setSubmitting(true)
     triggerHaptic(settings.hapticFeedback)
     const now = Date.now()
-    const finalTitle = title.trim() || `${SUBJECTS[subject].name} 模擬考`
-    const inferred = inferWorkbookMeta(
-      finalTitle,
-      selectedBook ?? undefined,
-      roundNumber ?? undefined,
-    )
+    const resolved = resolveExamTitleAndWorkbook({
+      rawTitle: title,
+      selectedBook,
+      roundNumber,
+      fallbackBookName: `115 學測 ${SUBJECTS[subject].name} 模擬考`,
+    })
     const sanitizedQuestions = questions.map((q, i) => {
       const cleanNumber = q.number.trim() || String(i + 1)
       if (cleanNumber === q.number) return q
@@ -334,9 +357,9 @@ export function CreateExamPage({
     const exam: ExamRecord = {
       id: createUid('exam'),
       subject,
-      title: finalTitle,
-      bookName: inferred.bookName,
-      roundNumber: inferred.roundNumber,
+      title: resolved.finalTitle,
+      bookName: resolved.bookName,
+      roundNumber: resolved.roundNumber,
       examDate,
       status: 'in_progress',
       templateId: selectedTemplateId,
@@ -486,8 +509,11 @@ export function CreateExamPage({
             </span>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 triggerHaptic(settings.hapticFeedback)
+                if (editingPresets && newPresetText.trim()) {
+                  await handleAddPreset()
+                }
                 setEditingPresets((v) => !v)
               }}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
@@ -559,37 +585,59 @@ export function CreateExamPage({
           )}
         </div>
 
-        {/* 1-Tap Round Picker */}
+        {/* 1-Tap Round Picker + Direct Numeric Input */}
         <div className="space-y-2 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#8E9297]">
               Round
             </span>
-            {roundNumber !== null && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Decrease round"
-                  onClick={() =>
-                    handleSelectRound(roundNumber > 1 ? roundNumber - 1 : null)
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Decrease round"
+                disabled={roundNumber === null}
+                onClick={() =>
+                  handleSelectRound(roundNumber !== null && roundNumber > 1 ? roundNumber - 1 : null)
+                }
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181D] text-[#F4F4F6] disabled:opacity-35"
+              >
+                <Minus className="h-3.5 w-3.5 shrink-0" />
+              </button>
+              <input
+                id="exam-round-input"
+                type="text"
+                inputMode="numeric"
+                aria-label="Round number"
+                placeholder="#"
+                value={roundNumber !== null ? String(roundNumber) : ''}
+                onChange={(e) => {
+                  const normalized = e.target.value
+                    .replace(/[\uff10-\uff19]/g, (ch) =>
+                      String.fromCharCode(ch.charCodeAt(0) - 0xfee0),
+                    )
+                    .replace(/\D/g, '')
+                  if (!normalized) {
+                    handleSelectRound(null)
+                    return
                   }
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181D] text-[#F4F4F6]"
-                >
-                  <Minus className="h-3.5 w-3.5 shrink-0" />
-                </button>
-                <span className="min-w-[54px] text-center text-xs font-extrabold text-[#F4F4F6] tabular-nums">
-                  #{roundNumber}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Increase round"
-                  onClick={() => handleSelectRound(Math.min(50, roundNumber + 1))}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181D] text-[#F4F4F6]"
-                >
-                  <Plus className="h-3.5 w-3.5 shrink-0" />
-                </button>
-              </div>
-            )}
+                  const num = Number.parseInt(normalized, 10)
+                  if (!Number.isNaN(num)) {
+                    handleSelectRound(Math.min(99, Math.max(1, num)))
+                  }
+                }}
+                className="h-8 w-14 rounded-lg bg-[#18181D] text-center text-base font-extrabold tabular-nums text-[#F4F4F6] placeholder:text-[#71717A] focus:outline-none focus:ring-1 focus:ring-white/30"
+              />
+              <button
+                type="button"
+                aria-label="Increase round"
+                onClick={() =>
+                  handleSelectRound(roundNumber === null ? 1 : Math.min(99, roundNumber + 1))
+                }
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#18181D] text-[#F4F4F6]"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            </div>
           </div>
 
           <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
@@ -604,6 +652,15 @@ export function CreateExamPage({
             >
               None
             </button>
+            {roundNumber !== null && roundNumber > 14 && (
+              <button
+                type="button"
+                onClick={() => handleSelectRound(roundNumber)}
+                className="shrink-0 min-w-[44px] min-h-[40px] rounded-xl px-2.5 text-sm font-extrabold tabular-nums transition-colors bg-[#F4F4F6] text-[#09090B]"
+              >
+                {roundNumber}
+              </button>
+            )}
             {QUICK_ROUNDS.map((num) => (
               <button
                 key={num}
@@ -627,14 +684,58 @@ export function CreateExamPage({
           aria-label="Exam title"
           value={title}
           onChange={(e) => {
-            setTitle(e.target.value)
-            if (selectedBook && !e.target.value.startsWith(selectedBook)) {
+            const nextTitle = e.target.value
+            const prevTrimmed = title.trim()
+            const nextTrimmed = nextTitle.trim()
+            setTitle(nextTitle)
+            if (!nextTrimmed) {
               setSelectedBook(null)
+              return
+            }
+            const prevParsed = prevTrimmed ? parseWorkbookTitle(prevTrimmed) : null
+            const nextParsed = parseWorkbookTitle(nextTrimmed)
+            setSelectedBook(titlePresets.includes(nextParsed.bookName) ? nextParsed.bookName : null)
+            if (nextParsed.roundNumber !== undefined) {
+              setRoundNumber(nextParsed.roundNumber)
+            } else if (
+              prevParsed &&
+              prevParsed.roundNumber !== undefined &&
+              nextParsed.bookName === prevParsed.bookName
+            ) {
+              setRoundNumber(null)
             }
           }}
           placeholder="Exam title"
           className="w-full rounded-2xl bg-[#18181D] px-4 py-3 text-base font-semibold text-[#F4F4F6] focus:outline-none focus:ring-1 focus:ring-white/30"
         />
+
+        {(() => {
+          const preview = resolveExamTitleAndWorkbook({
+            rawTitle: title,
+            selectedBook,
+            roundNumber,
+            fallbackBookName: `115 學測 ${SUBJECTS[subject].name} 模擬考`,
+          })
+          return (
+            <div
+              data-testid="resolved-workbook-preview"
+              className="flex items-center justify-between gap-2 px-1 text-xs font-semibold"
+            >
+              <span className="min-w-0 truncate text-[#8E9297]">
+                Book: <span className="text-[#D4D4D8]">{preview.bookName}</span>
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 tabular-nums ${
+                  preview.roundNumber !== undefined
+                    ? 'bg-[#3B96F3]/[0.16] text-[#60A5FA]'
+                    : 'bg-[#18181D] text-[#71717A]'
+                }`}
+              >
+                {preview.roundNumber !== undefined ? `Round #${preview.roundNumber}` : 'No round'}
+              </span>
+            </div>
+          )
+        })()}
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#18181D] px-4 py-2.5 overflow-hidden">

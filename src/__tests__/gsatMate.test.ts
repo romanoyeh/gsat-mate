@@ -1761,6 +1761,235 @@ describe('Daily Subject Recommendation Engine', () => {
   })
 })
 
+describe('Workbook naming and round number preservation', () => {
+  it('parses diverse Taiwanese workbook round formats without false positives', async () => {
+    const { inferWorkbookMeta } = await import('../utils/gradingEngine')
+
+    const expected: Array<[string, { bookName: string; roundNumber?: number; roundLabel?: string }]> = [
+      ['刷霸8', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸 8', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸8回', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸 8回', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸 第 9 回', { bookName: '刷霸', roundNumber: 9, roundLabel: '第 9 回' }],
+      ['刷霸(8)', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸（第8回）', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸 第一回', { bookName: '刷霸', roundNumber: 1, roundLabel: '第 1 回' }],
+      ['刷霸 R8', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸 Round 8', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸#8', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['刷霸 ８', { bookName: '刷霸', roundNumber: 8, roundLabel: '第 8 回' }],
+      ['關鍵60天3', { bookName: '關鍵60天', roundNumber: 3, roundLabel: '第 3 回' }],
+      ['關鍵60天', { bookName: '關鍵60天' }],
+      ['決勝八回', { bookName: '決勝八回' }],
+      ['歷屆 114', { bookName: '歷屆 114' }],
+    ]
+
+    for (const [input, out] of expected) {
+      expect(inferWorkbookMeta(input), input).toEqual(out)
+    }
+  })
+
+  it('recovers round numbers when explicit bookName or explicit roundNumber is partially set', async () => {
+    const { inferWorkbookMeta, resolveExamTitleAndWorkbook } = await import(
+      '../utils/gradingEngine'
+    )
+
+    expect(inferWorkbookMeta('刷霸 8', '刷霸', undefined)).toEqual({
+      bookName: '刷霸',
+      roundNumber: 8,
+      roundLabel: '第 8 回',
+    })
+    expect(inferWorkbookMeta('對話式', undefined, 5)).toEqual({
+      bookName: '對話式',
+      roundNumber: 5,
+      roundLabel: '第 5 回',
+    })
+
+    // Preset + typed round
+    expect(
+      resolveExamTitleAndWorkbook({
+        rawTitle: '刷霸 8',
+        selectedBook: '刷霸',
+        roundNumber: null,
+        fallbackBookName: '115 學測 數學 A 模擬考',
+      }),
+    ).toEqual({
+      finalTitle: '刷霸 8',
+      bookName: '刷霸',
+      roundNumber: 8,
+    })
+
+    // Selected round + custom book name
+    expect(
+      resolveExamTitleAndWorkbook({
+        rawTitle: '對話式',
+        selectedBook: null,
+        roundNumber: 5,
+        fallbackBookName: '115 學測 數學 A 模擬考',
+      }),
+    ).toEqual({
+      finalTitle: '對話式 第 5 回',
+      bookName: '對話式',
+      roundNumber: 5,
+    })
+
+    // Empty title + selected round
+    expect(
+      resolveExamTitleAndWorkbook({
+        rawTitle: '   ',
+        selectedBook: null,
+        roundNumber: 12,
+        fallbackBookName: '115 學測 英文 模擬考',
+      }),
+    ).toEqual({
+      finalTitle: '115 學測 英文 模擬考 第 12 回',
+      bookName: '115 學測 英文 模擬考',
+      roundNumber: 12,
+    })
+
+    // Title round overrides stale picker round
+    expect(
+      resolveExamTitleAndWorkbook({
+        rawTitle: '刷霸 9',
+        selectedBook: '刷霸',
+        roundNumber: 3,
+        fallbackBookName: '115 學測 數學 A 模擬考',
+      }),
+    ).toEqual({
+      finalTitle: '刷霸 9',
+      bookName: '刷霸',
+      roundNumber: 9,
+    })
+  })
+
+  it('auto-heals mis-saved exam and wrong question metadata via syncAndRegradeExistingExams', async () => {
+    const { saveExam, syncAndRegradeExistingExams } = await import('../db/database')
+
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })
+    q1.userAnswer = { kind: 'single', choice: 'A' }
+    q1.correctAnswer = { kind: 'single', choice: 'B' }
+    q1.gradeResult = { verdict: 'wrong', earnedPoints: 0, maxPoints: 2 }
+
+    const exam: ExamRecord = {
+      id: createUid('heal_wb'),
+      subject: 'english',
+      title: '刷霸8',
+      bookName: '刷霸8',
+      roundNumber: undefined,
+      examDate: '2026-12-30',
+      status: 'graded',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1],
+      summary: {
+        totalQuestions: 1,
+        scoredQuestions: 1,
+        excludedQuestions: 0,
+        answeredCount: 1,
+        correctCount: 0,
+        partialCount: 0,
+        wrongCount: 1,
+        unansweredCount: 0,
+        needsManualCount: 0,
+        accuracy: 0,
+        earnedPoints: 0,
+        maxPoints: 2,
+      },
+      createdAt: 1000,
+      updatedAt: 2000,
+      gradedAt: 2000,
+    }
+    await saveExam(exam)
+    await db.wrongQuestions.put({
+      id: `${exam.id}_${q1.id}`,
+      examId: exam.id,
+      questionId: q1.id,
+      subject: 'english',
+      examTitle: '刷霸8',
+      bookName: '刷霸8',
+      roundNumber: undefined,
+      examDate: '2026-12-30',
+      questionNumber: '1',
+      questionType: 'single',
+      optionCount: 4,
+      userAnswer: q1.userAnswer,
+      correctAnswer: q1.correctAnswer,
+      corrected: false,
+      removed: false,
+      createdAt: 2000,
+      updatedAt: 2000,
+    })
+
+    const count = await syncAndRegradeExistingExams()
+    expect(count).toBeGreaterThanOrEqual(1)
+
+    const healedExam = await db.exams.get(exam.id)
+    expect(healedExam?.bookName).toBe('刷霸')
+    expect(healedExam?.roundNumber).toBe(8)
+
+    const healedWrong = await db.wrongQuestions.get(`${exam.id}_${q1.id}`)
+    expect(healedWrong?.bookName).toBe('刷霸')
+    expect(healedWrong?.roundNumber).toBe(8)
+  })
+
+  it('extracts round numbers on renameExam and single un-rounded renameWorkbook', async () => {
+    const { renameExam, renameWorkbook, saveExam } = await import('../db/database')
+
+    const q1 = createQuestion({ number: '1', type: 'single', optionCount: 5, points: 5 })
+    q1.userAnswer = { kind: 'single', choice: '1' }
+    q1.correctAnswer = { kind: 'single', choice: '2' }
+    const exam: ExamRecord = {
+      id: createUid('rename_wb'),
+      subject: 'mathA',
+      title: '115 學測 數學 A 模擬考',
+      bookName: '115 學測 數學 A 模擬考',
+      roundNumber: undefined,
+      examDate: '2026-12-31',
+      status: 'in_progress',
+      timerEnabled: false,
+      timerDurationSec: 6000,
+      elapsedSec: 0,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [q1],
+      createdAt: 1000,
+      updatedAt: 2000,
+    }
+    await saveExam(exam)
+    await gradeAndPersistExam(exam.id)
+
+    await renameWorkbook('mathA', '115 學測 數學 A 模擬考', '刷霸 3')
+    let afterWb = await db.exams.get(exam.id)
+    expect(afterWb?.title).toBe('刷霸 3')
+    expect(afterWb?.bookName).toBe('刷霸')
+    expect(afterWb?.roundNumber).toBe(3)
+
+    let wrong = await db.wrongQuestions.get(`${exam.id}_${q1.id}`)
+    expect(wrong?.bookName).toBe('刷霸')
+    expect(wrong?.roundNumber).toBe(3)
+
+    await renameExam(exam.id, '刷霸8回')
+    afterWb = await db.exams.get(exam.id)
+    expect(afterWb?.bookName).toBe('刷霸')
+    expect(afterWb?.roundNumber).toBe(8)
+
+    wrong = await db.wrongQuestions.get(`${exam.id}_${q1.id}`)
+    expect(wrong?.bookName).toBe('刷霸')
+    expect(wrong?.roundNumber).toBe(8)
+
+    await renameExam(exam.id, '刷霸12')
+    afterWb = await db.exams.get(exam.id)
+    expect(afterWb?.bookName).toBe('刷霸')
+    expect(afterWb?.roundNumber).toBe(12)
+  })
+})
+
+
 
 
 
