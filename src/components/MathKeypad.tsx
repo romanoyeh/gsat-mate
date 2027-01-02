@@ -124,13 +124,37 @@ export function MathKeypad({
 
   return (
     <div className="space-y-3.5">
-      {/* Dynamic Sub-Field Count Adjuster */}
+      {/* Dynamic Sub-Field Count Selector (1 / 2 quick select + 3–6 stepper) */}
       {onChangeSubFieldCount && (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 py-2">
-          <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2]">
+          <span className="text-xs font-bold text-neutral-600 dark:text-[#AEAEB2] shrink-0">
             Blanks
           </span>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {([1, 2] as const).map((cnt) => {
+              const active = fields.length === cnt
+              return (
+                <button
+                  key={cnt}
+                  type="button"
+                  data-testid={`math-blank-preset-${cnt}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    triggerHaptic(hapticEnabled)
+                    if (fields.length !== cnt) {
+                      onChangeSubFieldCount(cnt)
+                    }
+                  }}
+                  className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#F4F4F6] text-[#09090B]'
+                      : 'bg-white/8 text-[#D4D4D8] hover:bg-white/14'
+                  }`}
+                >
+                  {cnt} {cnt === 1 ? 'Blank' : 'Blanks'}
+                </button>
+              )
+            })}
             <button
               type="button"
               aria-label="Decrease blank count"
@@ -143,12 +167,14 @@ export function MathKeypad({
             >
               <Minus className="h-4 w-4 shrink-0" />
             </button>
-            <span
-              data-testid="math-subfield-count"
-              className="min-w-[38px] text-center text-sm font-extrabold text-black dark:text-white tabular-nums"
-            >
-              {fields.length}
-            </span>
+            {fields.length > 2 && (
+              <span
+                data-testid="math-subfield-count"
+                className="min-w-[24px] text-center text-sm font-extrabold text-black dark:text-white tabular-nums"
+              >
+                {fields.length}
+              </span>
+            )}
             <button
               type="button"
               aria-label="Increase blank count"

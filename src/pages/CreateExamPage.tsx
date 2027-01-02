@@ -1155,6 +1155,29 @@ export function CreateExamPage({
                       {q.type === 'math_fill' && (
                         <div className="flex items-center gap-1.5">
                           <span className="text-neutral-500 dark:text-[#8E8E93]">Blanks:</span>
+                          {([1, 2] as const).map((cnt) => {
+                            const currentLen = q.subFields?.length ?? 1
+                            const active = currentLen === cnt
+                            return (
+                              <button
+                                key={cnt}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  updateQuestionAt(q.id, {
+                                    subFields: buildMathSubFields(q.number, cnt),
+                                  })
+                                }
+                                className={`h-8 min-w-[32px] px-2 rounded-lg font-extrabold transition-colors ${
+                                  active
+                                    ? 'bg-white text-black'
+                                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-neutral-600 dark:text-neutral-300'
+                                }`}
+                              >
+                                {cnt}
+                              </button>
+                            )
+                          })}
                           <button
                             type="button"
                             onClick={() => adjustSubFieldCount(q, -1)}
@@ -1162,9 +1185,11 @@ export function CreateExamPage({
                           >
                             −
                           </button>
-                          <span className="font-bold text-black dark:text-white tabular-nums">
-                            {q.subFields?.length ?? 1}
-                          </span>
+                          {(q.subFields?.length ?? 1) > 2 && (
+                            <span className="font-bold text-black dark:text-white tabular-nums">
+                              {q.subFields?.length}
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => adjustSubFieldCount(q, 1)}
