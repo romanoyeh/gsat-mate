@@ -30,7 +30,7 @@ import {
   isAnswerFilled,
   parseWorkbookTitle,
 } from '../utils/gradingEngine'
-import { computeExamElapsedSec } from '../utils/haptics'
+import { computeExamElapsedSec, MAX_MANUAL_EXAM_SEC } from '../utils/haptics'
 import { normalizePlannerState } from '../utils/plannerUtils'
 
 export { computeExamElapsedSec }
@@ -795,6 +795,43 @@ export async function updateExamTimerState(
       updatedAt: Date.now(),
     })
   })
+}
+
+export async function updateExamTimeSpent(
+  examId: string,
+  input: { untimed: true } | { untimed?: false; elapsedSec: number },
+): Promise<ExamRecord | undefined> {
+  let updated: ExamRecord | undefined
+  await db.transaction('rw', db.exams, async () => {
+    const existing = await db.exams.get(examId)
+    if (!existing) return
+    const now = Date.now()
+    if (input.untimed) {
+      updated = {
+        ...existing,
+        timerEnabled: false,
+        elapsedSec: 0,
+        timerRunningSince: null,
+        overtimeUnlocked: false,
+        updatedAt: now,
+      }
+    } else {
+      const clampedSec = Math.max(
+        0,
+        Math.min(MAX_MANUAL_EXAM_SEC, Math.floor(Number.isFinite(input.elapsedSec) ? input.elapsedSec : 0)),
+      )
+      const hasLimit = existing.timerEnabled && existing.timerDurationSec > 0
+      updated = {
+        ...existing,
+        elapsedSec: clampedSec,
+        timerRunningSince: null,
+        overtimeUnlocked: hasLimit ? clampedSec > existing.timerDurationSec : false,
+        updatedAt: now,
+      }
+    }
+    await db.exams.put(updated)
+  })
+  return updated
 }
 
 export async function updateQuestionConfigInExam(

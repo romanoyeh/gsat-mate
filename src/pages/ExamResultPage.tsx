@@ -24,6 +24,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { EditExamTimeDialog } from '../components/EditExamTimeDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { RenameDialog } from '../components/RenameDialog'
 import {
@@ -47,6 +48,7 @@ import {
   setManualGradeOverride,
   toggleQuestionFlag,
   updateExamManualScores,
+  updateExamTimeSpent,
   updateQuestionConfigInExam,
   updateQuestionScoring,
   updateQuestionUserAnswer,
@@ -88,6 +90,7 @@ export function ExamResultPage({
   const [reviewViewMode, setReviewViewMode] = useState<'list' | 'sheet'>('list')
   const [sheetActiveQId, setSheetActiveQId] = useState<string | null>(null)
   const [renameOpen, setRenameOpen] = useState(false)
+  const [editTimeOpen, setEditTimeOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
   const [editingAnswerQId, setEditingAnswerQId] = useState<string | null>(null)
   const [editingDeductionQId, setEditingDeductionQId] = useState<string | null>(null)
@@ -262,13 +265,13 @@ export function ExamResultPage({
   const sheetActiveQuestion = sheetActiveIndex >= 0 ? exam.questions[sheetActiveIndex] : null
 
   useEffect(() => {
-    if (!sheetActiveQId || deleteTarget || renameOpen) return
+    if (!sheetActiveQId || deleteTarget || renameOpen || editTimeOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSheetActiveQId(null)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [sheetActiveQId, deleteTarget, renameOpen])
+  }, [sheetActiveQId, deleteTarget, renameOpen, editTimeOpen])
 
   const openSheetQuestion = (questionId: string) => {
     triggerHaptic(settings.hapticFeedback)
@@ -928,10 +931,16 @@ export function ExamResultPage({
             </div>
           )}
 
-          {/* Time Spent Row */}
-          <div
+          {/* Time Spent Row (tappable to set/edit after exam) */}
+          <button
+            type="button"
+            id="result-edit-time-btn"
             data-testid="result-time-spent"
-            className="rounded-2xl bg-[#1C1C21] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+            onClick={() => {
+              triggerHaptic(settings.hapticFeedback)
+              setEditTimeOpen(true)
+            }}
+            className="tap-target w-full rounded-2xl bg-[#1C1C21] hover:bg-[#24242B] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs transition-colors"
           >
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#A1A1AA]">
               <Clock className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
@@ -955,8 +964,12 @@ export function ExamResultPage({
               ) : (
                 <span className="font-semibold text-[#8E9297]">Untimed</span>
               )}
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#60A5FA] ml-0.5">
+                <Pencil className="h-3 w-3 shrink-0" />
+                <span>{timeInfo.hasTime && timeInfo.elapsedSec > 0 ? 'Edit' : 'Set'}</span>
+              </span>
             </span>
-          </div>
+          </button>
 
           {/* 4-Column Stat Strip */}
           <div className="grid grid-cols-4 gap-2 pt-3 border-t border-white/[0.06] text-center">
@@ -1453,6 +1466,17 @@ export function ExamResultPage({
           setRenameOpen(false)
         }}
         onCancel={() => setRenameOpen(false)}
+      />
+
+      <EditExamTimeDialog
+        open={editTimeOpen}
+        exam={exam}
+        hapticEnabled={settings.hapticFeedback}
+        onSave={async (res) => {
+          await updateExamTimeSpent(exam.id, res)
+          setEditTimeOpen(false)
+        }}
+        onCancel={() => setEditTimeOpen(false)}
       />
 
       <ConfirmDialog

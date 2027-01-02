@@ -7,6 +7,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Pencil,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -15,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { AnswerChoicePad } from '../components/AnswerChoicePad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { EditExamTimeDialog } from '../components/EditExamTimeDialog'
 import { MathKeypad } from '../components/MathKeypad'
 import { QuickQuestionConfigBar } from '../components/QuickQuestionConfigBar'
 import { buildMathSubFields, getOptionStyleForSubject, SUBJECTS } from '../data/subjects'
@@ -23,6 +25,7 @@ import {
   computeExamElapsedSec,
   deleteQuestionFromExam,
   updateExamTimerState,
+  updateExamTimeSpent,
   updateQuestionConfigInExam,
   updateQuestionCorrectAnswer,
 } from '../db/database'
@@ -62,6 +65,7 @@ export function AnswerKeyPage({
   const [confirmIncompleteOpen, setConfirmIncompleteOpen] = useState<boolean>(false)
   const [deleteTarget, setDeleteTarget] = useState<QuestionConfig | null>(null)
   const [grading, setGrading] = useState<boolean>(false)
+  const [editTimeOpen, setEditTimeOpen] = useState<boolean>(false)
   const autoAdvanceTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -186,20 +190,26 @@ export function AnswerKeyPage({
               <span className="text-[#3B96F3]">
                 {enteredCount} / {gradableQuestions.length}
               </span>
-              {timeInfo.hasTime && (
-                <span
-                  data-testid="answerkey-time-spent"
-                  className={`inline-flex items-center gap-1 ${
-                    timeInfo.isOvertime || timeInfo.isTimeUpStop
-                      ? 'text-[#F87171]'
-                      : 'text-[#A1A1AA]'
-                  }`}
-                >
-                  <span>·</span>
-                  <Clock className="h-3 w-3 shrink-0" />
-                  <span>{timeInfo.compactBadgeLabel}</span>
-                </span>
-              )}
+              <button
+                type="button"
+                id="answerkey-edit-time-btn"
+                data-testid="answerkey-time-spent"
+                aria-label="Set exam time spent"
+                onClick={() => {
+                  triggerHaptic(settings.hapticFeedback)
+                  setEditTimeOpen(true)
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 transition-colors hover:bg-white/10 ${
+                  timeInfo.isOvertime || timeInfo.isTimeUpStop
+                    ? 'text-[#F87171]'
+                    : 'text-[#A1A1AA]'
+                }`}
+              >
+                <span>·</span>
+                <Clock className="h-3 w-3 shrink-0" />
+                <span>{timeInfo.compactBadgeLabel}</span>
+                <Pencil className="h-2.5 w-2.5 shrink-0 opacity-75" />
+              </button>
             </div>
           </div>
 
@@ -490,6 +500,17 @@ export function AnswerKeyPage({
           await deleteQuestionFromExam(exam.id, targetId)
         }}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <EditExamTimeDialog
+        open={editTimeOpen}
+        exam={exam}
+        hapticEnabled={settings.hapticFeedback}
+        onSave={async (res) => {
+          await updateExamTimeSpent(exam.id, res)
+          setEditTimeOpen(false)
+        }}
+        onCancel={() => setEditTimeOpen(false)}
       />
     </div>
   )

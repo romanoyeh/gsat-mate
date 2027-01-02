@@ -2305,6 +2305,109 @@ describe('Navigation stack and back-to-previous-page logic', () => {
   })
 })
 
+describe('Manual post-exam time spent editing', () => {
+  it('normalizes full-width digits, clamps manual durations, and builds quick presets', async () => {
+    const {
+      buildQuickTimePresetMinutes,
+      computeManualElapsedSec,
+      MAX_MANUAL_EXAM_SEC,
+      normalizeDigitsInput,
+    } = await import('../utils/haptics')
+
+    expect(normalizeDigitsInput('８５分a')).toBe('85')
+    expect(computeManualElapsedSec('８５', '')).toBe(5100)
+    expect(computeManualElapsedSec('92', '30')).toBe(5550)
+    expect(computeManualElapsedSec('10', '99')).toBe(10 * 60 + 59)
+    expect(computeManualElapsedSec('999', '45')).toBe(MAX_MANUAL_EXAM_SEC)
+    expect(computeManualElapsedSec('', '')).toBe(0)
+
+    expect(buildQuickTimePresetMinutes(100 * 60)).toEqual([70, 80, 90, 100, 110])
+    expect(buildQuickTimePresetMinutes(90 * 60)).toEqual([60, 70, 80, 90, 100])
+    expect(buildQuickTimePresetMinutes(110 * 60)).toEqual([80, 90, 100, 110, 120])
+    expect(buildQuickTimePresetMinutes(45 * 60)).toEqual([15, 25, 35, 45, 55])
+    expect(buildQuickTimePresetMinutes(30 * 60)).toEqual([20, 25, 30, 35, 40])
+    expect(buildQuickTimePresetMinutes(10 * 60)).toEqual([15, 30, 45, 60, 90])
+  })
+
+  it('updates Untimed exams, toggles overtime cleanly on Timed exams, and marks exams as Untimed', async () => {
+    const { saveExam, updateExamTimeSpent } = await import('../db/database')
+    const { describeExamTimeSpent } = await import('../utils/haptics')
+
+    const now = Date.now()
+    const untimedExam: ExamRecord = {
+      id: createUid('test_manual_untimed'),
+      subject: 'chinese',
+      title: 'Manual Untimed Paper',
+      examDate: '2027-01-02',
+      status: 'graded',
+      timerEnabled: false,
+      timerDurationSec: 5400,
+      elapsedSec: 0,
+      timerRunningSince: null,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [createQuestion({ number: '1', type: 'single', optionCount: 4, points: 2 })],
+      createdAt: now,
+      updatedAt: now,
+    }
+    await saveExam(untimedExam)
+
+    const afterSetUntimed = await updateExamTimeSpent(untimedExam.id, { elapsedSec: 5100 })
+    expect(afterSetUntimed?.elapsedSec).toBe(5100)
+    expect(afterSetUntimed?.timerEnabled).toBe(false)
+    expect(afterSetUntimed?.timerRunningSince).toBeNull()
+    expect(afterSetUntimed?.overtimeUnlocked).toBe(false)
+    const infoUntimed = describeExamTimeSpent(afterSetUntimed!)
+    expect(infoUntimed.hasTime).toBe(true)
+    expect(infoUntimed.durationLabel).toBe('85m')
+    expect(infoUntimed.limitLabel).toBeNull()
+
+    const timedExam: ExamRecord = {
+      id: createUid('test_manual_timed'),
+      subject: 'english',
+      title: 'Manual Timed Paper',
+      examDate: '2027-01-02',
+      status: 'graded',
+      timerEnabled: true,
+      timerDurationSec: 6000,
+      elapsedSec: 120,
+      timerRunningSince: null,
+      overtimeUnlocked: false,
+      currentQuestionIndex: 0,
+      multiChoiceScoringMode: 'all_or_nothing',
+      mathEquivalentMode: true,
+      questions: [createQuestion({ number: '1', type: 'single', optionCount: 4, points: 1 })],
+      createdAt: now,
+      updatedAt: now,
+    }
+    await saveExam(timedExam)
+
+    // Set 105m on 100m exam -> overtimeUnlocked becomes true (+5m OT)
+    const afterOt = await updateExamTimeSpent(timedExam.id, { elapsedSec: 6300 })
+    expect(afterOt?.elapsedSec).toBe(6300)
+    expect(afterOt?.overtimeUnlocked).toBe(true)
+    const infoOt = describeExamTimeSpent(afterOt!)
+    expect(infoOt.durationLabel).toBe('105m')
+    expect(infoOt.overtimeLabel).toBe('+5m OT')
+
+    // Lower to 85m -> overtimeUnlocked resets to false (no OT)
+    const afterLower = await updateExamTimeSpent(timedExam.id, { elapsedSec: 5100 })
+    expect(afterLower?.elapsedSec).toBe(5100)
+    expect(afterLower?.overtimeUnlocked).toBe(false)
+    expect(describeExamTimeSpent(afterLower!).isOvertime).toBe(false)
+
+    // Mark as Untimed -> resets timerEnabled, elapsedSec, timerRunningSince, overtimeUnlocked
+    const afterCleared = await updateExamTimeSpent(timedExam.id, { untimed: true })
+    expect(afterCleared?.timerEnabled).toBe(false)
+    expect(afterCleared?.elapsedSec).toBe(0)
+    expect(afterCleared?.timerRunningSince).toBeNull()
+    expect(afterCleared?.overtimeUnlocked).toBe(false)
+    expect(describeExamTimeSpent(afterCleared!).compactBadgeLabel).toBe('Untimed')
+  })
+})
+
+
 
 
 

@@ -125,6 +125,48 @@ export function describeExamTimeSpent(
   }
 }
 
+export const MAX_MANUAL_EXAM_MINUTES = 600
+export const MAX_MANUAL_EXAM_SEC = MAX_MANUAL_EXAM_MINUTES * 60
+
+export function normalizeDigitsInput(raw: string): string {
+  return raw
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/[^0-9]/g, '')
+}
+
+export function computeManualElapsedSec(minutesText: string, secondsText: string): number {
+  const minDigits = normalizeDigitsInput(minutesText)
+  const secDigits = normalizeDigitsInput(secondsText)
+  const mins = minDigits === '' ? 0 : Math.min(MAX_MANUAL_EXAM_MINUTES, Number.parseInt(minDigits, 10))
+  const secs = secDigits === '' ? 0 : Math.min(59, Number.parseInt(secDigits, 10))
+  if (!Number.isFinite(mins) || !Number.isFinite(secs)) return 0
+  return Math.min(MAX_MANUAL_EXAM_SEC, Math.max(0, mins * 60 + secs))
+}
+
+export function buildQuickTimePresetMinutes(referenceDurationSec?: number): number[] {
+  const refMin =
+    typeof referenceDurationSec === 'number' && referenceDurationSec > 0
+      ? Math.round(referenceDurationSec / 60)
+      : 0
+  let candidates: number[]
+  if (refMin >= 40) {
+    candidates = [refMin - 30, refMin - 20, refMin - 10, refMin, refMin + 10].filter(
+      (m) => m >= 5 && m <= MAX_MANUAL_EXAM_MINUTES,
+    )
+  } else if (refMin >= 15) {
+    candidates = [
+      Math.max(5, refMin - 10),
+      Math.max(10, refMin - 5),
+      refMin,
+      refMin + 5,
+      refMin + 10,
+    ].filter((m) => m >= 5 && m <= MAX_MANUAL_EXAM_MINUTES)
+  } else {
+    candidates = [15, 30, 45, 60, 90]
+  }
+  return [...new Set(candidates)].sort((a, b) => a - b)
+}
+
 export function getTodayDateString(): string {
   const now = new Date()
   const y = now.getFullYear()

@@ -16,9 +16,10 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { EditExamTimeDialog } from '../components/EditExamTimeDialog'
 import { RenameDialog } from '../components/RenameDialog'
 import { SUBJECT_LIST, SUBJECTS } from '../data/subjects'
-import { deleteExam, renameExam } from '../db/database'
+import { deleteExam, renameExam, updateExamTimeSpent } from '../db/database'
 import type { ExamRecord, SubjectId } from '../types/exam'
 import {
   getGradableQuestions,
@@ -66,6 +67,7 @@ export function HistoryPage({ exams, onNavigate, onBack, embedded = false }: His
   const [actionTarget, setActionTarget] = useState<ExamRecord | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ExamRecord | null>(null)
   const [renameTarget, setRenameTarget] = useState<ExamRecord | null>(null)
+  const [editTimeTarget, setEditTimeTarget] = useState<ExamRecord | null>(null)
 
   useEffect(() => {
     patchHistoryViewState({ subjectFilter, bookFilter, searchQuery, sortMode })
@@ -537,6 +539,20 @@ export function HistoryPage({ exams, onNavigate, onBack, embedded = false }: His
 
               <button
                 type="button"
+                id="history-action-set-time-btn"
+                onClick={() => {
+                  const target = actionTarget
+                  setActionTarget(null)
+                  setEditTimeTarget(target)
+                }}
+                className="tap-target w-full flex items-center gap-3 rounded-2xl bg-[#1C1C21] px-4 py-3 text-sm font-bold text-[#F4F4F6]"
+              >
+                <Clock className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                <span>Set Time Spent</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   const target = actionTarget
                   setActionTarget(null)
@@ -600,6 +616,18 @@ export function HistoryPage({ exams, onNavigate, onBack, embedded = false }: His
           setRenameTarget(null)
         }}
         onCancel={() => setRenameTarget(null)}
+      />
+
+      <EditExamTimeDialog
+        open={Boolean(editTimeTarget)}
+        exam={editTimeTarget}
+        onSave={async (res) => {
+          if (editTimeTarget) {
+            await updateExamTimeSpent(editTimeTarget.id, res)
+          }
+          setEditTimeTarget(null)
+        }}
+        onCancel={() => setEditTimeTarget(null)}
       />
     </div>
   )
